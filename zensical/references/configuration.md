@@ -43,6 +43,6 @@ Sources: [Markdown dialect](https://zensical.org/docs/authoring/markdown/), [fro
 3. USE `zensical build --clean` for suspected stale incremental output, especially after upgrades, then reproduce the original path. --clean clears the build cache, not merely an alias for MkDocs output cleanup.
 4. For missing rebuilds, add the actual external source directory to watch. docs, themes and supported configured snippets/macros are watched automatically. Symlink targets outside watched directories need their containing directory in watch; do not enlarge watch roots to the whole workstation.
 5. On import/theme errors, confirm the active project's Python environment, installed Zensical/UI dependency pair and supported wheel; uv symlink installation mode is unsupported. Use a supported uv link mode instead.
-6. CHECK installed command help before copying flags. In 0.0.74, serve exposes --strict but labels it currently unsupported; production validation must run build --strict separately.
+6. CHECK installed command help before copying flags. Verified Zensical 0.1.2 help exposes `serve --strict` but labels it currently unsupported. Run `build --strict` separately; the bundled TOML and Markdown/CSS assets pass that gate on 0.1.2.
 
 Sources: [validation](https://zensical.org/docs/setup/validation/), [clean builds](https://zensical.org/docs/usage/build/), [watch/symlinks](https://zensical.org/docs/setup/basics/#watch), [installation](https://zensical.org/docs/get-started/), exercised 0.0.74 CLI help.

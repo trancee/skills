@@ -4,13 +4,14 @@
 
 Read Apple's current [SDKs and system requirements](https://developer.apple.com/xcode/system-requirements/) for the **exact selected Xcode release**. Its Device Support column means supported on-device installation/debugging, not merely a list of bundled disk images. SDKs, deployment targets, simulator runtimes and physical-device support are different constraints.
 
-Observed examples from that table on 2026-10-27:
+Selected examples from that table, separating the latest stable release from beta:
 
 | Xcode | Supported macOS | Physical-device iOS range |
 | --- | --- | --- |
 | 15.4 | Sonoma 14.x | iOS 12 or later |
 | 16.4 | Sequoia 15.3 through Tahoe 26.1.x | iOS 15 or later |
-| 27.1 | Tahoe 26.6 or later | iOS 17 or later |
+| 27.2 (stable) | Tahoe 26.6 or later | iOS 17 or later |
+| 27.3 beta 2 (prerelease) | Tahoe 26.6 or later | iOS 17 or later |
 
 1. If a connected iPhone runs below the selected Xcode's support range, identify an older Apple Xcode release **and compatible macOS host** that support it. For example, an iOS 13 phone falls outside Xcode 16.4's range even if a 13.x DDI archive exists. Copying that archive does not establish restored debugger/protocol support.
 2. Keep the project's build requirements separate. A project may require a compiler/SDK newer than the toolchain that can debug the old phone; a remote/alternate compatible Mac may help, but an arbitrarily mixed compiler/debugger workflow is not guaranteed. Report incompatible constraints rather than claiming the image solves them.

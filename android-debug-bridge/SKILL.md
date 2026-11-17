@@ -5,11 +5,11 @@ compatibility: "Uses Android SDK Platform-Tools/adb 37.0.1 documentation. Prefer
 metadata:
   category: "android-compose"
   source: "https://developer.android.com/tools/adb"
-  sourceVersion: "Android Developers ADB guide and Platform-Tools 37.0.1 release notes, 2026-08-31"
+  sourceVersion: "Android Developers ADB guide (baseline 2026-08-31); Platform-Tools 37.0.1 release notes; 37.0.3 Canary notes reviewed, not a stable default"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-31T10:08:58+02:00"
   updatedBy: "github-copilot/gpt-6.1-sol"
-  updatedAt: "2026-10-18T17:55:52+02:00"
+  updatedAt: "2026-11-17T21:25:29+01:00"
 ---
 
 # Android Debug Bridge

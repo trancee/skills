@@ -1,15 +1,15 @@
 ---
 name: zensical
 description: "Installs, configures, builds, previews, and troubleshoots Zensical documentation sites. Use for zensical.toml or mkdocs.yml configuration, navigation and Markdown features, theme customization, MkDocs/Material migration, and static-site publishing workflows. Don't use for general documentation writing, unrelated static-site generators, or implementing Zensical internals."
-compatibility: "Zensical 0.0.74 baseline; Python 3.11+ with pip or uv and a supported platform wheel. Browser needed for rendered-site verification. Docker is an optional build/preview route. uv symlink installation mode is unsupported. Hosting requires a separate static-site service."
+compatibility: "Zensical 0.1.2 beta baseline; Python 3.11+ with pip or uv and a supported platform wheel. Browser needed for rendered-site verification. Docker is an optional build/preview route. uv symlink installation mode is unsupported. Hosting requires a separate static-site service."
 metadata:
   category: "documentation"
   source: "https://zensical.org/docs/get-started/"
-  sourceVersion: "zensical/zensical v0.0.74@1b51ddc27903c947fbcb807f6d1337d17930c0fc; zensical/docs@1a8b4b27db1ba939f85ed9381448c5c2004d19d7"
+  sourceVersion: "zensical/zensical v0.1.2@81f2e637e82882a560cea819a42027bb91d0815c; canonical docs reviewed (unversioned)"
   createdBy: "github-copilot/gpt-6.1-sol"
   createdAt: "2026-11-01T13:01:43+01:00"
   updatedBy: "github-copilot/gpt-6.1-sol"
-  updatedAt: "2026-11-01T13:01:43+01:00"
+  updatedAt: "2026-11-17T21:25:29+01:00"
 ---
 
 # Zensical
@@ -18,7 +18,7 @@ metadata:
 
 1. DEFINE install | new site | configuration/authoring feature | MkDocs migration | preview/build failure | static publishing | offline distribution.
 2. IDENTIFY the repository's config/dependency/CI owners, Python environment, Zensical version, docs_dir/site_dir, navigation, Markdown extensions, plugins, overrides and target URL. Preserve existing package manager and configuration conventions.
-3. READ the current [getting started](https://zensical.org/docs/get-started/) guide and [release](https://github.com/zensical/zensical/releases/latest); compare [source](https://github.com/zensical/zensical) when docs lag. Treat 0.0.74 as a tested alpha baseline, not a forever compatibility guarantee. Route documentation structure/prose to `diataxis`; keep this skill focused on the site generator.
+3. READ the current [getting started](https://zensical.org/docs/get-started/) guide and [release](https://github.com/zensical/zensical/releases/latest); compare [source](https://github.com/zensical/zensical) when docs lag. Treat 0.1.2 as the current beta baseline, not a forever compatibility guarantee; 0.1.0 began the beta period. Route documentation structure/prose to `diataxis`; keep this skill focused on the site generator.
 4. For MkDocs/Material migration, READ [migration](references/migration.md) before modifying dependencies or config. Audit every required plugin: unsupported MkDocs plugins are silently ignored, not executed.
 
 Completion: exact site/environment, requested rendered behavior and required migration/publishing boundaries are known.
@@ -29,12 +29,12 @@ Completion: exact site/environment, requested rendered behavior and required mig
 
 ```sh
 python3 -m venv .venv
-.venv/bin/python -m pip install "zensical==0.0.74"
+.venv/bin/python -m pip install "zensical==0.1.2"
 .venv/bin/zensical --version
 ```
 
-On Windows, use `python -m venv .venv`, then `.venv/Scripts/python.exe -m pip install "zensical==0.0.74"` and `.venv/Scripts/zensical.exe --version`; activation is optional when using explicit executable paths. Substitute the researched version and preserve the project's pin/lock policy.
-2. For an existing uv project, RUN `uv add --dev "zensical==0.0.74"` and invoke through `uv run zensical`. Use uv init only for a genuinely new Python project. Keep the resolved lockfile and Python requirement; avoid uv's unsupported symlink link mode.
+On Windows, use `python -m venv .venv`, then `.venv/Scripts/python.exe -m pip install "zensical==0.1.2"` and `.venv/Scripts/zensical.exe --version`; activation is optional when using explicit executable paths. Substitute the researched version and preserve the project's pin/lock policy.
+2. For an existing uv project, RUN `uv add --dev "zensical==0.1.2"` and invoke through `uv run zensical`. Use uv init only for a genuinely new Python project. Keep the resolved lockfile and Python requirement; avoid uv's unsupported symlink link mode.
 3. INSPECT `zensical --help`, `zensical new --help`, `zensical build --help` and `zensical serve --help` in that environment. The supported commands are new/build/serve; do not invent MkDocs flags or gh-deploy.
 4. VERIFY Python and supported wheel availability before selecting source compilation. Normal package installation does not require manually installing Rust or independently overriding the pinned zensical-ui dependency. Docker is optional; read the [official image](https://hub.docker.com/r/zensical/zensical) contract before choosing mount/entrypoint flags.
 
@@ -64,7 +64,7 @@ zensical serve -a 127.0.0.1:8000
 3. OPEN the served site in a browser. Exercise home/deep navigation, source anchor links, search, selected Markdown features, stylesheet/JS behavior and mobile layout where changed. After editing a source page, verify live preview reloads the visible content; a build-only check is not UI proof.
 4. For draft/exclude configuration, compare preview and production: drafts are available by URL in preview but omitted from build; exclude_docs is omitted in both. Inspect output/search entries rather than trusting a missing sidebar item.
 5. For migrations, compare the representative baseline from the migration reference, including every required plugin/override/redirect and URL path. Unsupported essential behavior is a blocking prerequisite, not an accepted silent downgrade.
-6. Stop the preview service and close the temporary browser tab after verification. serve is a local development server, not hosting. In 0.0.74, serve --strict is exposed but explicitly unsupported; use build --strict for the gate.
+6. Stop the preview service and close the temporary browser tab after verification. `serve` is a local preview server, not production hosting. Zensical 0.1.2 help still labels `serve --strict` unsupported; use `build --strict` for validation.
 
 Completion: exact generated pages and rendered interactions pass, invalid links fail the gate, and requested migration/publication boundaries have observable evidence.
 

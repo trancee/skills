@@ -28,6 +28,8 @@ Keep exact expected source when formatting and declaration shape are part of the
 
 Update goldens only after reviewing the semantic API diff. Avoid assertions that merely check substrings or nonempty output.
 
+For 2.4.0-sensitive output, check wrapped file comments retain every `//` prefix, `get`/`set` operator names are not backtick-escaped, context parameters follow annotations, and expression bodies do not leak indentation into later declarations. Include the new `[]` annotation-array rendering and KSP annotation-vararg conversion in affected goldens.
+
 ## Compile and consumer tests
 
 Compile with the same:
@@ -55,6 +57,8 @@ Exercise branches for:
 - `%P` intentional templates.
 - Empty input and maximal supported member counts/depths.
 - Unsupported/lossy KSP or metadata types.
+- Explicit backing fields and multi-field value classes, compiled with supporting consumer language settings.
+- Recursive `TypeVariableName` equality/hash behavior such as `Enum<E : Enum<E>>` (fixed in 2.4.0), plus default-resolver `KSType.toTypeName()` conversion of enclosing type parameters.
 
 ## Determinism matrix
 

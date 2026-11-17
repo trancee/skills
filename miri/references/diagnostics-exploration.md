@@ -1,6 +1,6 @@
 # Diagnose the first invalid operation
 
-Source: [pinned upstream diagnostics and flags](https://github.com/rust-lang/miri/blob/89224698f215583aef7e10554598cd0f5445a455/README.md#miri--z-flags-and-environment-variables), [Rust UB Reference](https://doc.rust-lang.org/reference/behavior-considered-undefined.html). Flag spelling/defaults follow the installed nightly, not a semver-stable Miri CLI.
+Source: [pinned upstream diagnostics and flags](https://github.com/rust-lang/miri/blob/7ebe0efe1f45c251dce47bb0abbe183a356df886/README.md#miri--z-flags-and-environment-variables), [Rust UB Reference](https://doc.rust-lang.org/reference/behavior-considered-undefined.html). Flag spelling/defaults follow the installed nightly, not a semver-stable Miri CLI.
 
 ## Classify before changing code
 
@@ -21,7 +21,7 @@ Miri aborts an interpreter execution at its first UB/unsupported operation. Earl
 Start with existing flags; append diagnostics intentionally rather than overwriting a consumer's policy:
 
 ```bash
-MIRIFLAGS="-Zmiri-seed=0 -Zmiri-backtrace=full" cargo +nightly-2026-10-23 miri test test_filter
+MIRIFLAGS="-Zmiri-seed=0 -Zmiri-backtrace=full" cargo +nightly-2026-11-17 miri test test_filter
 ```
 
 - `-Zmiri-backtrace=full` expands Miri's own diagnostic trace; it does not require disabling isolation.
@@ -46,10 +46,10 @@ Retain a small consumer-visible regression test that failed before the fix and p
 ## Explore additional executions
 
 ```bash
-MIRIFLAGS="-Zmiri-many-seeds=0..4" cargo +nightly-2026-10-23 miri test test_filter
-MIRIFLAGS="-Zmiri-seed=2" cargo +nightly-2026-10-23 miri test test_filter
-MIRIFLAGS="-Zmiri-tree-borrows" cargo +nightly-2026-10-23 miri test test_filter
-RUSTFLAGS="-Zrandomize-layout" cargo +nightly-2026-10-23 miri test test_filter
+MIRIFLAGS="-Zmiri-many-seeds=0..4" cargo +nightly-2026-11-17 miri test test_filter
+MIRIFLAGS="-Zmiri-seed=2" cargo +nightly-2026-11-17 miri test test_filter
+MIRIFLAGS="-Zmiri-tree-borrows" cargo +nightly-2026-11-17 miri test test_filter
+RUSTFLAGS="-Zrandomize-layout" cargo +nightly-2026-11-17 miri test test_filter
 ```
 
 The seed range is half-open. Many-seeds runs interpreter instances in parallel; bound the range and retain each failing seed. Record all flags: a seed alone does not fix input, features, target, compiler, model, or environmental nondeterminism. Isolation disabled means real host entropy/clocks can destroy replayability.

@@ -1,15 +1,15 @@
 ---
 name: kotlinx-serialization
 description: "Designs, implements, configures, tests, and troubleshoots kotlinx.serialization across JSON and other formats. Use when applying the serialization compiler plugin and runtime, annotating models, configuring Json, writing custom or contextual serializers, modeling polymorphism, evolving wire schemas, supporting multiplatform formats, or diagnosing missing serializers and decoding failures. Don't use for Java Serializable, Android Parcelize, database ORM mapping, reflection-only object mappers, protocol-schema compiler design, or general Kotlin models with no serialization boundary."
-compatibility: "Current kotlinx.serialization runtime 1.11.0 is built with Kotlin 2.3.20. The serialization compiler plugin version matches the Kotlin compiler, while runtime/format libraries use independent kotlinx.serialization versions. JSON is stable; bundled non-JSON formats are experimental. Helper requires Python 3.11+."
+compatibility: "Current kotlinx.serialization runtime 1.13.0 is based on Kotlin 2.4.10. The serialization compiler plugin version matches the Kotlin compiler, while runtime/format libraries use independent kotlinx.serialization versions. JSON is stable; bundled non-JSON formats are experimental. Helper requires Python 3.11+."
 metadata:
   category: "kotlin-multiplatform"
   source: "https://kotlinlang.org/docs/serialization.html"
-  sourceVersion: "kotlinx.serialization 1.11.0@6956af2e6073347c7832c3c5b374fa3b5a345956; Kotlin Help build 1155"
+  sourceVersion: "kotlinx.serialization v1.13.0; v1.12.0@4c28c3e33c145da536f1f4a671f70e5eb5b62b9c; Kotlin v2.4.21@9180ce6a7a7d3627f88b424717583f28ddca052d"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-30T15:10:58+02:00"
   updatedBy: "github-copilot/gpt-6.1-sol"
-  updatedAt: "2026-10-18T17:55:52+02:00"
+  updatedAt: "2026-11-17T21:25:29+01:00"
 ---
 
 # kotlinx.serialization
@@ -65,7 +65,7 @@ Completion: descriptor and golden payload express the intended wire schema exact
 For JSON, READ `references/json.md`. For CBOR, ProtoBuf, Properties, HOCON, or custom formats, READ `references/formats-security.md`.
 
 1. CREATE one policy-specific format instance rather than scattered defaults/options.
-2. DECIDE unknown-key, default, explicit-null, leniency, special-number, map-key, naming, discriminator, module, and exception-debug behavior.
+2. DECIDE unknown-key, default, explicit-null, leniency, special-number, map-key, naming, discriminator, module, nesting-depth, and exception-debug behavior. In 1.13.0, do not assume arbitrary serializer/constructor exceptions are wrapped in `JsonException`; 1.12.0's broad wrapping was reverted.
 3. KEEP strict parsing at untrusted boundaries unless compatibility explicitly requires relaxation.
 4. BOUND input size/depth/resource use outside the serializer where the format offers no adequate limit.
 5. NEVER log exception/input text containing secrets; use privacy-safe exception configuration and sanitization.
@@ -101,7 +101,7 @@ READ `references/testing-troubleshooting.md`.
 
 1. ASSERT canonical encoded bytes/text against golden fixtures; round-trip alone can hide symmetric schema drift.
 2. DECODE oldest supported fixtures and payloads from other implementations.
-3. TEST missing required/optional fields, explicit null, unknown/duplicate keys, defaults, malformed input, polymorphic unknown subtype, numeric boundaries, Unicode, and privacy-safe errors as applicable.
+3. TEST missing required/optional fields, explicit null, unknown/duplicate keys, defaults, malformed/deeply nested input, polymorphic unknown subtype, numeric boundaries, Unicode, custom serializer/constructor exception propagation, and privacy-safe errors as applicable.
 4. TEST custom serializer descriptor and encode/decode symmetry; fuzz/property-test untrusted decoders where supported.
 5. For experimental binary formats, validate against an independent implementation/schema and preserve exact bytes.
 

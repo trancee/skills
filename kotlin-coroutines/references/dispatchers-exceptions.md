@@ -14,11 +14,15 @@ Sources: [context/dispatchers](https://kotlinlang.org/docs/coroutine-context-and
 
 Inject dispatchers into components that must switch contexts. `withContext` changes context for one suspendable region and returns to caller context.
 
+In 1.11.0, using `CoroutineDispatcher` as a coroutine-context key is deprecated. Use `context[ContinuationInterceptor]` to inspect the interceptor; narrow to `CoroutineDispatcher` only when dispatcher-specific behavior is required.
+
 ## Composition
 
 Suspend calls are sequential by default. Use sibling `async` inside `coroutineScope` only for independent value-producing operations, and await each Deferred. Lazy async starts on `start`/`await`; sequential awaits without starting both lose concurrency.
 
 `launch` returns Job for completion; `async` captures result/failure in Deferred. An unawaited Deferred hides both result and exception.
+
+Use 1.11.0 `CompletableDeferred.asDeferred` when exposing a read-only `Deferred` view instead of completion authority; still define who completes/cancels the owned deferred.
 
 ## Exceptions
 

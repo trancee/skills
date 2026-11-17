@@ -1,6 +1,6 @@
 # FIPS build, operation approval, and validation authority
 
-Primary sources: [selected FIPS.md](https://github.com/aws/aws-lc/blob/v5.12.0/crypto/fipsmodule/FIPS.md), [CMake checks](https://github.com/aws/aws-lc/blob/v5.12.0/CMakeLists.txt), [crypto.h](https://github.com/aws/aws-lc/blob/v5.12.0/include/openssl/crypto.h), and [service_indicator.h](https://github.com/aws/aws-lc/blob/v5.12.0/include/openssl/service_indicator.h). Use the module's own source and security policy for a validation-dependent deployment, not a mainline example.
+Primary sources: [historical FIPS.md](https://github.com/aws/aws-lc/blob/v5.12.0/crypto/fipsmodule/FIPS.md), [current CMake checks](https://github.com/aws/aws-lc/blob/v5.15.0/CMakeLists.txt), [historical crypto.h](https://github.com/aws/aws-lc/blob/v5.12.0/include/openssl/crypto.h), and [historical service_indicator.h](https://github.com/aws/aws-lc/blob/v5.12.0/include/openssl/service_indicator.h). Use the module's own source and security policy for a validation-dependent deployment, not a mainline example.
 
 ## 1. Match the authority before building
 
@@ -24,10 +24,10 @@ cmake --build aws-lc-fips-build --parallel "$JOBS"
 cmake --install aws-lc-fips-build
 ```
 
-- Baseline FIPS configuration requires Go **and** Perl; CPU-jitter entropy opt-out is rejected.
-- Static FIPS is Linux-only per baseline CMake guards. Windows FIPS requires shared Release; inspect the chosen revision's platform checks and policy for other environments. Do not infer a validated macOS path from source supporting a shared-build mechanism.
+- v5.15.0 FIPS configuration requires Go **and** Perl; CPU-jitter entropy opt-out is rejected.
+- v5.15.0 rejects static FIPS on Windows/macOS. On Windows it rejects Debug and ARM64 RelWithDebInfo; use shared Release for the example, without implying x86_64 RelWithDebInfo is rejected. Inspect the chosen revision's platform checks and applicable policy; source support for shared builds does not establish a validated macOS path.
 - Source-generated headers, library build mode, and runtime identity must agree. Keep separate source copies/build directories/prefixes from ordinary builds.
-- Preserve the build's integrity-hash injection and self-test mechanisms. Baseline ASan/MSan paths do not perform the normal FIPS integrity arrangement; sanitizer or `BORINGSSL_FIPS_BREAK_TESTS` builds are diagnostic only. Do not disable integrity checks to deploy a failed artifact.
+- Preserve the build's integrity-hash injection and self-test mechanisms. v5.15.0 ASan/MSan paths do not perform the normal FIPS integrity arrangement; sanitizer or `BORINGSSL_FIPS_BREAK_TESTS` builds are diagnostic only. Do not disable integrity checks to deploy a failed artifact.
 - Run upstream FIPS-specific tests with `run_tests` when available and the consumer operation separately. A scoped smoke does not cover every self-test, entropy path, or policy requirement.
 
 ## 3. Verify successful approved operations at runtime

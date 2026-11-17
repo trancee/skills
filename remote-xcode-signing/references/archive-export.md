@@ -18,7 +18,7 @@ xcodebuild -showsdks
 xcodebuild -help
 ```
 
-Do not run `sudo xcodebuild archive`; root has a different home/keychain/profile context. Administrator first-launch/license setup is separate and must be authorized. Pin compatible macOS/Xcode/SDK/deployment floors from [Xcode support](https://developer.apple.com/support/xcode/). Xcode 27 notes require macOS 26.6+; that is not the same as MobileBuildMCP's lower macOS floor.
+Do not run `sudo xcodebuild archive`; root has a different home/keychain/profile context. Administrator first-launch/license setup is separate and must be authorized. Pin compatible macOS/Xcode/SDK/deployment floors from [Xcode system requirements](https://developer.apple.com/xcode/system-requirements/). Latest stable Xcode 27.2 requires macOS Tahoe 26.6 or later and includes iOS 27.2 SDK and Swift 6.4; Xcode 27.3 beta 2 is a separate prerelease, not the stable baseline. MobileBuildMCP's lower macOS floor does not override the chosen Xcode's requirements.
 
 ## Discover, do not guess
 

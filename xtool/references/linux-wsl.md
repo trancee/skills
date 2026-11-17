@@ -12,7 +12,7 @@ usbmuxd --help
 ```
 Debian/Ubuntu: `sudo apt-get install usbmuxd`.
 Windows: WSL+USBIPD; bind+attach device to active distro; xtool runs inside WSL.
-Current guide requires Apple `Xcode 27.xip`; preserve the exact point release/path. Historical xtool 1.17.0 proof: Swiftly 6.3.2 + Xcode 26.4.1 passed, Xcode 26.6 failed SDK finalization/module maps. That evidence does not validate xtool 1.21.0; rerun a linked-app build with the current tuple.
+Current guide requires Apple `Xcode 27.xip`; preserve the exact point release/path. Historical xtool 1.17.0 proof: Swiftly 6.3.2 + Xcode 26.4.1 passed, Xcode 26.6 failed SDK finalization/module maps. That evidence does not validate xtool 1.24.0; rerun a linked-app build with the current tuple.
 
 ## AppImage
 

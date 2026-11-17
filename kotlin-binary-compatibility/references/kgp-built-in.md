@@ -2,7 +2,7 @@
 
 Source: [Kotlin guide](https://kotlinlang.org/docs/gradle-binary-compatibility-validation.html) and [KGP ABI API](https://kotlinlang.org/api/kotlin-gradle-plugin/kotlin-gradle-plugin-api/org.jetbrains.kotlin.gradle.dsl.abi/).
 
-The DSL is experimental and available since KGP 2.2.0. Verify the live API for the repository's Kotlin version.
+The DSL is experimental in KGP 2.4.21 and has been available since KGP 2.2.0. Verify the live API for the repository's Kotlin version.
 
 ## Enable per module
 
@@ -45,6 +45,6 @@ Useful extension properties include `enabled`, `referenceDumpDir`, `filters`, `k
 
 ## Binary source
 
-Default/main compilation behavior follows the current plugin. `BinariesSource` supports `MAIN_COMPILATION`, `NON_TEST_COMPILATIONS`, and `MAVEN_PUBLICATIONS`. Maven publications require `maven-publish` and correctly configured publications. Kotlin/Android and KMP-with-Android projects do not publish JARs, so the documented Maven-publication path does not apply.
+By default, ABI dumps use Kotlin compilation outputs. `BinariesSource` supports `MAIN_COMPILATION`, `NON_TEST_COMPILATIONS`, and `MAVEN_PUBLICATIONS`. Maven publications require `maven-publish` and correctly configured publications. Kotlin/Android and KMP-with-Android projects do not publish JARs, so the documented Maven-publication path does not apply.
 
 Never update reference dumps as an automatic CI repair. The update task accepts a reviewed API decision; it does not establish compatibility.

@@ -1,6 +1,6 @@
 # Gradle targets, packaging, and migration
 
-Use the version contract in `versions-generation.md` through the core procedure. This reference covers the released 1.3.1 unified plugin, not Gobley's separate plugin/variant/classifier DSL.
+Use the version contract in `versions-generation.md` through the core procedure. This reference covers the released 1.3.5 unified plugin, not Gobley's separate plugin/variant/classifier DSL.
 
 ## Module configuration
 
@@ -51,7 +51,7 @@ Since 1.1.0, use AGP 9's Android-KMP library plugin, not `com.android.library` /
 plugins {
     kotlin("multiplatform") // consumer version owner
     id("com.android.kotlin.multiplatform.library") version "9.3.1"
-    id("ch.ubique.uniffi.plugin") version "1.3.1"
+    id("ch.ubique.uniffi.plugin") version "1.3.5"
 }
 kotlin {
     android {
@@ -97,6 +97,14 @@ Sources: [1.3.1 release](https://github.com/UbiqueInnovation/uniffi-kotlin-multi
 Discover actual module tasks with `tasks --all`. Kotlin compile tasks depend on binding/native producers; task families include installBindgen, buildBindings, buildLibraryForBindings, cargoBuild<RustTarget><Debug|Release>, mergeUniffiJvmResources, mergeUniffiAndroidJniLibs, and mergeUniffiAndroidHostTestResources. IDE sync also generates bindings, but uses dummy Native cinterop definitions rather than pretending cross-target binaries were verified.
 
 `cargo.targetDirectory` or CARGO_TARGET_DIR can share Cargo artifacts across Gradle builds; keep Gradle output directories separate. The Cargo directory survives Gradle clean. Configure `rustcWrapper`/`rustcWorkspaceWrapper` for an existing sccache policy, or `compilations.linuxX64 { useCross = true }` for a provisioned cross environment. Configuration-time metadata is no-deps; bindgen's full type resolution has different requirements.
+
+`cargo { features }` enables features for every build; `cargo { compilations.<target> { features } }` selects them for one Rust target. Keep API-affecting features aligned between generation and delivered binaries. `cargo { buildWorkspaceLibraries = true }` builds every workspace library declaring `cdylib` or `staticlib` in each Cargo invocation, sharing feature resolution across interdependent libraries; bare feature names are package-qualified in this mode. Since 1.3.3, Cargo tasks pass `--crate-type` only when the package lacks a required kind and warn when the override forces dependent rebuilds.
+
+Cargo owns Rust freshness detection: it is invoked on every build, while downstream tasks remain up to date if artifacts do not change. Since 1.3.3, `buildBindings` tracks only `uniffi.toml` next to the library or UDL rather than the whole crate directory, avoiding task-output input cycles when Gradle lives inside the crate.
+
+For externally built artifacts, `cargo { prebuiltLibraries }` selects a directory laid out like Cargo's target directory instead of building the libraries. Match the selected targets, profiles, features, and runtime ABI to those artifacts. Kotlin/Native reads linker options from a `.native-static-libs` file next to each static library; deliver those sidecars with the libraries. This supports parallel CI producers but does not itself prove packaging or execution.
+
+Sources: [1.3.5 release contract](https://github.com/UbiqueInnovation/uniffi-kotlin-multiplatform-bindings/releases/tag/v1.3.5), [1.3.3 build contracts](https://github.com/UbiqueInnovation/uniffi-kotlin-multiplatform-bindings/blob/v1.3.5/CHANGELOG.md#133).
 
 For stale binaries, correct the input/source/runtime mismatch, then clean only owned outputs. Do not wipe global caches or disable checksum checks. `formatCode=true` invokes external ktlint; unresolved formatting warnings are not a successful lint gate.
 

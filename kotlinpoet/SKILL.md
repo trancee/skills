@@ -1,7 +1,7 @@
 ---
 name: kotlinpoet
 description: "Generates, reviews, tests, and troubleshoots deterministic Kotlin source with Square KotlinPoet. Use when building FileSpec, TypeSpec, FunSpec, PropertySpec, CodeBlock, TypeName, MemberName, imports, annotations, type aliases, KSP output, metadata stubs, or compile-tested code generators. Don't use for ordinary Kotlin implementation, JavaPoet, source parsing or rewriting, compiler plugins, template engines, or KSP lifecycle work unrelated to source emission."
-compatibility: "Targets KotlinPoet 2.4.0. Core supports current JVM, JS, and WasmJS artifacts; kotlinpoet-ksp and kotlinpoet-metadata remain JVM-specific. Verify the release and Kotlin/KSP compatibility before upgrades. Inspector requires Python 3.11+."
+compatibility: "Targets KotlinPoet 2.4.0, built with Kotlin 2.4.20 and KSP 2.3.11; these are not universal consumer minima. Core supports current JVM, JS, and WasmJS artifacts; kotlinpoet-ksp and kotlinpoet-metadata remain JVM-specific. Compile generated code with the consumer's language/API settings. Inspector requires Python 3.11+."
 metadata:
   category: "kotlin-multiplatform"
   source: "https://square.github.io/kotlinpoet/"
@@ -9,7 +9,7 @@ metadata:
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-09-10T19:10:35+02:00"
   updatedBy: "github-copilot/gpt-6.1-sol"
-  updatedAt: "2026-10-18T17:55:52+02:00"
+  updatedAt: "2026-11-17T21:25:29+01:00"
 ---
 
 # KotlinPoet
@@ -77,7 +77,7 @@ Completion: emitted code contains correctly escaped literals/templates, resolvab
 
 READ `references/ksp-metadata-interop.md`.
 
-1. FOR KSP, compose enclosing/child `TypeParameterResolver` instances and convert KS declarations/types/annotations with `kotlinpoet-ksp` rather than copying display strings.
+1. FOR KSP, convert KS declarations/types/annotations with `kotlinpoet-ksp` rather than display strings. In 2.4.0, `KSType.toTypeName()` with default `TypeParameterResolver.EMPTY` resolves enclosing type parameters; compose explicit enclosing/child resolvers when controlling scope or shadowing.
 2. ADD every contributing `KSFile` as an originating file and call `FileSpec.writeTo(CodeGenerator, aggregating = ...)`; never write processor output directly to arbitrary filesystem paths.
 3. SET `aggregating` from the true input dependency set: per-symbol output is usually isolating; global registries depend on all contributing inputs.
 4. SORT symbols and members before emission; do not cache KSP nodes/types across rounds.

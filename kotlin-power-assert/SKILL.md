@@ -1,15 +1,15 @@
 ---
 name: kotlin-power-assert
 description: "Configures, uses, debugs, and exposes Kotlin Power-assert integrations. Use when applying the Power-assert compiler plugin in Gradle, Maven, JVM, or Multiplatform builds; selecting transformed functions or compilations; interpreting expression-value diagrams; authoring @PowerAssert assertion APIs, soft assertions, or CallExplanation renderers; and diagnosing missing transformations or runtime intrinsic failures. Don't use for general Kotlin tests, assertion-library selection without Power-assert, compiler-plugin implementation, or non-Kotlin assertions."
-compatibility: "Power-assert is Experimental in Kotlin 2.4.20. Keep the compiler plugin, Kotlin compiler, Gradle plugin, Maven plugin artifact, and runtime library on one Kotlin version. Kotlin 2.4.20 selects compilations with `compilationFilter` (`PowerAssertCompilationFilter.TESTS` default, `ALL`, or a predicate); `includedSourceSets` is deprecated. Helper requires Python 3.11+."
+compatibility: "Power-assert is Experimental in Kotlin 2.4.21. Keep the compiler plugin, Kotlin compiler, Gradle plugin, Maven plugin artifact, and runtime library on one Kotlin version. Kotlin 2.4.21 selects compilations with `compilationFilter` (`PowerAssertCompilationFilter.TESTS` default, `ALL`, or a predicate); `includedSourceSets` is deprecated. Helper requires Python 3.11+."
 metadata:
   category: "testing-quality"
   source: "https://kotlinlang.org/docs/power-assert.html"
-  sourceVersion: "Kotlin 2.4.20@890ac1d94fdb80eb85f0eeb5be5e4352df987b2f (2026-09-07); Kotlin Help build 1292 (2026-10-06)"
+  sourceVersion: "Kotlin 2.4.21@9180ce6a7a7d3627f88b424717583f28ddca052d (2026-10-08)"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-30T17:43:53+02:00"
   updatedBy: "github-copilot/gpt-6.1-sol"
-  updatedAt: "2026-10-18T17:55:52+02:00"
+  updatedAt: "2026-11-17T21:25:29+01:00"
 ---
 
 # Kotlin Power-assert
@@ -54,7 +54,7 @@ READ `references/configuration.md`.
 1. KEEP `kotlin.assert` as the default unless another assertion function is used.
 2. ADD exact fully-qualified callable names through `functions`; configuration is a set, not an overload signature matcher.
 3. OMIT `@PowerAssert`-annotated functions from `functions`; the annotation makes calls discoverable when the caller's compilation has the plugin.
-4. ON Kotlin 2.4.20, use `compilationFilter` (`PowerAssertCompilationFilter.TESTS`/`ALL` or a predicate over `KotlinCompilation`). Remove deprecated nonempty `includedSourceSets`: it overrides the filter; empty/default sets leave the filter effective.
+4. ON Kotlin 2.4.21, use `compilationFilter` (`PowerAssertCompilationFilter.TESTS`/`ALL` or a predicate over `KotlinCompilation`). Remove deprecated nonempty `includedSourceSets`: it overrides the filter; empty/default sets leave the filter effective.
 5. CONFIRM every configured function has a supported Boolean condition plus final `String`/message-lambda shape before relying on transformation.
 
 Completion: each intended call is selected once and each unintended compilation remains untransformed.

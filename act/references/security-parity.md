@@ -38,4 +38,4 @@ The docs specifically list ignored concurrency/run-name, job permissions/environ
 - **Auth/context failure**: inspect secret names/sources, GitHub Enterprise host and actual token policy without printing credentials. Reproduce the smallest authorized call.
 - **Local green / remote red**: compare event, runner tools, OS, token scope, orchestration, checkout and services. Keep the application failure visible; avoid a local-only bypass unless it is the requested test boundary.
 
-Sources: [act guide](https://nektosact.com/), [unsupported features](https://nektosact.com/not_supported.html), [source release](https://github.com/nektos/act/tree/4f411281417e88660bea1c1a1749aa71ae0bd60f), [docs snapshot](https://github.com/nektos/act-docs/tree/35cab6107d2afb3269a61dc5de5c15c151a4574f).
+Sources: [act guide](https://nektosact.com/), [unsupported features](https://nektosact.com/not_supported.html), [historical v0.2.89 source evidence](https://github.com/nektos/act/tree/4f411281417e88660bea1c1a1749aa71ae0bd60f), [historical docs snapshot](https://github.com/nektos/act-docs/tree/35cab6107d2afb3269a61dc5de5c15c151a4574f).

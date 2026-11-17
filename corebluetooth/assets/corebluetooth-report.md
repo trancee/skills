@@ -20,7 +20,7 @@
 - subscribers/update flow control:
 
 ## Lifecycle
-- foreground/background behavior:
+- foreground/background behavior; if using Live Activity privileges, OS version, instantiated manager, and activity start before backgrounding:
 - restoration identifiers/reconciliation:
 - teardown/stale callback policy:
 

@@ -14,7 +14,7 @@
 
 - plugin `io.gitlab.arturbosch.detekt` -> `dev.detekt`
 - Maven/package prefix -> `dev.detekt`
-- formatting artifact -> `detekt-rules-ktlint-wrapper`
+- formatting artifact -> `detekt-rules-ktlint-wrapper`; in 2.0.0-alpha.6 this wrapper targets JVM 17 and requires JDK 17+, while the rest of detekt still targets JVM 8+
 - rules modules renamed: comments, empty-blocks, potential-bugs; standard-library ruleset added
 - task imports -> `dev.detekt.gradle.*`
 - report IDs `xml`/`md` -> `checkstyle`/`markdown`; txt removed

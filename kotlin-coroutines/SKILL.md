@@ -5,11 +5,11 @@ compatibility: "Current kotlinx.coroutines 1.11.0 is built with Kotlin 2.2.20 an
 metadata:
   category: "kotlin-multiplatform"
   source: "https://kotlinlang.org/docs/coroutines-guide.html"
-  sourceVersion: "kotlinx.coroutines 1.11.0@8564f65764d3d05893cec026c6e94250e2b23874; Kotlin Help build 1155"
+  sourceVersion: "kotlinx.coroutines 1.11.0@8564f65764d3d05893cec026c6e94250e2b23874"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-30T15:00:36+02:00"
   updatedBy: "github-copilot/gpt-6.1-sol"
-  updatedAt: "2026-10-18T17:55:52+02:00"
+  updatedAt: "2026-11-17T21:25:29+01:00"
 ---
 
 # Kotlin coroutines
@@ -54,7 +54,7 @@ Completion: primitive semantics match cardinality, ownership, buffering, replay,
 2. USE `coroutineScope` when sibling failure should cancel the group; use `supervisorScope` only when siblings are intentionally independent and each failure is consumed.
 3. USE `launch` for completion-only work whose failure follows the parent; use `async` for a value and await every `Deferred` in the owning scope.
 4. KEEP sequential suspend calls sequential unless independence and latency justify explicit concurrency.
-5. NEVER replace the parent's Job by passing `Job()`/`SupervisorJob()` to a child builder; create supervision at the ownership boundary.
+5. NEVER replace the parent's Job by passing `Job()`/`SupervisorJob()` to a child builder; create supervision at the ownership boundary. In 1.11.0, lint overloads deprecate passing a `Job` to coroutine builders; preserve inherited ownership instead.
 
 Completion: no orphan Job/Deferred remains and parent completion waits for intended children.
 

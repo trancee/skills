@@ -2,7 +2,7 @@
 
 Source: [Maven plugin guide](https://github.com/diffplug/spotless/tree/main/plugin-maven) and [changelog](https://github.com/diffplug/spotless/blob/main/plugin-maven/CHANGES.md).
 
-Current 3.10.3 requires Maven 3.1+ on JRE 17+. JRE 11 -> 2.46.1; JRE 8 -> 2.30.0 or older. Verify the release changelog before selecting a legacy line.
+Current 3.11.0 requires Maven 3.1+ on JRE 17+. JRE 11 -> 2.46.1; JRE 8 -> 2.30.0 or older. Verify the release changelog before selecting a legacy line.
 
 ## Install
 
@@ -10,7 +10,7 @@ Current 3.10.3 requires Maven 3.1+ on JRE 17+. JRE 11 -> 2.46.1; JRE 8 -> 2.30.0
 <plugin>
   <groupId>com.diffplug.spotless</groupId>
   <artifactId>spotless-maven-plugin</artifactId>
-  <version>${spotless.version}</version>
+  <version>3.11.0</version>
   <configuration>
     <formats>
       <format>
@@ -26,7 +26,7 @@ Current 3.10.3 requires Maven 3.1+ on JRE 17+. JRE 11 -> 2.46.1; JRE 8 -> 2.30.0
     </formats>
     <java>
       <googleJavaFormat>
-        <version>FORMATTER_VERSION</version>
+        <version>2.0.0</version>
       </googleJavaFormat>
     </java>
   </configuration>

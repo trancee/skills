@@ -4,11 +4,11 @@ description: "Finds/parses/integrates NIST CAVP and ACVP vectors. Use for primit
 metadata:
   category: "cryptography"
   source: "https://csrc.nist.gov/projects/cryptographic-algorithm-validation-program/"
-  sourceVersion: "CAVP page revision 2026-08-12; draft-ietf-acvp-spec-01"
+  sourceVersion: "CAVP page revision 2026-09-22; ACVP protocol 1.0; draft-ietf-acvp-spec-01 (published 2026-10-30)"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-28T19:38:42+02:00"
-  updatedBy: "github-copilot/gpt-5.6-sol"
-  updatedAt: "2026-08-30T11:48:01+02:00"
+  updatedBy: "github-copilot/gpt-6.1-sol"
+  updatedAt: "2026-11-17T21:25:29+01:00"
 ---
 
 # NIST CAVP/ACVP
@@ -31,7 +31,7 @@ Distinguish nearby operations (`GCM`/`GMAC`, `sigVer`/`sigGen`, full algorithm/c
 1. READ `references/algorithm-sources.md`.
 2. Static: current landing page -> Test Vectors link; never guessed media URL.
 3. Component: check Component Testing.
-4. ACVP: supported index -> exact algorithm spec/revision/schema.
+4. ACVP: protocol 1.0; supported index -> exact algorithm spec/revision/schema; exclude revisions marked no longer supported by ACVTS.
 5. Formal path: include current prerequisite table.
 6. Historical download availability != current approval/support.
 

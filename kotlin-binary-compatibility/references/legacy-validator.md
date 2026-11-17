@@ -8,7 +8,7 @@ Use a runtime supported by the plugin's bytecode reader. Historical BCV 0.18.1 c
 
 ```kotlin
 plugins {
-    id("org.jetbrains.kotlinx.binary-compatibility-validator") version "<BCV_VERSION>"
+    id("org.jetbrains.kotlinx.binary-compatibility-validator") version "0.18.2"
 }
 ```
 

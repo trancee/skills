@@ -6,6 +6,8 @@ Sources: [serializer guide](https://kotlinlang.org/docs/serialization-create-and
 
 `Type.serializer()` returns the generated serializer. `serializer<T>()` resolves parameterized/built-in serializers; generic `Box.serializer(elementSerializer)` requires one serializer per type parameter. Collection serializers are composed from element/key/value serializers.
 
+Since 1.12.0, `@KeepGeneratedSerializer`, `@SerialInfo`, `ContextualSerializer`, descriptor builders such as `listDescriptor`, and `JsonElementBuilder.addAll` functions are stable; `kotlin.time.Instant` and `kotlin.uuid.Uuid` serializers no longer carry the standard-library experimental annotations. Review opt-ins per API rather than retaining blanket experimental assumptions. `ChunkedDecoder` is deprecated; avoid new dependencies on it.
+
 ## Custom KSerializer
 
 Implement only when the wire representation differs from generated structure. Keep:

@@ -1,6 +1,6 @@
 # Lean programming and elaboration debugging
 
-Use the Lean **4.35.0** reference for semantics; *Functional Programming in Lean* currently tests its tutorial examples with **4.33.0**. Keep the consumer's pinned compiler, existing module headers and import/export conventions.
+Use the Lean **4.36.0** reference for semantics; *Functional Programming in Lean* was previously checked as testing its tutorial examples with **4.33.0**. Keep the consumer's pinned compiler, existing module headers and import/export conventions.
 
 ## Model the data and effects
 
@@ -10,7 +10,9 @@ Use the Lean **4.35.0** reference for semantics; *Functional Programming in Lean
 4. Keep pure transformations separate from IO. Use `Option α` for absence and `Except ε α` for recoverable errors with a meaningful payload. Match both cases; a default value is correct only if the domain contract permits it.
 5. For indexed access, choose a bound proof (`xs[i]'h` or an `if h : i < xs.size` branch) or optional access (`xs[i]?`). Treat `!`/panic-based access as a different runtime contract, not a proof of valid indexing or an ordinary recoverable error.
 
-Sources: [inductive types](https://lean-lang.org/doc/reference/4.35.0/The-Type-System/Inductive-Types/), [pattern matching](https://lean-lang.org/doc/reference/4.35.0/Terms/Pattern-Matching/), [do syntax](https://lean-lang.org/doc/reference/4.35.0/Functors___-Monads-and--do--Notation/Syntax/).
+Sources: [inductive types](https://lean-lang.org/doc/reference/4.36.0/The-Type-System/Inductive-Types/), [pattern matching](https://lean-lang.org/doc/reference/4.36.0/Terms/Pattern-Matching/), [do syntax](https://lean-lang.org/doc/reference/4.36.0/Functors___-Monads-and--do--Notation/Syntax/).
+
+For [4.36 migrations](https://lean-lang.org/doc/reference/4.36.0/releases/v4.36.0/), check affected boundary contracts: `min`/`max` on `Float` now propagate NaN and order `-0.0` below `0.0`; use `Float.minimumNumber`/`Float.maximumNumber` when the non-NaN argument is intended. `String` ordering is now defined on UTF-8 bytes (the order is unchanged); proofs formerly unfolding to character lists can use `String.toList_lt_toList_iff`. `Lean.Json.parse` rejects duplicate object keys after unescaping instead of keeping the last value.
 
 ## Justify recursion and isolate execution-only code
 
@@ -25,7 +27,9 @@ Sources: [inductive types](https://lean-lang.org/doc/reference/4.35.0/The-Type-S
 
 On termination failure, inspect the recursive call, branch assumptions and decreasing relation. Supply the missing fact or measure rather than changing a requested total function to `partial`. Do not assume every decrease goal is an inequality of natural numbers.
 
-Sources: [recursive definitions](https://lean-lang.org/doc/reference/4.35.0/Definitions/Recursive-Definitions/), [declaration modifiers](https://lean-lang.org/doc/reference/4.35.0/Definitions/Modifiers/).
+Sources: [recursive definitions](https://lean-lang.org/doc/reference/4.36.0/Definitions/Recursive-Definitions/), [declaration modifiers](https://lean-lang.org/doc/reference/4.36.0/Definitions/Modifiers/).
+
+In 4.36, the compiler rejects `withPtrEq` uses unless it can rule out the erased-type miscompilation risk; `withPtrEqUnsafe` is an alternative only in explicitly `unsafe` code. Verso docstring extensions must adapt to the replaced parser's new syntax views; indentation tabs are rejected, and link/footnote reference names cannot contain `[`, `^` or tabs. Do not rewrite unaffected code preemptively.
 
 ## Diagnose the first elaboration obstruction
 
@@ -36,7 +40,7 @@ Sources: [recursive definitions](https://lean-lang.org/doc/reference/4.35.0/Defi
 5. Instance failure -> identify the unresolved type/parameter, inspect local instances and `#synth`, then scope `set_option trace.Meta.synthInstance true` to the reproducer. Fix the missing type, import or appropriate instance; do not install a broad global instance or suppress reducibility warnings to mask it.
 6. Coercion/numeral failure -> distinguish the expected type from inferred type and `OfNat` synthesis. A coercion from Nat does not automatically supply a numeral instance for a new type. Prefer explicit conversions at semantic boundaries over ambiguous coercion chains.
 
-Sources: [interaction commands](https://lean-lang.org/doc/reference/4.35.0/Interacting-with-Lean/), [instance synthesis](https://lean-lang.org/doc/reference/4.35.0/Type-Classes/Instance-Synthesis/), [coercions](https://lean-lang.org/doc/reference/4.35.0/Coercions/).
+Sources: [interaction commands](https://lean-lang.org/doc/reference/4.36.0/Interacting-with-Lean/), [instance synthesis](https://lean-lang.org/doc/reference/4.36.0/Type-Classes/Instance-Synthesis/), [coercions](https://lean-lang.org/doc/reference/4.36.0/Coercions/).
 
 ## Run programs separately from checking proofs
 
@@ -55,4 +59,4 @@ Lean uses reference counting and can update uniquely referenced arrays/strings i
 
 When performance is the task, run a representative **compiled** program. Use `dbgTraceIfShared` for alias diagnosis and scoped `trace.compiler.ir.result` to inspect allocation/reference-count operations. `#eval` sharing can differ from compiled execution; neither source-level mutation syntax nor one benchmark proves allocation-free behavior for all callers. Remove diagnostic traces after measuring.
 
-Source: [reference counting and compiler IR](https://lean-lang.org/doc/reference/4.35.0/Run-Time-Code/Reference-Counting/).
+Source: [reference counting and compiler IR](https://lean-lang.org/doc/reference/4.36.0/Run-Time-Code/Reference-Counting/).

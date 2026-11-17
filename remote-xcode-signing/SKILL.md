@@ -1,15 +1,15 @@
 ---
 name: remote-xcode-signing
 description: "Builds, archives, exports, and diagnoses signed iOS apps on remote Macs over SSH. Use when configuring Xcode CI keychains, certificate trust and private-key access, provisioning profiles, xcodebuild signing, or SSH-connected Xcode MCP servers. Don't use for notarizing macOS apps, App Store uploads, Linux cross-compilation with xtool, unrelated SSH administration, or bypassing macOS security approvals."
-compatibility: "Build/sign execution requires a remote macOS account, full compatible Xcode, authorized signing assets, and SSH access. Apple MCP: traditional open-Xcode bridge or version-specific Xcode 27 headless preview. MobileBuildMCP 2.7.1 is separate. Settings inspector requires Python 3.11+."
+compatibility: "Build/sign execution requires a remote macOS account, full compatible Xcode, authorized signing assets, and SSH access. Apple MCP currently documents Settings consent and an open Xcode project; historical Xcode 27 headless preview is not a stable guarantee. MobileBuildMCP 2.7.1 is separate. Settings inspector requires Python 3.11+."
 metadata:
   category: "build-delivery"
   source: "https://developer.apple.com/documentation/technotes/tn3161-inside-code-signing-certificates"
-  sourceVersion: "Apple signing threads 690923/253761477; Xcode external-agent docs and Xcode 27 headless preview; MobileBuildMCP 2.7.1@d13ff0c707b0681769cf31da0eb42c4f94ceafff; inspected 2026-10-07"
+  sourceVersion: "Apple signing threads 690923/253761477; current Xcode external-agent guide; Xcode 27.2 stable system requirements; historical Xcode 27 headless preview; MobileBuildMCP 2.7.1@d13ff0c707b0681769cf31da0eb42c4f94ceafff"
   createdBy: "github-copilot/gpt-6.1-sol"
   createdAt: "2026-10-07T12:13:08+02:00"
   updatedBy: "github-copilot/gpt-6.1-sol"
-  updatedAt: "2026-10-18T17:55:52+02:00"
+  updatedAt: "2026-11-17T21:25:29+01:00"
 ---
 
 # Remote Xcode signing
@@ -68,9 +68,9 @@ Gate: archive/export succeed; exported signatures and provisioning match the con
 
 READ `references/mcp-over-ssh.md` before choosing/configuring any server.
 
-1. DISTINGUISH Apple `xcrun mcpbridge`, Apple's Xcode 27 early headless service, MobileBuildMCP (formerly XcodeBuildMCP), and separately named third-party servers.
+1. DISTINGUISH Apple `xcrun mcpbridge`, historical Xcode 27 early headless-preview evidence, MobileBuildMCP (formerly XcodeBuildMCP), and separately named third-party servers. The preview is not the current documented stable bridge contract.
 2. LAUNCH stdio servers on the Mac through `ssh -T`; no PTY or stdout banners. Configure remote absolute executable paths, working directory, and environment; local client env is not automatically transmitted by SSH.
-3. APPLE traditional bridge -> approved Intelligence setting plus open Xcode/project in the intended user session. Xcode 27 headless preview -> check installed help/status and narrowly authorized permissions; never enable all-agent access as an implicit workaround.
+3. APPLE documented bridge -> approved Intelligence setting plus open Xcode/project in the intended user session. Historical headless-preview experiments require independent verification of the exact installed release, help/status, transport, and narrowly authorized permissions; never infer stable support or enable all-agent access as an implicit workaround.
 4. MOBILEBUILDMCP -> pin release, opt out of telemetry if required, advertise only needed workflows, and keep signing assets configured independently.
 5. VERIFY MCP initialize/tools-list, select the intended project/scheme, then exercise one allowed build. Archive/export/signing capabilities must be present in that exact server's tools; otherwise use the direct CLI workflow, not an invented MCP operation.
 
@@ -90,5 +90,5 @@ Gate: authenticated SSH stdio works; server capabilities/permissions explicit; s
 - No valid identity -> matching private key, certificate validity/EKU/chain, search list, account, and installed Apple intermediates.
 - Profile mismatch -> per-target team/bundle ID/certificate/entitlements/expiry/device/distribution; not one global profile override.
 - MCP works but signing fails -> repair keychain/provisioning in the same remote account; MCP is not a trust bypass.
-- MCP reports no Xcode/project -> choose traditional GUI-session prerequisites or verified headless preview; do not edit private permission JSON to force access.
+- MCP reports no Xcode/project -> satisfy the current documented consent/open-project prerequisites; any historical headless-preview experiment needs exact-version verification. Do not edit private permission JSON to force access.
 - MCP stdio parse failure -> remove PTY/startup stdout noise; keep diagnostics on stderr; test host authentication separately.

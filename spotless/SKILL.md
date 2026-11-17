@@ -1,15 +1,15 @@
 ---
 name: spotless
 description: "Configures, applies, verifies, migrates, and troubleshoots Spotless formatting for Gradle and Maven projects. Use when adding Spotless, selecting and pinning formatter steps, defining targets and exclusions, enforcing formatting in CI, ratcheting legacy code, managing line endings or license headers, or diagnosing non-idempotent and formatter dependency failures. Don't use for direct ESLint, Prettier, or ktlint invocation, SBT integration, general lint-rule design, IDE-only formatting, or Spotless library development."
-compatibility: "Current Gradle plugin 8.10.3 requires JRE 17+ and Gradle 8.1+; current Maven plugin 3.10.3 requires JRE 17+ and Maven 3.1+. Older runtimes require the documented legacy plugin line. Helper requires Python 3.11+."
+compatibility: "Current Gradle plugin 8.11.0 requires JRE 17+ and Gradle 8.1+; current Maven plugin 3.11.0 requires JRE 17+ and Maven 3.1+. Older runtimes require the documented legacy plugin line. Helper requires Python 3.11+."
 metadata:
   category: "testing-quality"
   source: "https://github.com/diffplug/spotless"
-  sourceVersion: "Gradle plugin 8.10.3@eae36d86664fb5b186eb4e082fd319709e528178; Maven plugin 3.10.3@61e2016ee3ac82fb565b587e04408ae45dc5b709"
+  sourceVersion: "Gradle plugin 8.11.0@8d2edae00c4c28b1af36ec021bf1c82435558421; Maven plugin 3.11.0@8b62f5a606230db0bf45f9315fd9cc32ddc19e25"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-30T13:56:22+02:00"
   updatedBy: "github-copilot/gpt-6.1-sol"
-  updatedAt: "2026-10-18T17:55:52+02:00"
+  updatedAt: "2026-11-17T21:25:29+01:00"
 ---
 
 # Spotless
@@ -74,7 +74,7 @@ Completion: check is red before apply, apply is idempotent, check is green, and 
 1. CAPTURE the pre-apply worktree diff; formatting must not overwrite unrelated work.
 2. For repository-wide adoption, isolate mechanical formatting from semantic changes.
 3. For ratchet adoption, use a stable remote ref or tag such as `origin/main`, not `HEAD`; ensure CI fetches that ref with sufficient history.
-4. For formatter/plugin upgrades, format a representative corpus and inspect output changes before repository-wide apply.
+4. For formatter/plugin upgrades, format a representative corpus and inspect output changes before repository-wide apply. Current google-java-format defaults include non-whitespace cleanups; review or disable them as described in `references/formatters.md`.
 5. For custom steps, version their behavior so Gradle up-to-date checking and build cache invalidate when implementation changes.
 
 Completion: the migration diff is reviewable and CI can resolve every ratchet/config dependency.

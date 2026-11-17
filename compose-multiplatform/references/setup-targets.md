@@ -3,7 +3,7 @@
 Sources: [compatibility and versions](https://kotlinlang.org/docs/multiplatform/compose-compatibility-and-versioning.html) and [Compose compiler migration](https://kotlinlang.org/docs/multiplatform/compose-compiler.html).
 
 Version owners:
-- `org.jetbrains.compose`: Compose Multiplatform release (current 1.12.1)
+- `org.jetbrains.compose`: Compose Multiplatform release (current 1.12.2)
 - `org.jetbrains.kotlin.multiplatform`: Kotlin/KMP release
 - `org.jetbrains.kotlin.plugin.compose`: exactly the Kotlin/KMP version
 
@@ -12,13 +12,13 @@ Compose 1.12 deprecates `compose.runtime`, `compose.foundation`, `compose.materi
 Current direct examples:
 ```kotlin
 commonMain.dependencies {
-    implementation("org.jetbrains.compose.runtime:runtime:1.12.1")
-    implementation("org.jetbrains.compose.foundation:foundation:1.12.1")
+    implementation("org.jetbrains.compose.runtime:runtime:1.12.2")
+    implementation("org.jetbrains.compose.foundation:foundation:1.12.2")
     implementation("org.jetbrains.compose.material3:material3:1.12.0-alpha03")
-    implementation("org.jetbrains.compose.components:components-resources:1.12.1")
+    implementation("org.jetbrains.compose.components:components-resources:1.12.2")
 }
 commonTest.dependencies {
-    implementation("org.jetbrains.compose.ui:ui-test:1.12.1")
+    implementation("org.jetbrains.compose.ui:ui-test:1.12.2")
 }
 ```
 Refresh every coordinate from the same release table during upgrades; do not derive Material3/lifecycle/navigation versions from the Compose plugin version.
@@ -33,7 +33,7 @@ Compose 1.12.1 supported floors:
 - Ubuntu 20.04 x86-64/arm64
 - browsers with WasmGC
 
-It requires Kotlin 2.1+; use 2.2.20+ for rapidly evolving iOS/web support. Apply the live KMP Gradle/AGP/Xcode compatibility tuple too.
+It requires Kotlin 2.1+; use 2.2.20+ for rapidly evolving iOS/web support. Current Kotlin/KMP 2.4.21 fully supports Gradle 7.6.3–9.7.0, AGP 8.5.2–9.3.1, and Xcode 26.4 per the [KMP compatibility table](https://kotlinlang.org/docs/multiplatform/multiplatform-compatibility-guide.html). Retain compatible project pins; newer Gradle releases are not fully validated by this matrix.
 
 Every target needs a platform entry point:
 - Android: `ComponentActivity`/`setContent`
@@ -45,4 +45,4 @@ Desktop runtime requires JDK 11+, and `jpackage` native distribution requires JD
 
 Compose Android uses Google-published Jetpack artifacts selected by the Compose Multiplatform release. Do not force every AndroidX artifact to the Compose plugin version; use the live component table.
 
-1.12.1 fixes selection/text-toolbar crashes, disposed iOS accessibility-element access, web keyboard hiding, and Kotlin 2.5 resource compatibility. `LocalSystemTheme` is temporarily re-exposed as internal/deprecated; use supported theme APIs instead of depending on its return. Material3 stays `1.12.0-alpha03`: [release component table](https://github.com/JetBrains/compose-multiplatform/releases/tag/v1.12.1) wins over version-number inference.
+1.12.1 fixes selection/text-toolbar crashes, disposed iOS accessibility-element access, web keyboard hiding, and Kotlin 2.5 resource compatibility. `LocalSystemTheme` is temporarily re-exposed as internal/deprecated; use supported theme APIs instead of depending on its return. Material3 stays `1.12.0-alpha03`: [release component table](https://github.com/JetBrains/compose-multiplatform/releases/tag/v1.12.2) wins over version-number inference.

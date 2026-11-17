@@ -16,3 +16,5 @@ Start at current landing page; never guessed media URL.
 | historical | [Retired Testing](https://csrc.nist.gov/projects/cryptographic-algorithm-validation-program/retired-testing) |
 
 Current algorithm/revision -> [ACVP supported index](https://pages.nist.gov/ACVP/#supported) -> algorithm spec. Formal work -> [prerequisites](https://csrc.nist.gov/projects/cryptographic-algorithm-validation-program/prerequisites). Historical ZIP existence != current approval/support. RECORD revision, landing page, governing doc, retirement/support status.
+
+The current ACVP index marks AES-XTS 1.0 and SHA3-224/256/384/512 1.0 as no longer supported by ACVTS and lists their 2.0 revisions as supported. Do not register the withdrawn revisions for current ACVTS work; retain explicitly identified historical vectors for offline regression without relabeling their revision.

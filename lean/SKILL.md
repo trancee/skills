@@ -1,15 +1,15 @@
 ---
 name: lean
 description: "Installs, develops, proves, and troubleshoots Lean 4 projects. Use when configuring elan or Lake, writing Lean programs, formalizing theorem statements, completing tactic or term proofs, using Mathlib, auditing proof axioms, or debugging elaboration and build failures. Don't use for Lean 3 migrations without a separate compatibility plan, Lean manufacturing, or unverified claims about external programs."
-compatibility: "Baseline: Lean 4.35.0 and its bundled Lake through elan; respect each project's lean-toolchain and dependency manifest. Mathlib requires a compatible revision and caches. Axiom-audit helper: Python 3.9+. Sandboxed lake check/comparator require Linux and bubblewrap; other host/editor paths need separate verification."
+compatibility: "Baseline: Lean 4.36.0 and its bundled Lake through elan; respect each project's lean-toolchain and dependency manifest. Mathlib requires a compatible revision and caches. Axiom-audit helper: Python 3.9+. Sandboxed lake check/comparator require Linux and bubblewrap; other host/editor paths need separate verification."
 metadata:
   category: "formal-methods"
   source: "https://lean-lang.org/"
-  sourceVersion: "Lean v4.35.0@eb6cafb7290e8bd5f2937522d8d804f58f02bafc; Mathlib v4.35.0@56a005855ea17e0b0958f73ec801ae140b0a1679; official guides inspected 2026-10-18"
+  sourceVersion: "Lean v4.36.0@611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9; Mathlib v4.36.0@fc4f59e577feb1a4956671bc04ac18aaaf8cd842; 4.36 release notes and Mathlib release inspected"
   createdBy: "github-copilot/gpt-6.1-sol"
   createdAt: "2026-10-18T15:57:54+02:00"
   updatedBy: "github-copilot/gpt-6.1-sol"
-  updatedAt: "2026-10-18T16:10:48+02:00"
+  updatedAt: "2026-11-17T21:25:29+01:00"
 ---
 
 # Lean 4 programming and proof development
@@ -31,9 +31,9 @@ Gate: the target statement/runtime contract, toolchain selection and executable 
 2. Confirm `elan show`, `lean --version`, and `lake --version` from the intended package root; align the editor's project and toolchain with that terminal.
 3. New core-only smoke project -> generate with the chosen stable release:
    ```bash
-   lake +leanprover/lean4:v4.35.0 new VerifiedDemo std
+   lake +leanprover/lean4:v4.36.0 new VerifiedDemo std
    ```
-   In that disposable package, copy `assets/Verified.lean` to `Verified.lean` and replace generated `Main.lean` with `assets/Main.lean`. Add a `[[lean_lib]]` table with `name = "Verified"` to generated `lakefile.toml` so Lake recognizes this additional module root. Inspect the executable target name (4.35.0 generates `verifieddemo`), then run `lake --wfail build +Verified verifieddemo`; do not assume the default graph includes every file.
+   In that disposable package, copy `assets/Verified.lean` to `Verified.lean` and replace generated `Main.lean` with `assets/Main.lean`. Add a `[[lean_lib]]` table with `name = "Verified"` to generated `lakefile.toml` so Lake recognizes this additional module root. Inspect the executable target name (expected `verifieddemo`), then run `lake --wfail build +Verified verifieddemo`; do not assume the default graph includes every file.
 4. Run the configured executable with `0`, `12`, `nope`, and no arguments. Require respectively `count=0`/exit 0, `count=12`/exit 0, stderr `expected a natural number`/exit 1, and usage/exit 2. Confirm the list-count append theorem and axiom report from the same fixture.
 5. Mathlib project -> use the compatible Mathlib revision/toolchain/cache branch in `references/proofs-mathlib-trust.md`; exercise `assets/MathlibProof.lean` there. Do not install Mathlib merely for examples covered by core/Std.
 

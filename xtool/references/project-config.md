@@ -31,7 +31,7 @@ entitlementsPath: App.entitlements
 resources:
   - Resources/GoogleServices-Info.plist
 ```
-`bundleID` unique; `product` SwiftPM app product; `infoPath` partial merge; icon/entitlements paths; `resources` copied to `.app` root.
+`bundleID` unique; `product` SwiftPM app product; `infoPath` partial merge; icon/entitlements paths; `resources` copied to `.app` root. Sign in with Apple entitlement support requires xtool 1.24.0 or later.
 Ordinary resources: SwiftPM + `Bundle.module`. Top-level `resources` only bundle-root need.
 
 Extension = separate SwiftPM library product+target; follow [app-extension guide](https://xtool.sh/documentation/xtool/appex):

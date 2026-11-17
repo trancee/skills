@@ -5,16 +5,16 @@
 For each supported schema/format/platform:
 1. current value -> exact canonical payload
 2. canonical payload -> expected value
-3. oldest supported payload -> current value
+3. oldest supported payload -> current value; for ProtoBuf relays requiring preservation, newer payload -> older relay -> newer reader with unknown fields intact
 4. current payload -> old consumer, when supported
 5. missing optional/required fields
 6. explicit null versus absent
 7. unknown/duplicate fields
-8. malformed/truncated input
+8. malformed/truncated input and JSON nesting at and beyond the selected `maxNestingDepth`
 9. numeric/Unicode/collection boundaries
 10. every polymorphic subtype plus unknown discriminator
-11. custom descriptor and serializer
-12. privacy-safe exception/log output
+11. custom descriptor and serializer; CBOR unsigned/label/tag bytes and ProtoBuf value-class schema/oneof defaults when applicable
+12. privacy-safe exception/log output and custom serializer/model-constructor exception propagation; compare 1.12.0 broad JSON wrapping with the rollback in 1.13.0 when migrating across those versions
 
 Round-trip is necessary but insufficient: encoder and decoder can share the same bug or silently change schema together.
 

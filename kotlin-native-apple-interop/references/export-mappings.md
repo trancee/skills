@@ -7,7 +7,7 @@ Source: [Swift/Objective-C interoperability](https://kotlinlang.org/docs/native-
 - `@ObjCName`: stable Swift/Objective-C class/declaration/parameter name
 - `@HiddenFromObjC`: omit declaration from Objective-C/Swift while retaining Kotlin visibility
 - `@ShouldRefineInSwift`: export as `swift_private`/`__name` for a Swift wrapper
-- `@Throws`: listed Kotlin exceptions become NSError/Swift throws
+- `@Throws`: non-suspend functions with an explicit or inherited annotation expose NSError/Swift throws; only listed exception classes and subclasses propagate, while other escaping exceptions terminate
 - `@OverrideInit`: override imported Objective-C initializer
 - `@ObjCSignatureOverride`: disambiguate inherited selector methods with clashing Kotlin signatures
 
@@ -22,7 +22,7 @@ Generated header/interface is authoritative.
 - enum -> class with static values; Swift switch requires default
 - String/collections -> Objective-C bridge then Swift copy; use NSString/NSArray/NSDictionary/NSSet when avoiding conversion is measured and acceptable
 - nullable primitives -> boxed KotlinNumber subclasses
-- function type -> block/closure; primitive params boxed and Unit return may require KotlinUnit
+- function type -> block/closure; primitive parameters and results use boxed representations, and Unit results map to the KotlinUnit singleton rather than Void
 - inline/value class -> not properly supported in headers
 
 Objective-C lacks packages. Same simple class names can be compiler-renamed by an unstable algorithm; give APIs unique names.

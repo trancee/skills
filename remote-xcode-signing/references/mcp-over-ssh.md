@@ -5,7 +5,7 @@
 | Server | Backend/session | Remote fit | Signing limit |
 |---|---|---|---|
 | Apple traditional `xcrun mcpbridge` | Xcode app/tools, approved Intelligence toggle, open project | SSH transports stdio; a working remote GUI/session/project remains required by this documented path | Same build settings, identities, trust, keychain and profiles |
-| Apple Xcode 27 headless preview | New service without an open workspace | Potentially useful for unattended agents; verify installed command/status, permissions, and exact release behavior | Preview can require relaunch/reboot; authorization is separate from signing |
+| Historical Apple Xcode 27 headless preview | Previously described service without an open workspace; not established as the current stable contract | Experimental only after exact-release command/status, transport and permission verification; current external-agent guide requires an open project | Preview limitations and authorization remain separate from signing |
 | MobileBuildMCP 2.7.1 (formerly XcodeBuildMCP) | CLI `xcodebuild`/Apple platform tools; optional IDE proxy | Good fit for SSH build/test/simulator/device orchestration, subject to tool/host availability | Documentation explicitly says it cannot configure signing or create/manage profiles automatically |
 | `r-huijts/xcode-mcp-server` | Separate Node server exposing project/build/archive/export commands | Can be launched over SSH stdio; inspect exact implementation/tool schema | Not Apple's bridge; broad filesystem/tool access and signing prerequisites still need review |
 
@@ -15,7 +15,7 @@ Default for CI artifacts: **direct xcodebuild archive/export**. Add an MCP serve
 
 First-party setup: [Giving external agents access to Xcode](https://developer.apple.com/documentation/xcode/giving-external-agents-access-to-xcode).
 
-1. In the remote user's Xcode > Settings > Intelligence, explicitly approve “Allow external agents to use Xcode tools.”
+1. In the remote user's Xcode > Settings > Intelligence > Model Context Protocol, explicitly select Always or “While Xcode is Open” for “Allow External Agents to Use Xcode Tools.” Never disables access; consent is a user decision, not an SSH workaround.
 2. Open the intended project in that user's running Xcode.
 3. Confirm full Xcode selection and `xcrun --find mcpbridge`; inspect installed bridge help.
 4. Launch the bridge through SSH from the external client's stdio configuration:
@@ -41,13 +41,13 @@ These SSH configurations are transport designs derived from documented local std
 
 This JSON is a generic stdio-client shape; translate to the actual client's schema. MCP runs **on the Mac**. Local client paths/environment do not describe the remote filesystem or automatically propagate over SSH.
 
-## Xcode 27 headless preview
+## Historical Xcode 27 headless preview
 
-[Xcode 27 release notes](https://developer.apple.com/documentation/xcode-release-notes/xcode-27-release-notes), Coding Intelligence, issue 181836944:
+Previously inspected [Xcode 27 release notes](https://developer.apple.com/documentation/xcode-release-notes/xcode-27-release-notes), Coding Intelligence, issue 181836944, supplied the following **historical preview evidence**, not a newly verified stable contract. The current external-agent guide still requires Settings consent and an open project; do not substitute these preview instructions for that documented path.
 
 - Notes describe a preview introduced in Beta 5 that does not require an open workspace.
-- Inspect `xcrun mcp-server --help` and `xcrun mcp-server status` on the actual selected Xcode.
-- Administrator enabling uses `sudo xcrun mcp-server enable`; it is an authorization/service configuration change requiring explicit approval.
+- Historical preview commands were `xcrun mcp-server --help` and `xcrun mcp-server status`; verify their availability and meaning on the exact selected release before any experiment.
+- Historical administrator enabling used `sudo xcrun mcp-server enable`; do not run it unless the installed release supports it and the exact authorization/service change is explicitly approved.
 - Notes also document an **unsafe all-agent permission mode** for unattended environments. Do not choose it by default, edit private HeadlessPermissions JSON, or bypass approval because an SSH process lacks permission.
 - Early-preview commands/settings may not work in all configurations and may need Xcode relaunch/reboot. Verify transport endpoint/bridge use and MCP initialize/tool discovery after enabling; do not infer a stable headless API from the feature headline.
 - Xcode 27 itself requires macOS 26.6+ per those notes.
@@ -82,7 +82,7 @@ Example remote stdio configuration (Apple Silicon Homebrew path shown; discover 
 - Default workflow is simulator; add `device` only for authorized, paired hardware. A simulator build does not prove device signing.
 - Keep `xcode-ide` proxy disabled for a pure CLI/headless job unless that branch's Apple session prerequisites are met.
 - Server docs recommend one-time project signing setup in Xcode; actual CLI signing can instead be provisioned through the independently approved keychain/profile workflow. The server itself does not enroll teams or provision profiles.
-- Discover tools via MCP `tools/list`; use the exact selected schema. `extraArgs` are build arguments, `launchArgs` are app arguments. Do not assume archive/export exists just because a build tool accepts extra arguments.
+- Discover tools via MCP `tools/list`; use the exact selected schema. In 2.7.1, MCP `env` and `testRunnerEnv` inputs use arrays of `{ "key": "...", "value": "..." }` entries, and `xcode_ide_call_tool.arguments` is a JSON object string. `extraArgs` are build arguments, `launchArgs` are app arguments. Do not assume archive/export exists just because a build tool accepts extra arguments.
 - Macro validation may be skipped by this server's build wrappers per its README. That is a supply-chain/trust policy change: review the behavior for the pinned version; do not import it silently into a release pipeline.
 - Disable telemetry where required using the **remote** `MOBILEBUILDMCP_SENTRY_DISABLED=true` or project `sentryDisabled: true`; a local client env field is not automatically sent to the Mac.
 - Server filesystem/process permissions remain the remote user's permissions. Tool annotations are hints, not authorization. Expose no unauthenticated MCP TCP/HTTP service on the public network.

@@ -6,6 +6,8 @@ Source: [kotlinx-coroutines-test](https://github.com/Kotlin/kotlinx.coroutines/t
 
 Add `kotlinx-coroutines-test` at the same version as core to test source sets only. `runTest` skips scheduler-controlled delays, surfaces uncaught child failures, and defaults to a 60-second real timeout.
 
+Version 1.11.0 advances deprecations on legacy `kotlinx-coroutines-test` APIs. Migrate legacy test builders/dispatchers toward `runTest` and scheduler-based APIs; inspect exact declaration diagnostics before claiming a particular warning/error/hidden level.
+
 Use one `TestCoroutineScheduler` across injected `StandardTestDispatcher`/`UnconfinedTestDispatcher` instances. Dispatchers.IO/Default used directly do not share virtual time; inject dispatchers for deterministic delay tests.
 
 - `runCurrent()`: run work scheduled at current virtual time
@@ -32,3 +34,5 @@ On JS, return the `runTest`/`TestResult` immediately from the test function. If 
 ## Debugging
 
 Name coroutines with `CoroutineName`. JVM `-Dkotlinx.coroutines.debug` adds coroutine IDs to thread names. IDEA Coroutine Debugger or `kotlinx-coroutines-debug` DebugProbes can dump active/suspended coroutines. Capture dump before cleanup/cancellation changes state. Debug probes add overhead and are diagnostic, not production defaults.
+
+Version 1.11.0 fixes internal machinery failure when a user-supplied `Thread.UncaughtExceptionHandler` throws. Keep application handlers robust and test the uncaught-reporting path separately from ordinary parent/await exception propagation.

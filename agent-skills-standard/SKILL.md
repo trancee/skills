@@ -5,11 +5,11 @@ compatibility: "Python 3.11+; PyYAML for audit-package.py; tiktoken>=0.14 for co
 metadata:
   category: "agent-tooling"
   source: "https://agentskills.io/home"
-  sourceVersion: "agentskills/agentskills@69ef37e9424c0a7ea9dd2293b559e43ec8176379"
+  sourceVersion: "agentskills/agentskills@217be548739f21d6008915c29aefe320ea1a90af"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-30T11:28:53+02:00"
   updatedBy: "github-copilot/gpt-6.1-sol"
-  updatedAt: "2026-10-06T15:15:21+02:00"
+  updatedAt: "2026-11-17T21:25:29+01:00"
 ---
 
 # Agent Skills standard

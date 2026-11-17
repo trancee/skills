@@ -1,15 +1,15 @@
 ---
 name: ksp
 description: "Configures, authors, tests, migrates, and troubleshoots Kotlin Symbol Processing. Use when applying com.google.devtools.ksp, consuming processors on JVM, Android, or Multiplatform targets, implementing SymbolProcessorProvider or SymbolProcessor, traversing KS declarations, types, and annotations, generating Kotlin, Java, or resources, handling multi-round deferral, declaring isolating or aggregating dependencies, preserving incremental and build-cache behavior, migrating kapt or KSP1, or diagnosing generated-source, task, and provider failures. Don't use for compiler plugins that change semantics, expression or statement analysis, source rewriting, runtime reflection, Java-only processors without KSP support, or generic Gradle tuning."
-compatibility: "Current KSP 2.3.12 is KSP2-only. Since KSP 2.3.0 its version is independent of Kotlin; it is a standalone tool over stable compiler APIs and works with the Kotlin 2.4.0 default module (the Kotlin 2.4.20 quickstart pairs KSP 2.3.x with Kotlin 2.4.20). KSP 2.3.12 requires AGP 8.12.0+, Gradle 8.13+ (Gradle 9.x for AGP 9.0+), JDK 17+. KSP1 has been removed and is unsupported. Verify the release against the project's exact Kotlin/KGP/AGP/Gradle tuple. Helper requires Python 3.11+."
+compatibility: "Current KSP 2.3.14 is KSP2-only; KSP1 is removed and unsupported. KSP 2.3+ versioning is independent of Kotlin. Android integration requires AGP 8.12.0+; do not infer universal Gradle/JDK minima from KSP's build dependencies or bytecode target. Verify the project's exact Kotlin/KGP/AGP/Gradle/JDK tuple. Processor backing-field/context-parameter support uses shared immutable apiFeatures. Helper requires Python 3.11+."
 metadata:
   category: "kotlin-multiplatform"
   source: "https://kotlinlang.org/docs/ksp-overview.html"
-  sourceVersion: "KSP 2.3.12 (google/ksp@a3c38590913b863cc6b73b41d54ff8afa625f642); Kotlin Help build 1292 (2026-10-06)"
+  sourceVersion: "KSP 2.3.14@a3aaaabae570bae3ab4b84e72385483a14ab4498"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-30T22:40:37+02:00"
   updatedBy: "github-copilot/gpt-6.1-sol"
-  updatedAt: "2026-10-18T17:55:52+02:00"
+  updatedAt: "2026-11-17T21:25:29+01:00"
 ---
 
 # Kotlin Symbol Processing
@@ -50,7 +50,7 @@ Completion: only intended compilations run KSP, generated sources compile automa
 ## Step 4: Structure annotations and processor modules
 
 1. KEEP runtime/source annotations in a small dependency usable by consumers; keep the processor implementation in a JVM-hosted artifact depending on `com.google.devtools.ksp:symbol-processing-api`.
-2. IMPLEMENT one or more `SymbolProcessorProvider` classes that construct processors from `SymbolProcessorEnvironment`.
+2. IMPLEMENT one or more `SymbolProcessorProvider` classes that construct processors from `SymbolProcessorEnvironment`. For backing fields/context parameters, initialize one immutable `apiFeatures` per processor and share it with visitors as described in `references/processor-api.md`; do not use deprecated registration for current code.
 3. REGISTER every provider by fully qualified name in `META-INF/services/com.google.devtools.ksp.processing.SymbolProcessorProvider`.
 4. KEEP processor implementation/compiler internals off consumer runtime classpaths; publish annotations/runtime helpers separately when needed.
 5. VERSION generated API/schema behavior deliberately; a processor upgrade can be a source/binary compatibility change for consumers.
@@ -63,7 +63,7 @@ READ `references/processor-api.md`.
 
 1. START from `Resolver.getSymbolsWithAnnotation()` or another narrow root API; use `getAllFiles()` only when the output truly depends on all files.
 2. FILTER cheap syntax/name/kind data before calling `resolve()`; type resolution is explicit and costly.
-3. HANDLE null qualified/containing declarations, Java/Kotlin differences, type aliases, variance/star projections, nullability, error types, expect/actual, and local declarations according to the processor contract.
+3. HANDLE null qualified/containing declarations, Java/Kotlin differences, type aliases, variance/star projections, nullability, error types, expect/actual, and local declarations according to the processor contract. With context parameters enabled, read function/property `contextParameters` separately from value parameters and allow a null context-parameter name.
 4. VALIDATE exactly the symbols/types required for generation. DEFER only source symbols whose missing/error information can be supplied by a later generated round.
 5. REPORT user-actionable diagnostics with `KSPLogger` attached to the offending symbol where possible; reserve exceptions for processor defects.
 

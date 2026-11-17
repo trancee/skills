@@ -5,11 +5,11 @@ compatibility: "Apple framework linking, cinterop against Apple SDKs, Xcode inte
 metadata:
   category: "kotlin-multiplatform"
   source: "https://kotlinlang.org/docs/native-objc-interop.html"
-  sourceVersion: "Kotlin 2.4.20@890ac1d94fdb80eb85f0eeb5be5e4352df987b2f; Kotlin Help build 1292; Apple framework/native import docs checked 2026-10-06"
+  sourceVersion: "Kotlin 2.4.21@9180ce6a7a7d3627f88b424717583f28ddca052d"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-30T15:28:38+02:00"
   updatedBy: "github-copilot/gpt-6.1-sol"
-  updatedAt: "2026-10-18T17:55:52+02:00"
+  updatedAt: "2026-11-17T21:25:29+01:00"
 ---
 
 # Kotlin/Native Apple interop

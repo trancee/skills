@@ -25,6 +25,8 @@ Configure:
 
 Exercise package/verify/deploy-to-staging behavior without final publication first. Inspect whether the selected goal uploads, validates, or publishes; Maven goal names are not an authorization boundary.
 
+The inspected [official Maven plugin documentation](https://central.sonatype.org/publish/publish-portal-maven/) describes 0.12.0: `skipUpload=true` stages and bundles normally, then stops before upload/publishing (including deferred snapshot deployment). The default release bundle is `target/central-publishing/central-bundle.zip`. This does not override `skipPublishing` or `excludeArtifacts`. Since 0.9.0, `skipPublishing=true` excludes each module's artifacts during staging; it does not create that module's bundle for manual upload. For uploaded validation, keep `autoPublish=false` (default) and `waitUntil=validated` (default); `waitUntil=published` requires automatic publishing and explicit publication approval.
+
 ## Gradle and Kotlin
 
 No official Sonatype Gradle plugin exists in the inspected documentation. Choose one maintained route deliberately:

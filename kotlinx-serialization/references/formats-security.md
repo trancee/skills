@@ -8,9 +8,13 @@ JSON is stable. CBOR, ProtoBuf, Properties, HOCON, and custom format APIs are ex
 
 Decide definite/indefinite lengths, ByteArray major type (`@ByteString`), tags/labels, class-as-array encoding, unknown keys, and COSE requirements. These options alter bytes. Verify against RFC 8949 and an independent decoder. Preserve byte fixtures.
 
+Since 1.12.0, CBOR encodes unsigned integer types as positive integers and fixes `CborLabel` decoding. Recheck unsigned/label/tag byte fixtures when upgrading older runtimes. Definitely-sized collections also received memory optimizations; retain external resource limits.
+
 ## ProtoBuf
 
 kotlinx.serialization uses proto2-like required/optional semantics. Stabilize `@ProtoNumber`; choose integer type; default empty collections for absent repeated fields; avoid relying on unsupported protobuf types/features. Generate/compare schema when interoperating with other languages.
+
+Since 1.12.0, `ProtoUnknownFieldHolder` can retain decoded unknown fields for retransmission. Distinguish ignoring unknown fields from preserving them; use the exact-version API and test newer-writer -> older-relay -> newer-reader fixtures when preservation is required. Recheck schema generation for inline value classes and `oneof` defaults, both fixed in 1.12.0.
 
 ## HOCON and Properties
 

@@ -5,11 +5,11 @@ compatibility: "Targets Android BluetoothGattServer from API 18 through API 37.2
 metadata:
   category: "bluetooth"
   source: "https://developer.android.com/reference/android/bluetooth/BluetoothGattServer"
-  sourceVersion: "Android API 37.2 documentation 2026-08-31; API 37.0/37.1 public SDK stubs verified 2026-08-31"
+  sourceVersion: "Android API 37.2 documentation 2026-08-31; API 37.0/37.1 public SDK stubs verified 2026-08-31; BluetoothGattServer connection-query replacements checked against supplied unversioned canonical reference"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-31T09:30:06+02:00"
   updatedBy: "github-copilot/gpt-6.1-sol"
-  updatedAt: "2026-10-18T17:55:52+02:00"
+  updatedAt: "2026-11-17T21:25:29+01:00"
 ---
 
 # Android BLE GATT Server
@@ -63,7 +63,7 @@ Completion: open failure, add rejection, callback failure, ordered dependencies,
 
 1. TRACK each `BluetoothDevice` in server-owned state keyed by current server generation/device identity: connection, negotiated MTU, authorization, CCCD values, pending prepared writes, notification queue, and in-flight notification.
 2. ON `onConnectionStateChange`, evaluate `status` before `newState`; initialize state only for successful connected transitions and clear all per-device state on failure/disconnect.
-3. USE `BluetoothManager.getConnectedDevices(BluetoothProfile.GATT_SERVER)` only as a system/profile snapshot. Never call `BluetoothGattServer.getConnectedDevices`, `getConnectionState`, or `getDevicesMatchingConnectionStates`; those throw `UnsupportedOperationException`.
+3. USE `BluetoothManager.getConnectedDevices(BluetoothProfile.GATT)` as the documented replacement and only as a system/profile snapshot. Never call `BluetoothGattServer.getConnectedDevices`, `getConnectionState`, or `getDevicesMatchingConnectionStates`; those throw `UnsupportedOperationException`.
 4. TREAT MAC/name/bond as transport hints, not application identity. Bind application authorization to an authenticated protocol/session where sensitive operations require it.
 5. UPDATE per-device MTU from `onMtuChanged`; retain payload limits per central rather than one global MTU.
 6. USE server-initiated `connect(device, autoConnect)` only for a documented product flow; correlate completion by device/generation and cancel with `cancelConnection` on teardown.
@@ -142,5 +142,5 @@ Completion: static audit, deterministic tests, compilation, and real-client trac
 - CCCD state leaks between clients -> key subscription state by device/generation; descriptor objects are shared declarations.
 - Notifications return errors or reorder -> use API 33 submission status, one in-flight send, and `onNotificationSent` before advancing.
 - Client sees stale services -> version database, wait for publication callbacks, send/test Service Changed behavior, and rediscover.
-- Connected-device query throws -> call `BluetoothManager` with `GATT_SERVER`, not unsupported `BluetoothGattServer` query methods.
+- Connected-device query throws -> use the documented `BluetoothManager` replacement with `GATT`, not unsupported `BluetoothGattServer` query methods.
 - API 37.2 symbol fails compilation -> guard against the actual compile SDK; 37.0/37.1 stubs lack the new connection-update callback/threshold APIs.

@@ -4,13 +4,13 @@ Current Core Bluetooth symbol pages override the archived [Core Bluetooth Backgr
 
 Declare `UIBackgroundModes` value `bluetooth-central` and/or `bluetooth-peripheral` only when the corresponding user-visible workflow requires it. The system wakes an app for relevant delegate events; process the event and return promptly. Background execution is constrained and may be throttled or terminated.
 
-Background central behavior:
+Ordinary background central behavior (without the iOS 26+ Live Activity privileges below):
 - scan with one or more service UUIDs; current scan documentation requires explicit services
 - scan options have no effect; duplicate discoveries are coalesced
 - discovery may be slower when scanning apps are in background
 - connected peripheral delegate events can wake the app with central mode
 
-Background peripheral behavior:
+Ordinary background peripheral behavior:
 - local name is not advertised
 - service UUIDs move to overflow and are discoverable by iOS peers explicitly scanning for them
 - advertising may slow
@@ -26,4 +26,4 @@ State restoration is opt-in and distinct from ordinary suspension:
 
 Scene-based apps cannot use app-delegate launch options to obtain manager identifiers because scene launch options are `nil`; persist UIDs independently. Missing restoration dictionary entries require application-owned recovery. User force quit and unsupported platform contexts are terminal product scenarios; test them explicitly rather than promising relaunch.
 
-The Core Bluetooth root documentation states that iOS 26 Live Activities can grant an instantiated `CBManager` the same background privileges it has in foreground. Use this only for a legitimate Live Activity and recheck current ActivityKit, App Review, energy, and Core Bluetooth requirements.
+The [current Core Bluetooth overview](https://developer.apple.com/documentation/corebluetooth) states that in iOS 26 and later, an app with an instantiated `CBManager` that starts a Live Activity before entering background can use foreground-equivalent Bluetooth privileges in background. This explicitly permits scanning without service UUIDs and scanning with duplicate filtering disabled, unlike the ordinary background scan restrictions above. Use this only for a legitimate Live Activity and recheck current ActivityKit, App Review, energy, and Core Bluetooth requirements.

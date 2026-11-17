@@ -14,6 +14,8 @@ A Channel coordinates suspending send/receive. Define:
 
 Producer completion should close its send side. Consumer abandonment should cancel upstream when it owns the pipeline. `consumeEach` cancels the channel on completion/failure and is unsafe for independent fan-out consumers; use `for (value in channel)` when peers must continue.
 
+For collection into an existing `MutableCollection`, 1.11.0 adds `ReceiveChannel.consumeTo`; treat it as consuming ownership, not independent fan-out.
+
 Prefer Flow for observable cold pipelines and StateFlow for current state. Use Channel when explicit queue/rendezvous/multi-party send-receive protocol is the contract.
 
 ## Shared mutation

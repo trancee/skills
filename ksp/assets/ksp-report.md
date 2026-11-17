@@ -16,6 +16,7 @@
 ## Processing contract
 - root queries and accepted symbols:
 - validation/deferred/error cases:
+- Immutable processor apiFeatures, shared visitors, backing-field/context-parameter handling, and any historical compatibility branch:
 - generated paths/API:
 - isolating/aggregating outputs and origin files:
 - multi-round lifecycle:

@@ -2,7 +2,7 @@
 
 ## Install into a disposable Android module
 
-USE a disposable Android application module, not an existing production source tree, for the bundled demonstration. Preserve a compatible Gradle/AGP/JDK tuple. The example namespace is `example.robolectric`; compileSdk must expose API 34 constants, minSdk can be 23, and runtime targets are explicitly APIs 33/34. Merge the setup asset into that module.
+USE a disposable Android application module, not an existing production source tree, for the bundled demonstration. Preserve a compatible Gradle/AGP/JDK tuple. The example namespace is `example.robolectric`; compileSdk must expose API 34 constants, use minSdk 24 for this current-release baseline, and runtime targets are explicitly APIs 33/34. Merge the setup asset into that module.
 
 COPY these package-root assets to the exact module-relative destinations:
 
@@ -20,7 +20,7 @@ USE these Gradle repositories in the existing settings/dependency owner: google(
 
 RUN the module's `testDebugUnitTest` task. CounterActivityTest contains three behaviors, each executed on APIs 33 and 34: an update is absent at 999 ms and present at 1000 ms, clicked count survives Activity recreation, and French resources select the French label. NativeGraphicsTest uses API 34 and checks both an inside red pixel and an outside transparent pixel. Expected: seven passing invocations, not merely discovered classes.
 
-Verified tuple: Robolectric 4.17, JUnit 4.13.2, AGP 9.3.0, Gradle 9.6.1, JDK 21, compileSdk 37, targetSdk 34, minSdk 23, Linux x86_64. This is an exercised example tuple, not a universal compatibility matrix.
+Historical verified tuple: Robolectric 4.17, JUnit 4.13.2, AGP 9.3.0, Gradle 9.6.1, JDK 21, compileSdk 37, targetSdk 34, minSdk 23, Linux x86_64. This is an exercised historical example tuple, not a universal compatibility matrix or evidence of a 4.18 rerun. The setup asset now pins 4.18; rerun the seven invocations before claiming that tuple verified.
 
 For a consumer project, ADAPT the behavior and package names to its actual Activity/resources; do not copy this counter app into production or keep tests that only assert sample constants. Kotlin equivalents use `@RunWith(RobolectricTestRunner::class)`, `@Config(sdk = [33, 34])`, `@LooperMode(LooperMode.Mode.PAUSED)`, and controller `.use { ... }`.
 

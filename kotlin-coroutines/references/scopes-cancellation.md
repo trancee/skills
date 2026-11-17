@@ -13,6 +13,8 @@ A scope combines context and Job. Parent completion waits for children; parent c
 
 Passing a new `Job()` into `launch`/`async` replaces inherited parent Job and detaches the child. Establish root/supervisor Job only where lifecycle ownership is created.
 
+In 1.11.0, passing a `Job` to coroutine builders is marked deprecated by lint overloads. Do not silence that signal by moving the same detached Job into a composed context.
+
 ## Cancellation
 
 Cancellation is cooperative and represented by `CancellationException`. kotlinx.coroutines suspend functions check it. CPU loops call `ensureActive()` for a check or `yield()` to check and allow peers to run.
@@ -31,6 +33,8 @@ try {
 Use `cancelAndJoin` when the caller must observe termination. Use `awaitCancellation` for lifetime-bound workers.
 
 `withContext(NonCancellable)` is for bounded suspending cleanup inside `finally`, not normal work. On JVM, `runInterruptible` bridges cancellation to interruptible blocking APIs.
+
+In 1.11.0, `suspendCancellableCoroutine` has a `callsInPlace(EXACTLY_ONCE)` contract; `runBlocking` gains that contract in code shared by JVM and Native. This describes invocation of the supplied block, not successful completion, callback delivery, or immunity to cancellation; retain cancellation-safe resource handling.
 
 ## Timeouts
 

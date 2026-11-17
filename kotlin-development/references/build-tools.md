@@ -38,4 +38,4 @@ Library omits `-include-runtime`; consumer supplies runtime. `kotlinc -help`; `-
 
 ## Upgrade
 
-READ [releases](https://kotlinlang.org/docs/releases.html)+destination migration guide. Update kotlinx/compiler plugins only for compatibility. Separate upgrade from behavior fix unless compiler is cause. Authoring snapshot=Kotlin 2.4.20 on 2026-10-06; live docs win.
+READ [releases](https://kotlinlang.org/docs/releases.html)+destination migration guide. Update kotlinx/compiler plugins only for compatibility. Separate upgrade from behavior fix unless compiler is cause. Authoring snapshot=Kotlin 2.4.21; live docs win.

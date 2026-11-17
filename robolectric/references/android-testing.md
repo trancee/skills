@@ -11,7 +11,7 @@ Sources: [AndroidX integration](https://robolectric.org/androidx_test/), [first 
 
 ## Control scheduling and clocks
 
-Robolectric 4.17 defaults to PAUSED. Explicit `@LooperMode(LooperMode.Mode.PAUSED)` documents scheduling-sensitive tests. Its main-loop posts wait until execution is requested; setup and AndroidX/Espresso helpers can idle that loop themselves. Background loopers execute asynchronously on their own threads. PAUSED is not an all-threads scheduler.
+Robolectric 4.18 defaults to PAUSED. Explicit `@LooperMode(LooperMode.Mode.PAUSED)` documents scheduling-sensitive tests. Its main-loop posts wait until execution is requested; setup and AndroidX/Espresso helpers can idle that loop themselves. Background loopers execute asynchronously on their own threads. PAUSED is not an all-threads scheduler.
 
 ```java
 Handler handler = new Handler(Looper.getMainLooper());
@@ -36,8 +36,9 @@ Source: [released LooperMode semantics](https://github.com/robolectric/robolectr
 2. USE `@Config(qualifiers = "fr-rFR-w360dp-h640dp-xhdpi")` for a fresh test configuration. Qualifiers follow Android resource ordering without a `values-` prefix; `+land` overlays previous qualifiers, while `land` replaces them.
 3. To simulate a configuration change within a controller test, call `RuntimeEnvironment.setQualifiers("+land")` then `controller.configurationChange()`. The qualifier setter updates resources but does not itself notify/recreate existing activities. Obtain the current Activity again afterward.
 4. USE normal asset/resource APIs and AndroidX ApplicationProvider for Context when that dependency already exists. Avoid hardcoded workstation resource paths or mock Resources/Context when Android behavior is the reason for the test.
+5. In 4.18, native resources (`ResourcesMode.NATIVE`) work on SDK 36 and above, rather than only SDK 36. This is separate from selecting NATIVE graphics for pixel assertions.
 
-Sources: [device configuration](https://robolectric.org/device-configuration/), [build-system contract](https://robolectric.org/build-system-integration/).
+Sources: [device configuration](https://robolectric.org/device-configuration/), [build-system contract](https://robolectric.org/build-system-integration/), [4.18 native resource support](https://github.com/robolectric/robolectric/releases/tag/robolectric-4.18).
 
 ## AndroidX, Espresso and Compose
 
@@ -62,6 +63,6 @@ Sources: [shadow contract](https://robolectric.org/extending/), [architecture an
 
 SELECT `@GraphicsMode(GraphicsMode.Mode.NATIVE)` when actual Canvas/Bitmap pixels or native text/drawing behavior are the requested contract. LEGACY graphics contains no-ops/fakes; do not silently substitute it for a pixel test after native loading fails. Run the native pixel example described in the core skill.
 
-4.17's default native loader accepts Linux x86_64, Windows x86_64, and macOS x86_64/aarch64. This is native-runtime support, not a guarantee that every Robolectric feature works on every host. Verify packaged native libraries, OS dependencies and executable/extractable temporary storage. Android API/native code selection still matters. Host rendering is not proof of device GPU/OEM/font equivalence; keep device verification for those contracts.
+4.18's native runtime supports Linux x86_64/aarch64, Windows x86_64, and macOS x86_64/aarch64. Linux arm64 native SQLite (the default) and NATIVE graphics need no additional configuration; LEGACY SQLite is unsupported there, as on Apple silicon. This is native-runtime support, not a guarantee that every Robolectric feature works on every host. Verify packaged native libraries, OS dependencies and executable/extractable temporary storage. Android API/native code selection still matters. Host rendering is not proof of device GPU/OEM/font equivalence; keep device verification for those contracts.
 
-Sources: [graphics modes](https://github.com/robolectric/robolectric/blob/0706415db828e1bdcf4f0c820784fa760d0185a2/annotations/src/main/java/org/robolectric/annotation/GraphicsMode.java), [native loader support](https://github.com/robolectric/robolectric/blob/0706415db828e1bdcf4f0c820784fa760d0185a2/nativeruntime/src/main/java/org/robolectric/nativeruntime/DefaultNativeRuntimeLoader.java).
+Sources: [historical 4.17 graphics modes](https://github.com/robolectric/robolectric/blob/0706415db828e1bdcf4f0c820784fa760d0185a2/annotations/src/main/java/org/robolectric/annotation/GraphicsMode.java), [historical 4.17 native loader](https://github.com/robolectric/robolectric/blob/0706415db828e1bdcf4f0c820784fa760d0185a2/nativeruntime/src/main/java/org/robolectric/nativeruntime/DefaultNativeRuntimeLoader.java), [4.18 Linux arm64 support](https://github.com/robolectric/robolectric/releases/tag/robolectric-4.18).

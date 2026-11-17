@@ -26,8 +26,10 @@
 ## Tests
 - canonical golden encode:
 - old fixture decode:
-- invalid/unknown/null/boundary cases:
+- invalid/unknown/null/boundary cases, including selected JSON nesting limit and boundary tests:
 - independent format implementation/fuzz:
+- custom serializer/constructor exception propagation and sanitized logs:
+- ProtoBuf unknown-field relay preservation / CBOR unsigned-label-tag fixtures, when applicable:
 - minified release:
 
 ## Conclusion and limitations

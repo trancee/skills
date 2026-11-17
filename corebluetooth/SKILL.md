@@ -1,15 +1,15 @@
 ---
 name: corebluetooth
 description: "Implements, reviews, tests, and troubleshoots Apple Core Bluetooth central and peripheral apps. Use when scanning, connecting, discovering services, reading, writing, subscribing, advertising, publishing local GATT services, restoring state, handling background execution, opening L2CAP channels, or diagnosing CBError, CBATTError, write backpressure, stale peripherals, and delegate races. Don't use for Android BluetoothGatt, platform-independent BLE schema design, throughput or PHY tuning, pairing cryptography, Nearby Interaction, MultipeerConnectivity, External Accessory, unsupported arbitrary Bluetooth Classic profiles, or UI unrelated to Bluetooth."
-compatibility: "Uses Apple Core Bluetooth documentation available 2026-08-31. Verify API/platform availability at the deployment target: CBPeripheralManager advertising is unavailable on watchOS, tvOS, and visionOS; Core Bluetooth background modes are unavailable to iPad apps running on macOS. iOS 26 adds documented Live Activity background privileges. Inspector requires Python 3.11+."
+compatibility: "Uses unversioned Apple Core Bluetooth documentation. Verify API/platform availability at the deployment target: CBPeripheralManager advertising is unavailable on watchOS, tvOS, and visionOS; background modes are unavailable to iPad apps running on macOS. iOS 26+ Live Activity privileges require an instantiated CBManager and starting the activity before backgrounding. Inspector requires Python 3.11+."
 metadata:
   category: "bluetooth"
   source: "https://developer.apple.com/documentation/corebluetooth"
-  sourceVersion: "Apple Core Bluetooth documentation 2026-08-31; archived background guide 2013-09-18"
+  sourceVersion: "Apple Core Bluetooth overview, Classic and Channel Sounding documentation (unversioned; reviewed 2026-11-17); archived background guide 2013-09-18"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-31T08:33:01+02:00"
   updatedBy: "github-copilot/gpt-6.1-sol"
-  updatedAt: "2026-10-18T17:55:52+02:00"
+  updatedAt: "2026-11-17T21:25:29+01:00"
 ---
 
 # Core Bluetooth
@@ -19,7 +19,7 @@ metadata:
 1. DEFINE central/client | local peripheral/server | both roles | scanning | connection | discovery | read/write/subscribe | advertising | ATT request | L2CAP | background | restoration | Classic sample.
 2. IDENTIFY Apple platforms and deployment versions, foreground/background lifecycle, peer/controller matrix, GAP and GATT roles, service/characteristic UUIDs, value schemas, security, manager owner, delegate queue/isolation, operation correlation, flow control, reconnect/restoration policy, and observable failures.
 3. READ the current [Core Bluetooth overview](https://developer.apple.com/documentation/corebluetooth) and exact symbol pages for every changed API.
-4. READ `references/platform-contracts.md` for privacy, availability, supported advertising, iOS 26 background behavior, and Classic limits.
+4. READ `references/platform-contracts.md` for privacy, availability, supported advertising, iOS 26+ background behavior, Classic support/limits, and the optional Channel Sounding documentation.
 5. ROUTE logical GAP/GATT/ATT/L2CAP schema design to `ble-protocol-stack`, throughput/PHY/packet tuning to `ble-throughput`, and Android APIs to `android-ble`.
 
 Completion: roles, platforms, privacy/background requirements, state owner, callback/result boundaries, and device acceptance matrix are explicit.
@@ -101,12 +101,12 @@ Completion: queue-full, resume, multi-central chunking, unsubscribe, disconnect,
 READ `references/background-restoration.md`.
 
 1. ADD `bluetooth-central` and/or `bluetooth-peripheral` background modes only for a user-visible session requiring that role.
-2. USE explicit service UUIDs for background scans. Account for coalesced discoveries, slower scans, ignored scan options, hidden local name, and overflow-only service UUID advertising.
+2. FOR ordinary background scans without the Live Activity privileges below, USE explicit service UUIDs and account for coalesced discoveries, slower scans, and ignored scan options. Ordinary background advertising hides the local name and uses overflow-only service UUIDs.
 3. PROCESS Bluetooth wake events quickly and return control; background modes do not grant indefinite execution.
 4. FOR long-lived pending connections/scans/advertising, assign a stable distinct restoration identifier, persist it, and pass it on every manager initialization.
 5. IMPLEMENT `willRestoreState`; reattach delegates, retain restored peripherals/services, reconcile actual restored state idempotently, and resume only missing work.
 6. IN scene-based apps, persist manager UIDs because launch options are unavailable for identifier delivery.
-7. USE iOS 26 Live Activity background privileges only when the product legitimately owns a Live Activity; verify current ActivityKit/Core Bluetooth rules rather than using it as a generic keepalive.
+7. FOR iOS 26+ Live Activity foreground-equivalent Bluetooth privileges, HAVE an instantiated `CBManager` and START the Live Activity before entering background; unfiltered scans and scanning with duplicate filtering disabled are then allowed. Use only a legitimate Live Activity, not a generic keepalive, and verify current ActivityKit/Core Bluetooth rules.
 
 Completion: foreground-only, suspended, Bluetooth wake, system termination/restoration, scene launch, force quit, and unsupported-platform behavior match documented guarantees.
 
@@ -135,7 +135,7 @@ Completion: simulator/unit evidence covers app logic; real-device and trace evid
 
 - Manager remains `.unknown`/`.resetting` -> wait for state callback; never infer availability from construction.
 - App crashes on Bluetooth access -> add the deployment-appropriate usage-description keys to the built target’s effective `Info.plist`.
-- Scan finds nothing in background -> provide service UUID filters and test overflow/coalescing/slower scan behavior on devices.
+- Scan finds nothing in background -> for ordinary background scanning, provide service UUID filters and test coalescing/slower scans; distinguish the iOS 26+ Live Activity exception and verify its prerequisites.
 - Connection hangs -> retain the peripheral, run a product timeout, and call `cancelPeripheralConnection`; Core Bluetooth has no implicit connect timeout.
 - Discovery callback succeeds but attributes are missing -> validate exact UUIDs and rediscover only from current-generation services.
 - Read continuation consumes notification -> separate subscription stream from one-shot reads or serialize the ambiguous characteristic route.

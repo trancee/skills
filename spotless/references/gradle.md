@@ -2,14 +2,14 @@
 
 Source: [Gradle plugin guide](https://github.com/diffplug/spotless/tree/main/plugin-gradle) and [changelog](https://github.com/diffplug/spotless/blob/main/plugin-gradle/CHANGES.md).
 
-Current 8.10.3 requires JRE 17+ and Gradle 8.1+. Use 7.2.1 or older for JRE 11; 6.13.0 or older for JRE 8. Verify the release changelog before selecting a legacy line.
+Current 8.11.0 requires JRE 17+ and Gradle 8.1+. Use 7.2.1 or older for JRE 11; 6.13.0 or older for JRE 8. Verify the release changelog before selecting a legacy line.
 
 ## Install
 
 Kotlin DSL:
 ```kotlin
 plugins {
-    id("com.diffplug.spotless") version "<SPOTLESS_GRADLE_VERSION>"
+    id("com.diffplug.spotless") version "8.11.0"
 }
 
 spotless {
@@ -20,7 +20,7 @@ spotless {
         endWithNewline()
     }
     java {
-        googleJavaFormat("<FORMATTER_VERSION>")
+        googleJavaFormat("2.0.0")
     }
 }
 ```

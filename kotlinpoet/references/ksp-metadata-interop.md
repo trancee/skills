@@ -17,7 +17,7 @@ Route KSP plugin/configuration, rounds, deferral, and incremental diagnostics to
 
 ## Type parameter resolution
 
-KSP type variables require a resolver that carries declaration scope. Create and compose resolvers from enclosing to nested declaration:
+KSP type variables require declaration scope. KotlinPoet 2.4.0 fixes `KSType.toTypeName()` with default `TypeParameterResolver.EMPTY` to resolve type parameters from enclosing declarations instead of throwing. Explicitly compose resolvers when controlling enclosing/nested scope:
 
 ```kotlin
 val classResolver = ksClass.typeParameters.toTypeParameterResolver()
@@ -25,7 +25,7 @@ val functionResolver = ksFunction.typeParameters.toTypeParameterResolver(classRe
 val returnType = ksFunction.returnType!!.toTypeName(functionResolver)
 ```
 
-Passing an empty resolver for a type that references enclosing variables can produce unresolved or incorrectly rendered types. Test class, function, nested, shadowed, bounded, and recursive type variables.
+Do not treat the default empty resolver as an automatic failure in 2.4.0. Keep explicit resolvers consistent when supplied, and test class, function, nested, shadowed, bounded, and recursive type variables.
 
 ## KS conversions
 
@@ -38,6 +38,8 @@ Use `kotlinpoet-ksp` conversions for:
 - originating `KSFile` integration
 
 Do not use `toString()`, `qualifiedName.asString()` plus manual parsing, or source display text as type syntax. KSP symbol presentation is not a stable Kotlin source renderer.
+
+In 2.4.0, `KSAnnotation.toAnnotationSpec` no longer special-cases varargs, and annotation arguments render array values with `[]` rather than `arrayOf`. Review affected annotation goldens and compile the result instead of restoring old rendering by string replacement.
 
 ## Originating files and write path
 

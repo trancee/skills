@@ -180,11 +180,11 @@ def inspect(root: Path) -> dict[str, Any]:
     if signals.intersection(role_calls) and "powered_on" not in signals:
         warnings.append("Core Bluetooth role calls found without a detected .poweredOn gate.")
     if "scan_nil_services" in signals:
-        warnings.append("Unfiltered scan found; prefer explicit service UUIDs, which are required for iOS background scanning.")
+        warnings.append("Unfiltered scan found; prefer explicit service UUIDs. Ordinary iOS background scanning requires them; iOS 26+ permits unfiltered scans with an instantiated CBManager and a Live Activity started before backgrounding.")
     if "scan" in signals and "stop_scan" not in signals:
         warnings.append("Scan found without stopScan lifecycle candidate.")
     if "scan_duplicates" in signals and "bluetooth-central" in background_modes:
-        warnings.append("Duplicate scan option found with bluetooth-central background mode; scan options have no effect in background.")
+        warnings.append("Duplicate scan option found with bluetooth-central background mode; ordinary background scan options have no effect. iOS 26+ Live Activity foreground-equivalent privileges can permit duplicates; verify manager and activity prerequisites.")
     if "connect" in signals and "retained_peripheral" not in signals:
         warnings.append("Connection found without a retained CBPeripheral property/collection candidate; deallocation cancels a pending connection.")
     if "connect" in signals and "cancel_connection" not in signals:

@@ -5,11 +5,11 @@ compatibility: "Measures JVM bytecode. Gradle path requires Gradle 6.8.3+; Andro
 metadata:
   category: "testing-quality"
   source: "https://kotlin.github.io/kotlinx-kover/"
-  sourceVersion: "Kover 0.9.9 (Kotlin/kotlinx-kover@95de3ac635494dc745ecc264344190a6c789abe8); published plugin docs examples 0.9.8"
+  sourceVersion: "Kover 0.9.11 (Kotlin/kotlinx-kover@39fcc803490dbeecdcbc8d5535a165b1d472aaf9)"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-30T13:45:53+02:00"
   updatedBy: "github-copilot/gpt-6.1-sol"
-  updatedAt: "2026-10-18T17:55:52+02:00"
+  updatedAt: "2026-11-17T21:25:29+01:00"
 ---
 
 # Kover

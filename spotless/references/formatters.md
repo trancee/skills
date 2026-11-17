@@ -23,7 +23,9 @@ Spotless Gradle and Maven support different matrix cells. Confirm the chosen for
 
 ## Reproducibility
 
-Record Spotless plugin version, formatter engine/version, config file/version, runtime version, and native/Node executable version. Defaults can change between Spotless releases and across JVM versions; current google-java-format default differs by JVM level.
+Record Spotless plugin version, formatter engine/version, config file/version, runtime version, and native/Node executable version. Defaults can change between Spotless releases; Gradle 8.11.0 and Maven 3.11.0 default to google-java-format 2.0.0.
+
+google-java-format 2.0.0 performs non-whitespace cleanups by default, including removing redundant semicolons, empty annotation parentheses, and parentheses around single lambda parameters. Disable these with Gradle `googleJavaFormat("2.0.0").cleanup(false)` or Maven `<cleanup>false</cleanup>` inside `<googleJavaFormat>`. Gradle `maxLineLength(int)` and Maven `<maxLineLength>` override the GOOGLE/AOSP 100-column limit and require google-java-format 2.0.0 or later.
 
 Native commands must read source on stdin and write only formatted source on stdout. Treat logs on stdout, nondeterminism, locale dependence, or network dependence as formatter defects.
 

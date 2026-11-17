@@ -4,11 +4,11 @@ description: "Installs/configures/builds/deploys/debugs xtool SwiftPM iOS apps o
 metadata:
   category: "build-delivery"
   source: "https://xtool.sh/"
-  sourceVersion: "xtool 1.21.0@d76498a3d7d889111a564db52013b6ea5a10cabc; Swift 6.4/Xcode 27 install guide checked 2026-10-06"
+  sourceVersion: "xtool 1.24.0@70e1568fdfcb20b560774057cd783f02361293b9; Swift 6.4/Xcode 27 install guide checked 2026-11-17"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-28T19:26:56+02:00"
   updatedBy: "github-copilot/gpt-6.1-sol"
-  updatedAt: "2026-10-18T17:55:52+02:00"
+  updatedAt: "2026-11-17T21:25:29+01:00"
 ---
 
 # xtool
@@ -25,7 +25,7 @@ metadata:
 Resolve `scripts/` from the activated package, not the target Swift project. Current Linux baseline: official Swift 6.4 + Xcode 27; refresh the host guide before installing.
 
 ```bash
-python3 scripts/check-environment.py --min-swift CURRENT_REQUIRED
+python3 scripts/check-environment.py --min-swift 6.4
 ```
 
 Add as needed: `--xcode-xip PATH`; `--require-device-tools`.
@@ -42,7 +42,7 @@ Resolve missing executable/host/version first. Linux Swift under `/usr` => warni
 7. Linux/WSL: supply compatible `Xcode.xip`; generate/install Darwin SDK.
 8. VERIFY:
    ```bash
-   python3 scripts/check-environment.py --min-swift CURRENT_REQUIRED --require-auth --require-sdk
+   python3 scripts/check-environment.py --min-swift 6.4 --require-auth --require-sdk
    ```
    Require `xtool auth status` logged in; `xtool sdk status` installed; `swift sdk list` contains `darwin`.
 
@@ -76,7 +76,7 @@ Resolve missing executable/host/version first. Linux Swift under `/usr` => warni
 ## 7. Diagnose+report
 
 - missing CLI -> `PATH`, location, AppImage mode
-- auth -> `xtool help auth`; repair without SDK re-extract
+- auth -> `xtool help auth`; Apple ID HTTP 503 => check for xtool 1.24.0's authentication fix before retrying; repair without SDK re-extract
 - SDK -> `xtool help sdk`, XIP, disk, exact pairing
 - framework links/SDK aliases/`SwiftShims`/`Darwin`/module map -> supported Xcode point release, not hand patch
 - device -> isolate USB transport, pairing, Developer Mode, signing, install, launch

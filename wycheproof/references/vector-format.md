@@ -1,6 +1,6 @@
 # Wycheproof format
 
-Source truth: each vector's declared `schemas/` JSON schema at same pinned commit. `doc/` may be stale.
+Source truth: each vector's declared `schemas/` JSON schema at the same pinned commit, currently `C2SP/wycheproof@65ca494727a52944c204441c860b039e6786b99b`. `doc/` may be stale.
 
 ## Corpus
 
@@ -24,7 +24,7 @@ Interpret header+schema+flags+operation together.
 
 Never skip/default `acceptable`; report accept/reject+flags separately.
 
-Pin `3fa63dd0344abb611f1fb1d77e119938603ea230` adds ML-KEM seed-key `MalleableCiphertext` cases. They are marked `valid`: decapsulation must take implicit rejection and return the exact expected `K`, not throw solely because ciphertext was modified. Use the group's operation and flag notes, not English meanings of `valid`/`invalid`.
+Historical pin `3fa63dd0344abb611f1fb1d77e119938603ea230` added ML-KEM seed-key `MalleableCiphertext` cases. They are marked `valid`: decapsulation must take implicit rejection and return the exact expected `K`, not throw solely because ciphertext was modified. Use the group's operation and flag notes, not English meanings of `valid`/`invalid`.
 
 ## Encodings
 

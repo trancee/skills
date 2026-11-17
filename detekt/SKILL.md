@@ -1,7 +1,7 @@
 ---
 name: detekt
 description: "Configures, runs, migrates, and troubleshoots detekt static analysis for Kotlin projects. Use when adding the detekt Gradle plugin or CLI, selecting stable 1.x versus prerelease 2.x, configuring rules, baselines, suppressions, type resolution, reports, CI, auto-correction, or custom rule sets. Don't use for general Kotlin compilation, ktlint without detekt, Android Lint, or formatting tasks that do not use detekt."
-compatibility: "Requires a Kotlin project and either its Gradle wrapper or a detekt CLI. detekt 2.x preview requires newer JDK/Kotlin/Gradle/AGP than 1.x; use the live compatibility table. Helper requires Python 3.11+."
+compatibility: "Requires a Kotlin project and either its Gradle wrapper or a detekt CLI. Select the JDK/Kotlin/Gradle/AGP tuple from the live compatibility table. In 2.0.0-alpha.6, detekt-rules-ktlint-wrapper targets JVM 17 and requires JDK 17+; the rest of detekt still targets JVM 8+. Helper requires Python 3.11+."
 metadata:
   category: "testing-quality"
   source: "https://detekt.dev/docs/intro"
@@ -9,7 +9,7 @@ metadata:
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-30T13:27:09+02:00"
   updatedBy: "github-copilot/gpt-6.1-sol"
-  updatedAt: "2026-10-18T17:55:52+02:00"
+  updatedAt: "2026-11-17T21:25:29+01:00"
 ---
 
 # detekt

@@ -18,6 +18,8 @@ Migration sequence:
 11. Run output comparison plus build/configuration-cache verification.
 12. Set `org.jetbrains.dokka.experimental.gradle.pluginMode=V2Enabled`; remove all helpers.
 
+For 2.3.0, K1 analysis has been removed. Remove `org.jetbrains.dokka.experimental.tryK2` and `org.jetbrains.dokka.experimental.tryK2.noWarn`; neither has any effect. Resolve analysis failures under K2 rather than suggesting a K1 fallback. The new KDoc resolver is unconditional and its selection flag has been dropped; compare ambiguous-link destinations during output verification.
+
 ## Failure diagnosis
 
 - missing task: plugin applied in another module, wrong DGP mode, plugin alias unresolved, or legacy task name
@@ -27,6 +29,6 @@ Migration sequence:
 - undocumented warning mismatch: `reportUndocumented` configured on wrong source set or visibility/package filters remove declaration
 - duplicate page/key: conflicting module paths/names or analysis issue; minimize by module/source set before suppression
 - OOM/metaspace: set `dokkaGeneratorIsolation = ProcessIsolation { maxHeapSize = "4g" }`, or test `ClassLoaderIsolation()` to share Gradle memory; measure both
-- Android variants/flavors: confirm selected sources and current 2.2 limitations/issues before manual roots
+- Android variants/flavors: 2.3.0 detects and handles intersected source roots in multi-variant projects; reproduce on the current release and confirm selected sources before adding manual roots
 
 Migration helpers preventing compilation errors are diagnostic scaffolding, not completion.

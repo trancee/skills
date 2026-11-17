@@ -75,6 +75,8 @@ val nameProperty = PropertySpec.builder("name", STRING)
     .build()
 ```
 
+KotlinPoet 2.4.0 supports explicit backing fields. Model them structurally when required by the input contract and compile with consumer language settings that support the emitted syntax; do not inject a raw field declaration into an initializer.
+
 ## Type declarations
 
 Choose the exact `TypeSpec` builder. Preserve:
@@ -89,9 +91,13 @@ Choose the exact `TypeSpec` builder. Preserve:
 
 Reject structurally invalid combinations in the generator input model before calling builders. Do not depend on the Kotlin compiler as the first validation layer for known domain invariants.
 
+KotlinPoet 2.4.0 relaxes `value class` validation for multi-field value classes. Do not retain a generator-side single-field restriction merely to mirror older KotlinPoet checks; validate the actual supported consumer language contract and compile the output.
+
 ## Annotations and KDoc
 
 Build annotations with `AnnotationSpec`; pass class references with `%T` and member values with typed placeholders. Track use-site target separately where required.
+
+In 2.4.0, annotation array arguments use `[]` syntax, and context parameters are emitted after annotations in `FunSpec` and `PropertySpec`. Keep annotations/context parameters in the structured model rather than compensating with raw declaration text.
 
 KDoc is code-like formatted content. Escape external prose through `%L` only after treating it as trusted text content appropriate for KDoc, and test closing comment sequences, brackets, links, dollar signs, and newlines. Never allow arbitrary input to terminate KDoc and inject source.
 

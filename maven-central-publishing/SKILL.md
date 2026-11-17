@@ -5,11 +5,11 @@ compatibility: "Targets the Sonatype Central Portal workflow documented 2026-09-
 metadata:
   category: "build-delivery"
   source: "https://central.sonatype.org/register/central-portal/"
-  sourceVersion: "Central Portal registration, namespace, requirements, publishing, tokens, OSSRH migration, and snapshots inspected 2026-09-06; Publisher API authentication and deployment lifecycle inspected 2026-10-02"
+  sourceVersion: "Central Portal registration, namespace, requirements, publishing, tokens, OSSRH migration, and snapshots inspected 2026-09-06; Central Publishing Maven Plugin 0.12.0 documentation and Publisher API authentication/deployment lifecycle inspected 2026-11-17"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-09-06T13:28:03+02:00"
   updatedBy: "github-copilot/gpt-6.1-sol"
-  updatedAt: "2026-10-18T17:55:52+02:00"
+  updatedAt: "2026-11-17T21:25:29+01:00"
 ---
 
 # Maven Central Publishing
@@ -89,7 +89,7 @@ Completion: exactly one route owns each release/snapshot publication and its end
 
 ## Step 7: Validate without publishing
 
-1. RUN clean build, tests required by the project, POM generation, sources/Javadoc generation, signing, and local publication/bundle assembly.
+1. RUN clean build, tests required by the project, POM generation, sources/Javadoc generation, signing, and local publication/bundle assembly. For the official Maven plugin 0.12.0, use `skipUpload=true` for bundle-only validation; `skipPublishing=true` excludes module artifacts and produces no bundle for that module.
 2. INSPECT every generated path, filename, POM, signature, checksum, module/variant, and dependency scope; verify no coordinate collision or secret inclusion.
 3. UPLOAD only to a non-publishing validation path when authorized. For Portal releases, create a `USER_MANAGED` deployment and wait for `VALIDATED` without publishing.
 4. IF validation fails, preserve deployment ID and normalized errors, fix the source publication, rebuild from clean state, and use a new deployment. Drop the failed/test deployment when appropriate and authorized.

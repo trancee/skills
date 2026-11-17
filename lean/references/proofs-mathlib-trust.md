@@ -1,6 +1,6 @@
 # Proof development, Mathlib, and validation trust
 
-Use Lean **4.35.0** as the standalone baseline; preserve the consumer's actual compiler/dependency pins. The official [Theorem Proving in Lean](https://lean-lang.org/theorem_proving_in_lean4/) tutorial currently targets **4.33.0**. Use the [versioned language reference](https://lean-lang.org/doc/reference/4.35.0/) for current behavior.
+Use Lean **4.36.0** as the standalone baseline; preserve the consumer's actual compiler/dependency pins. The official [Theorem Proving in Lean](https://lean-lang.org/theorem_proving_in_lean4/) tutorial was previously checked as targeting **4.33.0**. Use the [versioned language reference](https://lean-lang.org/doc/reference/4.36.0/) for current behavior.
 
 ## Establish the statement before searching for a proof
 
@@ -28,9 +28,11 @@ Gate: the elaborated statement and relevant definitions express the requested cl
    | Mathlib `norm_num`, `linarith`, `aesop` | Numerical normalization, suitable linear arithmetic, or proof search; verify imports and inspect residual goals |
 
 6. Preserve the proposition while debugging a tactic. Fix missing facts, import scope, rewrite orientation or induction strength before increasing heartbeats/recursion limits. Re-check the final file rather than accepting a transient editor state or automation suggestion.
-7. For custom tactics/macros, read the [metaprogramming-related language sections](https://lean-lang.org/doc/reference/4.35.0/Notations-and-Macros/) and inspect the pinned Lean API. For imperative program verification, 4.35 introduces experimental `vcgen` as the successor to deprecated `mvcgen`; use its [versioned tutorial/reference](https://lean-lang.org/doc/reference/4.35.0/The--vcgen--tactic/) and state program-logic specifications/assumptions explicitly instead of inventing tactic syntax.
+7. For custom tactics/macros, read the [metaprogramming-related language sections](https://lean-lang.org/doc/reference/4.36.0/Notations-and-Macros/) and inspect the pinned Lean API. For imperative program verification, 4.35 introduced experimental `vcgen` as the successor to deprecated `mvcgen`; use its [versioned tutorial/reference](https://lean-lang.org/doc/reference/4.36.0/The--vcgen--tactic/) and state program-logic specifications/assumptions explicitly instead of inventing tactic syntax. In 4.36, `import Std.WP` supplies `vcgen`; `Std.Do` proof-mode tactics such as `mintro`/`mspec` are deprecated. Contracts remain experimental: `throws` clauses follow `ensures`, bind the exception and optional state, and may select an exception layer by type ascription. An unmentioned exception layer has postcondition `⊥`, so omitting `throws` promises no exceptions there. Migrate deprecated `WP.wpTrans` to `WP.trans` and named parameter `EPred` to `EPosts` when encountered.
 
-Sources: [tactic proofs](https://lean-lang.org/doc/reference/4.35.0/Tactic-Proofs/), [simplifier](https://lean-lang.org/doc/reference/4.35.0/The-Simplifier/), [4.35 release changes](https://lean-lang.org/doc/reference/4.35.0/releases/v4.35.0/).
+Sources: [tactic proofs](https://lean-lang.org/doc/reference/4.36.0/Tactic-Proofs/), [simplifier](https://lean-lang.org/doc/reference/4.36.0/The-Simplifier/), [4.35 release changes](https://lean-lang.org/doc/reference/4.35.0/releases/v4.35.0/), [4.36 release changes](https://lean-lang.org/doc/reference/4.36.0/releases/v4.36.0/).
+
+In 4.36, `simp [← p]` is an error when `p` is a simproc or simp extension; remove the unsupported reverse modifier rather than assuming it reverses that procedure. `bv_decide +uf` adds congruence reasoning for uninterpreted functions returning `Bool` or `BitVec`, restricted to their non-dependent `Bool`/`BitVec` arguments; it retains the native-proof trust boundary below. `grind` supports more bit-vector operations, characters and `Fin`; its new normalizer is not the default, so do not change normalizer options merely for a release bump.
 
 ## Use a compatible Mathlib project and cache
 
@@ -39,28 +41,28 @@ Sources: [tactic proofs](https://lean-lang.org/doc/reference/4.35.0/Tactic-Proof
    ```bash
    lake +leanprover-community/mathlib4:lean-toolchain new MyMathlibProject math
    ```
-   This follows Mathlib's development toolchain, **not necessarily stable Lean**. On inspection, master used `v4.36.0-rc1`. Retain the generated compiler pin/manifest; do not overwrite an unrelated project's toolchain with this value.
-3. New project deliberately on **stable 4.35.0**: generate a `lib` package with `lake +leanprover/lean4:v4.35.0 new MathDemo lib`, then add this to its TOML configuration:
+   This follows Mathlib's development toolchain, **not necessarily stable Lean**. Resolve and record its actual toolchain when generating the project. Retain the generated compiler pin/manifest; do not overwrite an unrelated project's toolchain with that value.
+3. New project deliberately on **stable 4.36.0**: generate a `lib` package with `lake +leanprover/lean4:v4.36.0 new MathDemo lib`, then add this to its TOML configuration:
    ```toml
    [[require]]
    name = "mathlib"
    git = "https://github.com/leanprover-community/mathlib4.git"
-   rev = "v4.35.0"
+   rev = "v4.36.0"
    ```
-   This tag resolves to `56a005855ea17e0b0958f73ec801ae140b0a1679`; its `lean-toolchain` matches Lean 4.35.0. In the new package, intentionally resolve with `lake update`. Mathlib's post-update hook may fetch caches; `MATHLIB_NO_CACHE_ON_UPDATE=1` skips that fetch when a targeted cache will be requested separately. Commit/review the resulting pins rather than repeatedly updating to fix imports.
+   This tag resolves to `fc4f59e577feb1a4956671bc04ac18aaaf8cd842`; the release bumps its toolchain to Lean 4.36.0. In the new package, intentionally resolve with `lake update`. Mathlib's post-update hook may fetch caches; `MATHLIB_NO_CACHE_ON_UPDATE=1` skips that fetch when a targeted cache will be requested separately. Commit/review the resulting pins rather than repeatedly updating to fix imports.
 4. Optional stable Mathlib smoke -> copy `assets/MathlibProof.lean` to the package root and add another `[[lean_lib]]` table with `name = "MathlibProof"`. Run:
    ```bash
    lake exe cache get Mathlib.Tactic.Ring
    lake --wfail build +MathlibProof
    ```
-   Use a **module name** for a dependency's cache request; `Mathlib/Tactic/Ring.lean` is not an existing relative path in a downstream package root. The fixture's `module` header and `public section` preserve Mathlib's module-system discipline and export `SkillMathDemo.binomialSquare`; its axiom report is `[propext]` at the pinned baseline.
+   Use a **module name** for a dependency's cache request; `Mathlib/Tactic/Ring.lean` is not an existing relative path in a downstream package root. The fixture's `module` header and `public section` preserve Mathlib's module-system discipline and export `SkillMathDemo.binomialSquare`; its previously observed axiom report was `[propext]` under 4.35.0. Recheck the report under the selected pin.
 5. Cache miss -> inspect actual revision/toolchain/source edits and the cache CLI help. Rebuild compatible source if no matching cache exists. Do not mix `.olean` versions, disable TLS verification, or switch to an untrusted/`--unsafe` cache scope merely to obtain a green build.
 
-Sources: [official manual setup](https://lean-lang.org/install/manual/), [Mathlib tagged configuration and cache implementation](https://github.com/leanprover-community/mathlib4/tree/56a005855ea17e0b0958f73ec801ae140b0a1679), [Mathlib source API documentation](https://leanprover-community.github.io/mathlib4_docs/).
+Sources: [official manual setup](https://lean-lang.org/install/manual/), [Mathlib tagged configuration and cache implementation](https://github.com/leanprover-community/mathlib4/tree/fc4f59e577feb1a4956671bc04ac18aaaf8cd842), [Mathlib source API documentation](https://leanprover-community.github.io/mathlib4_docs/).
 
 ## Validate at the required trust level
 
-The [official validation guide](https://lean-lang.org/doc/reference/4.35.0/ValidatingProofs/) distinguishes ordinary mistakes from actively misleading proofs. Unreviewed AI-generated imports/build code are untrusted executable inputs. Review/isolate **before** building, not after a suspicious result.
+The [official validation guide](https://lean-lang.org/doc/reference/4.36.0/ValidatingProofs/) distinguishes ordinary mistakes from actively misleading proofs. Unreviewed AI-generated imports/build code are untrusted executable inputs. Review/isolate **before** building, not after a suspicious result.
 
 | Level | Evidence established / boundary |
 | --- | --- |

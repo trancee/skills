@@ -88,6 +88,7 @@ Request explicit confirmation for that exact deployment. A prior request to “s
 - Invalid checksum -> regenerate after final signing and bundling inputs settle.
 - Invalid path/name -> rebuild canonical Maven repository layout; avoid hand patching.
 - Namespace mismatch -> inspect every module/publication coordinate, including Gradle/KMP target artifacts.
+- Maven 3.10.0 with `Bundle has content that does NOT have a .pom file` -> check the official Central Publishing Maven Plugin version. Version 0.12.0 fixes staging cleanup of `maven-metadata-local.xml` and `_remote.repositories`; update the configured plugin and rebuild rather than hand-editing the bundle.
 
 ### Deployment lifecycle
 

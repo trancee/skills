@@ -1,6 +1,6 @@
 # Library and runtime integration
 
-Sources: Kotlin 2.4.20 [`PowerAssert`](https://github.com/JetBrains/kotlin/blob/v2.4.20/plugins/power-assert/power-assert-runtime/src/commonMain/kotlin/kotlin/powerassert/PowerAssert.kt) and [`CallExplanation`](https://github.com/JetBrains/kotlin/blob/v2.4.20/plugins/power-assert/power-assert-runtime/src/commonMain/kotlin/kotlin/powerassert/CallExplanation.kt).
+Sources: Kotlin 2.4.21 [`PowerAssert`](https://github.com/JetBrains/kotlin/blob/v2.4.21/plugins/power-assert/power-assert-runtime/src/commonMain/kotlin/kotlin/powerassert/PowerAssert.kt) and [`CallExplanation`](https://github.com/JetBrains/kotlin/blob/v2.4.21/plugins/power-assert/power-assert-runtime/src/commonMain/kotlin/kotlin/powerassert/CallExplanation.kt).
 
 `@PowerAssert` has BINARY retention and marks a function whose enabled consumer calls can be transformed. The library module must compile its intrinsic-aware body with the plugin/runtime; the consumer module must apply the compiler plugin at the call site.
 

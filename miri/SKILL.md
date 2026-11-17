@@ -1,15 +1,15 @@
 ---
 name: miri
 description: "Installs, runs, and troubleshoots Miri for Rust undefined-behavior detection. Use when checking unsafe Rust, pointer provenance or aliasing, uninitialized or misaligned memory, data races, weak-memory behavior, cross-target execution, or Miri CI and unsupported-operation failures. Don't use for proving universal soundness, benchmarking native performance, checking arbitrary C/C++ FFI, or general Rust linting."
-compatibility: "Requires rustup and a nightly providing miri/rust-src; exercised baseline nightly-2026-10-23 on Linux x86-64. Flags and aliasing models are experimental. Target OS/FFI support varies. Smoke helper requires Python 3.9+ and an installed toolchain; setup may download dependencies. Miri isolation is not a security sandbox."
+compatibility: "Requires rustup and a nightly providing miri/rust-src; exercised baseline nightly-2026-11-17 on Linux x86-64. Flags and aliasing models are experimental. Target OS/FFI support varies. Smoke helper requires Python 3.9+ and an installed toolchain; setup may download dependencies. Miri isolation is not a security sandbox."
 metadata:
   category: "testing-quality"
   source: "https://plf.inf.ethz.ch/research/popl26-miri.html"
-  sourceVersion: "POPL26 Miri DOI 10.1145/3776690; rust-lang/miri@89224698f215583aef7e10554598cd0f5445a455; rustup nightly-2026-10-23; inspected 2026-10-23"
+  sourceVersion: "rust-lang/miri source HEAD@7ebe0efe1f45c251dce47bb0abbe183a356df886 (README reviewed); dist nightly-2026-11-17 Rust 1.102.0-nightly, rust/miri-preview@5df8c02afdf6b882bc301442cea70f026e3d3974 (dated manifest; Linux x86-64 smoke passed); retained POPL26 DOI 10.1145/3776690"
   createdBy: "github-copilot/gpt-6.1-sol"
   createdAt: "2026-10-23T16:47:57+00:00"
   updatedBy: "github-copilot/gpt-6.1-sol"
-  updatedAt: "2026-10-23T16:57:51+00:00"
+  updatedAt: "2026-11-17T21:25:29+01:00"
 ---
 
 # Miri: dynamic undefined-behavior detection for Rust
@@ -28,10 +28,10 @@ Gate: the intended behavior, actual execution coverage, tool/model assumptions a
 ## Step 2: Establish a reproducible nightly
 
 1. Read `references/setup-targets-ci.md` for rustup installation, component availability, package/target selection, cross-interpretation and CI. Preserve the production/MSRV toolchain; use an explicitly selected Miri nightly rather than a global override.
-2. Install a deliberate nightly with `miri` and `rust-src`, run `cargo +nightly-2026-10-23 miri setup`, and record `rustc -Vv`, Cargo and Miri versions with the same selector. Substitute the consumer's compatible pin consistently; the shown date is the verified baseline.
+2. Install a deliberate nightly with `miri` and `rust-src`, run `cargo +nightly-2026-11-17 miri setup`, and record `rustc -Vv`, Cargo and Miri versions with the same selector. Substitute the consumer's compatible pin consistently; the shown date was exercised on Linux x86-64 with three safe cases accepted and use-after-free/leak controls rejected.
 3. Optional tool sanity check -> run the bundled helper from the skill root:
    ```bash
-   python3 scripts/smoke.py --toolchain nightly-2026-10-23
+   python3 scripts/smoke.py --toolchain nightly-2026-11-17
    ```
    Require three positive tests to pass, a dangling-pointer UB diagnostic for the deliberate use-after-free control, and a separate memory-leak rejection. The helper removes its temporary package and rejects compile/setup failures as evidence. It tests the tool, not the consumer code.
 
@@ -41,9 +41,9 @@ Gate: the selected component builds its interpreter sysroot and executes a real 
 
 1. Select an existing targeted test first, then the relevant aggregate/package/feature lanes:
    ```bash
-   cargo +nightly-2026-10-23 miri test --locked
+   cargo +nightly-2026-11-17 miri test --locked
    ```
-   Use actual package/integration-test/binary selectors from the setup reference. Check executed/ignored counts; a zero-match filter does not validate the path. Run binaries via `cargo +nightly-2026-10-23 miri run` with real input/output assertions when appropriate.
+   Use actual package/integration-test/binary selectors from the setup reference. Check executed/ignored counts; a zero-match filter does not validate the path. Run binaries via `cargo +nightly-2026-11-17 miri run` with real input/output assertions when appropriate.
 2. Retain existing meaningful assertions and exercise safe API callers capable of exposing the unsafe implementation's boundary, ownership, initialization, drop or concurrency errors. Native tests and Clippy complement but do not replace interpretation.
 3. Capture the first failure, exit code, full diagnostics, features, seed and target before editing. Classify it using `references/diagnostics-exploration.md`; unsupported APIs, isolation denial, build failures and timeouts do not establish UB or acceptance.
 4. Limit Miri-specific exclusions to genuinely unsupported boundaries, explain each exclusion, and preserve separate native/integration coverage. Never bypass a known unsafe path merely to obtain a passing Miri lane.

@@ -1,11 +1,11 @@
 # OpenSSL 3 provider integration
 
-Sources: [provider README](https://github.com/aws/aws-lc/blob/v5.12.0/provider/README.md), [algorithm support](https://github.com/aws/aws-lc/blob/v5.12.0/provider/ALGORITHM_SUPPORT.md), and [provider CMake](https://github.com/aws/aws-lc/blob/v5.12.0/provider/CMakeLists.txt).
+Sources: [v5.15.0 provider README](https://github.com/aws/aws-lc/blob/v5.15.0/provider/README.md), [algorithm support](https://github.com/aws/aws-lc/blob/v5.15.0/provider/ALGORITHM_SUPPORT.md), and [provider CMake](https://github.com/aws/aws-lc/blob/v5.15.0/provider/CMakeLists.txt).
 
 ## 1. Choose the correct linkage arrangement
 
 1. KEEP the application compiled/linked against real OpenSSL 3.5+ and its provider APIs. The module's frontend uses OpenSSL headers; its backend uses AWS-LC headers and links AWS-LC shared libcrypto. Those header sets cannot coexist in one translation unit.
-2. CHECK exact algorithm availability before selecting this route. The v5.12.0 provider registers SHA-2 digests (224, 256, 384, 512, 512/224, 512/256), **not ciphers, signatures, KEMs, KDFs, MACs, key exchange, key management, or RNGs**. Replacing the TLS/crypto implementation wholesale requires a different integration or later proven provider coverage.
+2. CHECK exact algorithm availability before selecting this route. The reviewed v5.15.0 provider registers SHA-2 digests (224, 256, 384, 512, 512/224, 512/256), **not ciphers, signatures, KEMs, KDFs, MACs, key exchange, key management, or RNGs**. Replacing the TLS/crypto implementation wholesale requires a different integration or later proven provider coverage.
 3. Pin the OpenSSL runtime and development headers consistently. `BUILD_AWSLC_PROVIDER` requires shared libraries and OpenSSL 3.5+; `OPENSSL_ROOT_DIR` here names **OpenSSL's** install prefix, not AWS-LC's.
 
 ## 2. Build/install into a private Linux prefix

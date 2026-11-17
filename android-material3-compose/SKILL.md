@@ -5,11 +5,11 @@ compatibility: "Targets Android-only Jetpack Compose Material 3 apps. Current st
 metadata:
   category: "android-compose"
   source: "https://m3.material.io/develop/android/jetpack-compose"
-  sourceVersion: "Material Design 3 Android guidance; AndroidX Material3 1.4.0 stable, 1.5.0-alpha29 preview; release notes checked 2026-10-06"
+  sourceVersion: "Material Design 3 Android guidance; AndroidX Material3 1.4.0 stable, 1.5.0-rc01 preview"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-09-04T00:00:00+02:00"
   updatedBy: "github-copilot/gpt-6.1-sol"
-  updatedAt: "2026-10-18T17:55:52+02:00"
+  updatedAt: "2026-11-17T21:25:29+01:00"
 ---
 
 # Android Material 3 Compose
@@ -18,7 +18,7 @@ metadata:
 
 1. DEFINE new app/screen | component | theme | adaptive layout | accessibility fix | Material 2 migration | visual regression | UI performance issue.
 2. IDENTIFY target/compile/min SDK, Material3/Compose/Kotlin/AGP tuple, supported windows and postures, navigation pattern, content hierarchy, theme modes, dynamic-color policy, localization/RTL, accessibility behavior, state owner, experimental-API policy, and proof surface.
-3. READ the current [Material Android Compose page](https://m3.material.io/develop/android/jetpack-compose), [Material3 release notes](https://developer.android.com/jetpack/androidx/releases/compose-material3), and affected component guidance before choosing APIs. Prefer the latest stable library; adopt alpha/beta only for a named requirement.
+3. READ the current [Material Android Compose page](https://m3.material.io/develop/android/jetpack-compose), [Material3 release notes](https://developer.android.com/jetpack/androidx/releases/compose-material3), and affected component guidance before choosing APIs. Prefer the latest stable library; adopt prereleases only for a named requirement.
 4. PRESERVE the product's existing design tokens, navigation/state contract, resource names, analytics semantics, and supported configurations unless the request changes them.
 5. ROUTE shared Android/iOS/desktop/web UI to `compose-multiplatform`, Kotlin/Gradle failures to `kotlin-development` or `kotlin-gradle`, and BLE diagnostic interfaces to `android-ble-inspector`.
 

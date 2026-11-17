@@ -2,13 +2,13 @@
 
 Source: [Gradle guide](https://kotlinlang.org/docs/dokka-gradle.html) and [configuration options](https://kotlinlang.org/docs/dokka-gradle-configuration-options.html).
 
-Current 2.2.0 minimums: Gradle 7.6, Kotlin Gradle plugin 1.9, Android Gradle plugin 7.0. Verify the live table before upgrades.
+Current release: 2.3.0. The Gradle guide's supported-version minimums are Gradle 7.6, Kotlin Gradle plugin 1.9, and Android Gradle plugin 7.0. Also satisfy the selected KGP's matrix: KGP 2.4.20–2.4.21 fully supports Gradle 7.6.3–9.7.0 and AGP 8.5.2–9.3.1. Do not equate Dokka's minimums with every KGP/tool combination being fully validated.
 
 ## Apply and generate
 
 ```kotlin
 plugins {
-    id("org.jetbrains.dokka") version "<DOKKA_VERSION>"
+    id("org.jetbrains.dokka") version "2.3.0"
 }
 
 dokka {
@@ -46,6 +46,6 @@ Root application alone does not document children. DGP v2 preserves full nested 
 
 ## Source sets
 
-Kotlin/Java/Android/KMP source roots, classpaths, display names, and platform are normally inferred from Kotlin/Android plugins. Configure `dokkaSourceSets.named("main")` or `configureEach` for policy; override roots/classpath only after proving inference is wrong.
+Kotlin/Java/Android/KMP source roots, classpaths, display names, and platform are normally inferred from Kotlin/Android plugins. Configure `dokkaSourceSets.named("main")` or `configureEach` for policy; override roots/classpath only after proving inference is wrong. Dokka 2.3.0 adds distinct `WasmWasi` and `WasmJs` platforms; verify inferred platform labels and source-set coverage for both targets.
 
-DGP v2 supports Gradle build and configuration caches. Validate with the repository's cache flags after configuration changes.
+DGP v2 supports Gradle build and configuration caches; 2.3.0 also supports Project Isolation. Validate cache reuse and, where enabled, Project Isolation with the repository's flags after configuration changes. Keep shared configuration in convention plugins rather than cross-project mutation.

@@ -11,6 +11,8 @@
 
 READ [base protocol](https://pages.nist.gov/ACVP/draft-fussell-acvp-spec.html), [supported algorithms](https://pages.nist.gov/ACVP/#supported), exact algorithm spec, [prerequisites](https://csrc.nist.gov/projects/cryptographic-algorithm-validation-program/prerequisites). Implement exact algorithm/revision/mode/capability/test/request/response schema.
 
+Demo and Production support protocol 1.0. The base document is `draft-ietf-acvp-spec-01`, published 2026-10-30, a work in progress rather than a final standard; its draft identifier is not an algorithm revision. Select algorithm revisions from the current supported index, not from protocol version or legacy corpus availability.
+
 Hierarchy: session -> vector set `vsId` -> group `tgId` -> case `tcId`. Preserve IDs. Unknown revision/mode/type/group/case field => FAIL CLOSED.
 
 ## Exchange

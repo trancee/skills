@@ -1,15 +1,15 @@
 ---
 name: robolectric
 description: "Configures, writes, runs, and troubleshoots Robolectric Android JVM tests. Use for Gradle setup, Android resources and lifecycle, PAUSED loopers, SDK and qualifier matrices, AndroidX integration, custom shadows, and CI dependency resolution. Don't use for pure JVM logic tests, device instrumentation, real Bluetooth or hardware validation, or general Gradle migrations."
-compatibility: "Android JVM test module with compatible Gradle/AGP/JDK and Android SDK. Baseline Robolectric 4.17/JUnit 4; APIs 34–35 require worker Java 17+, APIs 36–37 Java 21+. Runtime framework jars need network access or explicit offline provisioning; native features have host constraints."
+compatibility: "Android JVM test module with compatible Gradle/AGP/JDK and Android SDK. Baseline Robolectric 4.18/JUnit 4; supported runtime SDKs 24–37. APIs 34–35 require worker Java 17+, APIs 36–37 Java 21+. Runtime framework jars need network access or explicit offline provisioning; native features have host constraints."
 metadata:
   category: "testing-quality"
   source: "https://robolectric.org/"
-  sourceVersion: "Robolectric 4.17@0706415db828e1bdcf4f0c820784fa760d0185a2; official docs read 2026-10-31"
+  sourceVersion: "Robolectric 4.18@276b95bb8d65f5258781eb9e746a5c754b515c17; 4.18 release notes; retained 4.17 source/docs baseline read 2026-10-31"
   createdBy: "github-copilot/gpt-6.1-sol"
   createdAt: "2026-10-31T14:54:05+01:00"
   updatedBy: "github-copilot/gpt-6.1-sol"
-  updatedAt: "2026-10-31T14:54:05+01:00"
+  updatedAt: "2026-11-17T21:25:29+01:00"
 ---
 
 # Robolectric
@@ -19,7 +19,7 @@ metadata:
 1. DEFINE setup | behavior test | lifecycle/resources | scheduling | SDK/qualifier coverage | AndroidX/Compose | custom shadow | CI/download failure | upgrade.
 2. IDENTIFY the owning Android module, variant, source sets, Gradle wrapper, AGP, test engine, test-worker JDK, compileSdk/targetSdk/minSdk, AndroidX/Compose version ownership, and required Android behavior.
 3. USE Robolectric for Android framework behavior on a host JVM. Keep pure Kotlin/Java logic in ordinary unit tests; use device/emulator instrumentation for actual permissions/system services, Bluetooth/radio, OEM, GPU, or cross-app behavior. A shadow's recorded request is not proof the real OS executed it.
-4. READ the current [setup docs](https://robolectric.org/getting-started/), [stable release](https://github.com/robolectric/robolectric/releases/latest), and requested-version source before changing dependencies. The pinned 4.17 source overrides lagging README examples and historical documentation fields. Route general build migration to `kotlin-gradle`, coroutine scheduling to `kotlin-coroutines`, Android Compose implementation to `android-material3-compose`.
+4. READ the current [setup docs](https://robolectric.org/getting-started/), [stable release](https://github.com/robolectric/robolectric/releases/latest), and requested-version source before changing dependencies. The pinned 4.18 release overrides lagging README examples; retained 4.17 source links are historical baseline evidence, not a fresh 4.18 source review. Route general build migration to `kotlin-gradle`, coroutine scheduling to `kotlin-coroutines`, Android Compose implementation to `android-material3-compose`.
 
 Completion: exact consumer-visible behavior, Android simulation boundary, module/variant and verification command are known.
 
@@ -65,7 +65,7 @@ RUN the owning task, substituting the real module and test class:
 1. CHECK Gradle/XML reports for executed cases and SDK variants; run the affected module's full local-test task after the focused case so isolation failures remain visible.
 2. On failure, follow the first failing boundary in the configuration/CI reference: runner/engine, SDK/JDK, merged resources, runtime fetch, native loader, then app behavior. Enable worker logging temporarily only when evidence needs it.
 3. For CI, provision both build dependencies and runtime framework jars. Verify offline behavior explicitly; Gradle --offline alone is not hermetic Robolectric execution.
-4. For upgrades, compare release changes against actual imports/shadows/runtime jars and migrate affected callers in one cutover. In 4.17, AndroidVersions was removed and LEGACY loopers do not support API 37; use Android Build constants and PAUSED loopers, not compatibility aliases.
+4. For upgrades, compare release changes against actual imports/shadows/runtime jars and migrate affected callers in one cutover. In [4.18](https://github.com/robolectric/robolectric/releases/tag/robolectric-4.18), SDK 23, `shadows-httpclient`, `@TextLayoutMode` and `ShadowRemoteCallbackList` were removed; `org.apache.http` is no longer instrumented. Use SDK 24+, always-realistic text layout and the real RemoteCallbackList; migrate affected HTTP tests rather than retaining the removed module. `HttpResponseCache.install()` now also sets `ResponseCache.getDefault()`. Historical 4.17 migration: AndroidVersions was removed and LEGACY loopers do not support API 37; use Android Build constants and PAUSED loopers, not compatibility aliases.
 
 Completion: focused and full affected-module commands pass with intended cases executed; failing boundary or missing host prerequisite is explicit.
 

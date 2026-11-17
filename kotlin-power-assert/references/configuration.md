@@ -1,6 +1,6 @@
 # Functions and source selection
 
-Sources: [Power-assert guide](https://kotlinlang.org/docs/power-assert.html) and [Kotlin 2.4.20 `PowerAssertGradleExtension`](https://github.com/JetBrains/kotlin/blob/v2.4.20/libraries/tools/kotlin-power-assert/src/common/kotlin/org/jetbrains/kotlin/powerassert/gradle/PowerAssertGradleExtension.kt).
+Sources: [Power-assert guide](https://kotlinlang.org/docs/power-assert.html) and [Kotlin 2.4.21 `PowerAssertGradleExtension`](https://github.com/JetBrains/kotlin/blob/v2.4.21/libraries/tools/kotlin-power-assert/src/common/kotlin/org/jetbrains/kotlin/powerassert/gradle/PowerAssertGradleExtension.kt).
 
 ## Functions
 
@@ -23,7 +23,7 @@ Transformable functions accept the Boolean condition and a final `String` or `()
 
 ## Source-set and compilation selection
 
-Kotlin 2.4.20: `compilationFilter` is a `Property<PowerAssertCompilationFilter>` over `KotlinCompilation` objects; default = test compilations.
+Kotlin 2.4.21: `compilationFilter` is a `Property<PowerAssertCompilationFilter>` over `KotlinCompilation` objects; default = test compilations.
 
 ```kotlin
 powerAssert {

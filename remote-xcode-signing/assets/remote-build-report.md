@@ -30,7 +30,7 @@
 ## MCP
 - Exact server/version/backend:
 - Remote stdio command and client schema (no secrets):
-- GUI-session or headless-preview prerequisites:
+- Documented consent/open-project prerequisites met, or historical headless-preview experiment with exact-release evidence:
 - Permissions/project scope explicitly approved:
 - Initialize/tools-list and actual build result:
 - Signing/profile setup remains independent:

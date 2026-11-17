@@ -3,11 +3,11 @@
 ## Version decision
 
 1. READ the current Material3 release notes and Compose BOM mapping before editing dependencies.
-2. PREFER the latest stable Material3 release. Select alpha/beta only when a named component or bug fix is unavailable in stable and the project accepts source/API churn.
+2. PREFER the latest stable Material3 release. Select a prerelease only when a named component or bug fix is unavailable in stable and the project accepts source/API churn.
 3. KEEP Kotlin, the Kotlin Compose compiler plugin, AGP, compile SDK, Compose BOM, Material3, adaptive libraries, Lifecycle, Activity Compose, and Navigation in a recorded compatibility tuple.
 4. FOLLOW the repository's version catalog/BOM style. Do not introduce direct versions beside a catalog or BOM owner.
 
-As inspected on 2026-09-04, `androidx.compose.material3:material3` stable is 1.4.0 and 1.5.0-alpha27 is prerelease. Re-check rather than copying these values.
+The current [Material3 release table](https://developer.android.com/jetpack/androidx/releases/compose-material3) lists `androidx.compose.material3:material3` 1.4.0 as stable and 1.5.0-rc01 as prerelease. Re-check rather than copying these values.
 
 ## Modern dependency shape
 

@@ -2,6 +2,8 @@
 
 Inspected 2026-10-07. Live remote macOS signing was not performed; no target Mac/account/signing assets were supplied.
 
+Refresh evidence: Apple's current external-agent guide still requires Settings consent and an open project; the system-requirements table identifies Xcode 27.2 as stable, separate from 27.3 beta 2. MobileBuildMCP remains 2.7.1 at the pinned commit. The historical signing and preview inspections below were not repeated as live Mac tests.
+
 ## Supplied pages
 
 1. [My Remote Mac Xcode builds](https://docs.myremotemac.com/ci-cd/xcode-builds/): terminal archive command and dedicated-keychain import/partition commands. Its `security list-keychains -d user -s build.keychain` replaces the user list; this skill preserves/restores existing entries instead. Its Xcode 16.0 install example is not a current universal version recommendation. It omits unlock/lifetime/cleanup/profile checks needed for a full unattended job.
@@ -35,15 +37,15 @@ Use the dedicated CI workflow instead of broad login/System-keychain ACL changes
 
 ## MCP authority and version boundary
 
-- [Apple external-agent guide](https://developer.apple.com/documentation/xcode/giving-external-agents-access-to-xcode): approved Intelligence toggle, `xcrun mcpbridge`, open project in Xcode. This is the traditional GUI-session path.
-- [Xcode 27 notes](https://developer.apple.com/documentation/xcode-release-notes/xcode-27-release-notes), 181836944: early-preview MCP service without open workspace; enable/status commands; optional unsafe broad permission mode; configuration/relaunch/reboot limitations. It does **not** warrant assuming all installations are unattended-ready.
+- [Current Apple external-agent guide](https://developer.apple.com/documentation/xcode/giving-external-agents-access-to-xcode): select Always or “While Xcode is Open” in the Intelligence MCP setting, use `xcrun mcpbridge`, and open the project in Xcode before prompting. This remains the documented GUI-session path.
+- Historical [Xcode 27 notes](https://developer.apple.com/documentation/xcode-release-notes/xcode-27-release-notes), 181836944: early-preview MCP service without open workspace; enable/status commands; optional unsafe broad permission mode; configuration/relaunch/reboot limitations. Retained as prior preview evidence, not rechecked release notes or proof of a current stable headless contract.
 - [MobileBuildMCP npm metadata](https://registry.npmjs.org/mobilebuildmcp/2.7.1): published version 2.7.1, gitHead `d13ff0c707b0681769cf31da0eb42c4f94ceafff`; [GitHub release](https://github.com/getsentry/MobileBuildMCP/releases/tag/v2.7.1) agrees. Old XcodeBuildMCP links redirect; current executable/package/config/env naming is MobileBuildMCP.
 - [MobileBuildMCP device-signing docs](https://github.com/getsentry/xcodebuildmcp.com/blob/main/app/docs/_content/device-signing.mdx): build/install/launch after signing setup; no automatic signing setup or profile creation/management. Optional IDE proxy does not remove Apple authorization/session requirements.
 - [r-huijts/xcode-mcp-server](https://github.com/r-huijts/xcode-mcp-server): another separately implemented server advertising build/archive/export operations. No equivalence with Apple's bridge or claim that it manages private keys/profiles.
 
 ## Decision
 
-Use direct SSH `xcodebuild archive` + `-exportArchive` with a usable dedicated CI identity/profile setup. Diagnose trust-chain discovery separately from unlock/ACL failures. Add SSH-transported MCP for agent workflow benefits; choose Apple headless preview only after version/permission/transport verification. MCP does not solve signing authorization.
+Use direct SSH `xcodebuild archive` + `-exportArchive` with a usable dedicated CI identity/profile setup. Diagnose trust-chain discovery separately from unlock/ACL failures. Add SSH-transported MCP for agent workflow benefits; use Apple's current documented consent/open-project path. Treat the historical headless preview only as an experiment after independent exact-version/permission/transport verification. MCP does not solve signing authorization.
 
 Unverified here: actual Mac/Xcode selection, System intermediate import, private-key ACL/partition changes, archive/export, Apple headless-service startup/permission behavior, remote stdio handshake, and device install. The bundled inspector can prove only properties of captured build-settings JSON.
 

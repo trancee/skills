@@ -37,4 +37,4 @@ Export disables dead-code elimination for the dependency and increases binary/AP
 
 Use `binaryOption` for `bundleId`, `bundleShortVersionString`, and `bundleVersion`. Include native binary licenses. Preserve module name, bundle ID, framework name, architectures, and exported API as distribution contract.
 
-KDoc is embedded/exported by default where available. Dependency KDoc requires `-Xexport-kdoc` at dependency compilation and may reduce compiler-version compatibility; `exportKdoc=false` disables framework export.
+KDoc is embedded/exported by default where available. Dependency KDoc requires `-Xexport-kdoc` at dependency compilation and may reduce compiler-version compatibility. To disable framework KDoc export, use `exportKdoc.set(false)` inside the framework block, annotated with `@OptIn(org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi::class)`.

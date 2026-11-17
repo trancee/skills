@@ -1,6 +1,6 @@
 plugins {
-    kotlin("multiplatform") version "2.4.0"
-    id("ch.ubique.uniffi.plugin") version "1.3.1"
+    kotlin("multiplatform") version "2.4.21"
+    id("ch.ubique.uniffi.plugin") version "1.3.5"
 }
 
 uniffi {

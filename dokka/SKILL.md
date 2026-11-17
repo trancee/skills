@@ -1,15 +1,15 @@
 ---
 name: dokka
 description: "Configures, generates, publishes, migrates, and troubleshoots Dokka API documentation for Kotlin and mixed Kotlin/Java projects. Use when adding Dokka to Gradle, Maven, or CLI builds; configuring source sets, visibility, links, samples, module or package documentation, HTML or Javadoc output, multi-project aggregation, javadoc JARs, plugins, or DGP v1-to-v2 migration. Don't use for general prose documentation, KDoc style review without Dokka generation, Java's javadoc tool alone, or developing Dokka itself."
-compatibility: "Current Dokka 2.2.0 Gradle plugin requires Gradle 7.6+, Kotlin Gradle plugin 1.9+, and Android Gradle plugin 7.0+ where applicable. Maven and CLI paths require a Java runtime. Helper requires Python 3.11+."
+compatibility: "Current Dokka is 2.3.0; K1 analysis is removed. The Gradle guide requires Gradle 7.6+, Kotlin Gradle plugin 1.9+, and Android Gradle plugin 7.0+ where applicable; also satisfy the selected KGP's Gradle/AGP matrix. Maven and CLI paths require a Java runtime. Helper requires Python 3.11+."
 metadata:
   category: "documentation"
   source: "https://kotlinlang.org/docs/dokka-introduction.html"
-  sourceVersion: "Dokka 2.2.0 (Kotlin/dokka@656ca46fbbd676d872b0bd383042fc12ae7adcdd)"
+  sourceVersion: "Dokka v2.3.0 (released tag; release notes)"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-30T14:08:32+02:00"
   updatedBy: "github-copilot/gpt-6.1-sol"
-  updatedAt: "2026-10-06T16:00:11+02:00"
+  updatedAt: "2026-11-17T21:25:29+01:00"
 ---
 
 # Dokka
@@ -20,7 +20,7 @@ metadata:
 2. IDENTIFY Gradle, Maven, or CLI; Kotlin/Java/Android/KMP project type; build versions; modules/source sets; public API boundary; existing Dokka mode/configuration/tasks; output consumer.
 3. READ the current [Dokka introduction](https://kotlinlang.org/docs/dokka-introduction.html), selected runner guide, and [latest release](https://github.com/Kotlin/dokka/releases/latest) before changing versions.
 4. KEEP every `org.jetbrains.dokka` artifact/plugin at one verified version. Treat HTML as recommended; treat Javadoc, GFM, and Jekyll stability limits explicitly.
-5. USE DGP v2 for new Gradle integrations. DGP v2 and K2 analysis are default since 2.1.0.
+5. USE DGP v2 for new Gradle integrations. DGP v2 and K2 analysis are default since 2.1.0; 2.3.0 removes K1, so `org.jetbrains.dokka.experimental.tryK2` and its `.noWarn` companion no longer have any effect.
 
 Completion: runner, version, mode, source sets, output formats, aggregation boundary, and publication consumer are explicit.
 
@@ -64,7 +64,7 @@ Completion: the intended runner exposes the exact generation task/goal and resol
 3. VALIDATE each source-link local root against its remote URL and line suffix.
 4. END every external documentation root URL with `/`; supply a local/remote package list when automatic discovery fails.
 5. VALIDATE each include file uses exact `# Module <name>` and `# Package <qualified.name>` headings.
-6. COMPILE or otherwise validate every `@sample` target; Dokka 2.2 renders samples as non-runnable blocks unless the playground plugin is added.
+6. COMPILE or otherwise validate every `@sample` target; since Dokka 2.2, samples are non-runnable unless the playground plugin is added. In 2.3.0, validate ambiguous KDoc links under the new resolution rules, now unconditional, and Javadoc `@snippet`/Markdown comments where used.
 
 Completion: declarations, links, samples, and include files resolve in generated output.
 
@@ -89,7 +89,7 @@ Completion: every intended module appears once and every inter-module link resol
 2. OPEN generated entry pages and inspect navigation, signatures, source-set tabs, KDoc/Javadoc, samples, package/module pages, source links, external links, assets, and footer.
 3. SEARCH generation output for unresolved links, warnings, duplicate pages, empty modules, and missing source sets.
 4. SEED one undocumented visible declaration when warnings gate CI; require failure, document/fix it, then require success.
-5. RE-RUN without source/config changes; require the Gradle task to become up-to-date/from cache where supported.
+5. RE-RUN without source/config changes; require the Gradle task to become up-to-date/from cache where supported. For DGP v2 on 2.3.0, also verify configuration-cache reuse and Project Isolation where enabled by the repository.
 
 Completion: output is consumable, warnings match policy, and repeated generation is stable.
 
@@ -106,7 +106,7 @@ Completion: the local publication contains the intended documentation artifact a
 ## Step 9: Migrate DGP v1 to v2
 
 1. READ `references/migration-troubleshooting.md` and enable `V2EnabledWithHelpers` only during migration.
-2. MOVE task-based configuration to top-level `dokka {}` DSL, JSON plugin configuration to typed `pluginsConfiguration`, and implicit multi-module tasks to `dokka(project(...))` dependencies.
+2. MOVE task-based configuration to top-level `dokka {}` DSL, JSON plugin configuration to typed `pluginsConfiguration`, and implicit multi-module tasks to `dokka(project(...))` dependencies. When upgrading to 2.3.0, remove ineffective K2-selection flags and validate output without a K1 fallback or old KDoc-resolution flag.
 3. REPLACE legacy `dokkaHtml`/`dokkaHtmlMultiModule` consumers with publication tasks and account for changed module paths.
 4. REMOVE unsupported DGP v2 Markdown/Jekyll assumptions.
 5. RUN generation plus build/configuration-cache checks.

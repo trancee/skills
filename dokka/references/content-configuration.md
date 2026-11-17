@@ -4,7 +4,7 @@
 
 Default documented visibility is public. `reportUndocumented` emits warnings only after visibility/package/deprecation filters. `failOnWarning` turns any Dokka warning/error into build failure after reporting all messages. Pair them only when complete visible-API documentation is policy.
 
-`suppressGeneratedFiles` defaults true for files under the build generated directory. `skipDeprecated`, `skipEmptyPackages`, `suppressInheritedMembers`, `suppressObviousFunctions`, `suppressAnnotatedWith`, and per-package regex rules change the published API surface; record each non-default as publication policy.
+`suppressGeneratedFiles` defaults true for files under the build generated directory. `skipDeprecated`, `skipEmptyPackages`, `suppressInheritedMembers`, `suppressObviousFunctions`, `suppressAnnotatedWith` (added in 2.3.0), and per-package regex rules change the published API surface; record each non-default as publication policy.
 
 ## Source links
 
@@ -33,6 +33,10 @@ Package description.
 ```
 
 Text until the next level-one `Module`/`Package` heading belongs to that entity. Validate names against generated module/package identities.
+
+## KDoc and Javadoc resolution
+
+In 2.3.0, the new KDoc resolution rules from KEEP-0389 are enabled unconditionally; the selection flag is dropped. Recheck ambiguous and fully qualified links rather than relying on the old resolver. Javadoc now supports `@snippet`, Markdown Doc Comments, and HTML `<h4>`–`<h6>` headings; inspect rendered output for these constructs. Validate companion extension declarations, also newly supported in 2.3.0, where present.
 
 ## Samples
 

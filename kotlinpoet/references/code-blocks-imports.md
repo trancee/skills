@@ -56,6 +56,8 @@ val code = CodeBlock.builder()
 
 Use statements for complete logical statements and explicit `CodeBlock` composition for expressions. Avoid concatenating indentation/braces/newlines around fragments.
 
+KotlinPoet 2.4.0 extracts `CodeBlockHolder` for body-holding constructs/builders. Use `CodeBlock.Builder.addComment()` or `CodeBlockHolder.Builder.addComment()` for `//` comments instead of manually composing comment prefixes. Keep content generator-owned and use the same typed-placeholder discipline as other code blocks.
+
 ## Imports and collisions
 
 - Pass `TypeName` through `%T` and top-level `MemberName` through `%M`.
