@@ -90,6 +90,7 @@ The repository uses the Agent Skills layout understood by Oh My Pi and compatibl
 | --- | ---: | --- |
 | [`arrange-act-assert`](arrange-act-assert/) | 3,159 | Structure, review, and refactor example-based tests into clear Arrange, Act, and Assert phases. |
 | [`detekt`](detekt/) | 3,697 | Configure, run, migrate, and troubleshoot detekt static analysis for Kotlin projects. |
+| [`gherkin`](gherkin/) | 4,085 | Formulate Gherkin acceptance scenarios, bind Cucumber steps, and verify executable business rules. |
 | [`jazzer`](jazzer/) | 8,336 | Integrate and run coverage-guided JVM fuzzing with JUnit or standalone targets, structured mutation, corpus management, and reproducible finding triage. |
 | [`kotlin-binary-compatibility`](kotlin-binary-compatibility/) | 4,582 | Configure, run, migrate, and review Kotlin ABI validation with built-in KGP or the legacy validator. |
 | [`kotlin-power-assert`](kotlin-power-assert/) | 3,914 | Configure, use, debug, and expose Kotlin Power-assert diagnostics, transformed functions, and assertion APIs. |
