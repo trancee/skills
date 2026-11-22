@@ -64,6 +64,7 @@ The repository uses the Agent Skills layout understood by Oh My Pi and compatibl
 | [`act`](act/) | 6,616 | Install, configure, run, and troubleshoot local GitHub Actions with nektos act; select events, jobs, matrices, runner images, and safe credentials while tracking GitHub parity gaps. |
 | [`ios-device-support`](ios-device-support/) | 5,449 | Find legacy iPhone DeviceSupport files across filsv and iGhibli using exact iOS/build metadata; distinguish missing images, dropped Xcode support, and modern personalized images. |
 | [`kotlin-gradle`](kotlin-gradle/) | 4,442 | Configure, migrate, optimize, and troubleshoot Kotlin Gradle builds, toolchains, compiler options, and caches. |
+| [`macos-runner`](macos-runner/) | 3,558 | Set up, harden, and troubleshoot self-hosted macOS GitHub Actions runners; verify launchd, trusted job routing, and Xcode from a smoke workflow. |
 | [`maven-central-publishing`](maven-central-publishing/) | 6,674 | Register, configure, validate, publish, and troubleshoot releases through the Sonatype Central Portal. |
 | [`remote-xcode-signing`](remote-xcode-signing/) | 9,939 | Build, sign, archive, and export iOS apps on remote Macs over SSH; configure keychain access and evaluate Xcode MCP orchestration. |
 | [`xtool`](xtool/) | 2,552 | Install, configure, use, and troubleshoot xtool for SwiftPM-driven iOS development and device deployment. |
