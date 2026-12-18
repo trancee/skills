@@ -2,7 +2,7 @@
 
 Inspected 2026-10-07. Live remote macOS signing was not performed; no target Mac/account/signing assets were supplied.
 
-Refresh evidence: Apple's current external-agent guide still requires Settings consent and an open project; the system-requirements table identifies Xcode 27.2 as stable, separate from 27.3 beta 2. MobileBuildMCP remains 2.7.1 at the pinned commit. The historical signing and preview inspections below were not repeated as live Mac tests.
+Refresh evidence: Apple's external-agent guide still requires Settings consent and an open project. Xcode 27.3 is stable and its release notes specify `.aea` CLI extraction; the MobileBuildMCP release and npm tags still resolve to 2.7.1 at the pinned commit. No current headless bridge, extraction, or signing was exercised on a Mac.
 
 ## Supplied pages
 

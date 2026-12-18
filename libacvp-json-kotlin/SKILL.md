@@ -1,15 +1,15 @@
 ---
 name: libacvp-json-kotlin
 description: "Models, parses, validates, and tests libacvp and ACVP JSON artifacts in Kotlin. Use when mapping protocol envelopes, offline bundles, session files, registrations, vector sets, test groups, test cases, responses, or algorithm-specific fields to kotlinx.serialization models. Don't use for operating ACVP sessions, implementing cryptographic algorithms, parsing legacy CAVP response files, generic JSON tutorials, or claiming algorithm validation."
-compatibility: "Targets cisco/libacvp 2.3.1-derived main commit 1877259518794f43e4e679f4c5864efa12c32e13 and ACVP protocol 1.0. Verify current libacvp/NIST algorithm specs, including HMAC revision 2.0 default and RSA/ECDSA 186-4/186-5 support, before schema changes. Kotlin examples use kotlinx.serialization JSON; inspector requires Python 3.11+."
+compatibility: "libacvp v2.3.3; ACVP protocol 1.0. Algorithm revisions are separate dispatch keys. Kotlin examples use kotlinx.serialization JSON; inspector requires Python 3.11+."
 metadata:
   category: "cryptography"
   source: "https://github.com/cisco/libacvp"
-  sourceVersion: "cisco/libacvp@1877259518794f43e4e679f4c5864efa12c32e13 (current main, 2.3.1-derived); ACVP protocol 1.0; checked 2026-10-06"
+  sourceVersion: "cisco/libacvp v2.3.3 @ 349511978d064473c27c0a34ce69946da4e44ab1; ACVP protocol 1.0"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-09-05T19:01:40+02:00"
-  updatedBy: "github-copilot/gpt-6.1-sol"
-  updatedAt: "2026-10-18T17:55:52+02:00"
+  updatedBy: "github-copilot/gpt-6.2-sol"
+  updatedAt: "2026-12-18T22:07:16+01:00"
 ---
 
 # libacvp JSON in Kotlin

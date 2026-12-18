@@ -2,14 +2,14 @@
 
 Source: [Gradle plugin guide](https://github.com/diffplug/spotless/tree/main/plugin-gradle) and [changelog](https://github.com/diffplug/spotless/blob/main/plugin-gradle/CHANGES.md).
 
-Current 8.11.0 requires JRE 17+ and Gradle 8.1+. Use 7.2.1 or older for JRE 11; 6.13.0 or older for JRE 8. Verify the release changelog before selecting a legacy line.
+Current [8.12.0](https://github.com/diffplug/spotless/releases/tag/gradle/8.12.0) requires JRE 17+ and Gradle 8.1+. Use 7.2.1 or older for JRE 11; 6.13.0 or older for JRE 8. Verify the release changelog before selecting a legacy line.
 
 ## Install
 
 Kotlin DSL:
 ```kotlin
 plugins {
-    id("com.diffplug.spotless") version "8.11.0"
+    id("com.diffplug.spotless") version "8.12.0"
 }
 
 spotless {
@@ -34,7 +34,9 @@ Preserve version catalogs and convention plugins. Android and `java-gradle-plugi
 - `./gradlew spotlessJavaCheck` / `spotlessJavaApply`: one format
 - `./gradlew check`: includes `spotlessCheck` by default
 - `./gradlew :module:spotlessCheck`: exact multi-project owner
-- `./gradlew spotlessApply -PspotlessFiles='regex,...'`: diagnostic subset; patterns use `String.matches` against absolute paths
+- `./gradlew spotlessApply -PspotlessIdeHook=/abs/path/A.java,/abs/path/B.java`: diagnostic file subset; the Gradle plugin does not read `spotlessFiles` (Maven only)
+
+Since 8.12.0, apply writes changed paths to `build/spotless/<taskName>-changed-files.txt`. For downstream automation, wire the configured `changedFilesReport` task output as an input rather than parsing logs or depending on whether apply reports that it did work.
 
 `enforceCheck(false)` disconnects Spotless from `check`; flag it unless policy explicitly runs `spotlessCheck` separately.
 

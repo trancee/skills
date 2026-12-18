@@ -5,11 +5,11 @@ compatibility: "Requires rustup and a nightly providing miri/rust-src; exercised
 metadata:
   category: "testing-quality"
   source: "https://plf.inf.ethz.ch/research/popl26-miri.html"
-  sourceVersion: "rust-lang/miri source HEAD@7ebe0efe1f45c251dce47bb0abbe183a356df886 (README reviewed); dist nightly-2026-11-17 Rust 1.102.0-nightly, rust/miri-preview@5df8c02afdf6b882bc301442cea70f026e3d3974 (dated manifest; Linux x86-64 smoke passed); retained POPL26 DOI 10.1145/3776690"
+  sourceVersion: "nightly-2026-11-17 rust/miri-preview@5df8c02afdf6b882bc301442cea70f026e3d3974 (Linux x86-64 smoke baseline); nightly-2026-12-18 rust/miri-preview@78147363537551730187a46a130ed2bc2b08a8bd (manifest and diagnostic flag inspected); POPL26 DOI 10.1145/3776690"
   createdBy: "github-copilot/gpt-6.1-sol"
   createdAt: "2026-10-23T16:47:57+00:00"
-  updatedBy: "github-copilot/gpt-6.1-sol"
-  updatedAt: "2026-11-17T21:25:29+01:00"
+  updatedBy: "github-copilot/gpt-6.2-sol"
+  updatedAt: "2026-12-18T22:06:02+01:00"
 ---
 
 # Miri: dynamic undefined-behavior detection for Rust

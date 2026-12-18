@@ -11,7 +11,7 @@ Verify exact current docs for the compile SDK.
 | `writeDescriptor(d,value)` | `BluetoothStatusCodes` submission status | `onDescriptorWrite(gatt,d,status)`; no callback value |
 | `requestMtu(n)` | Boolean accepted | `onMtuChanged(gatt,mtu,status)` |
 | `readRemoteRssi()` | Boolean accepted | `onReadRemoteRssi(gatt,rssi,status)` |
-| reliable write execute | Boolean accepted | `onReliableWriteCompleted(gatt,status)` after per-write callbacks |
+| reliable write execute | Boolean accepted | `onReliableWriteCompleted(gatt,status)` after verified per-write echoes; see `references/composite-operations.md` |
 | `setCharacteristicNotification(c,on)` | Boolean immediate local result | no completion callback; pair with CCCD descriptor write |
 
 `setPreferredPhy` has `onPhyUpdate` but is connection configuration and may be owned outside the ordinary request queue. Notifications arrive via API 33+ `onCharacteristicChanged(gatt,c,value)` and are unsolicited; they never complete a read/write request. `onServiceChanged` and connection-state callbacks are terminal/invalidation events.

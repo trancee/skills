@@ -8,7 +8,7 @@ Target selectors:
 
 Automation always selects explicitly and revalidates after reconnect/reboot. Hash serials in logs. `wait-for-device` waits for transport, not Android boot; follow with `adb -s SERIAL shell getprop sys.boot_completed` and any required package/user/unlock readiness.
 
-Shell command has host-shell and device-shell parsing. Prefer a process argument vector. For an interactive host shell, quote twice when remote quotes/metacharacters must survive, as the official example does:
+Use a process argument vector on the host. AOSP [`adb shell`](https://android.googlesource.com/platform/packages/modules/adb/+/refs/heads/main/client/commandline.cpp) joins trailing arguments into one unescaped remote shell string. For literal arguments in automation, pass one quoted remote command, for example Python `subprocess.run([adb, "-s", serial, "shell", "-T", shlex.join(remote_argv)], check=True, timeout=timeout)` with a validated `remote_argv`. For an interactive host shell, preserve the remote quotes through host parsing as the official example does:
 ```bash
 adb -s SERIAL shell setprop key "'two words'"
 ```
@@ -20,4 +20,4 @@ Use `exec-out` for raw binary stdout:
 adb -s SERIAL exec-out screencap -p
 ```
 
-Never interpolate untrusted package/path/intent/SQL text into a remote shell string. Validate allowlists and use direct arguments; when a remote pipeline is required, make both parse layers explicit and inspect final argv/command in tests.
+Validate command names and option values as well as quoting literal arguments. When a remote pipeline is required, keep the shell syntax fixed, quote each data argument, and test the command actually received by the remote shell.

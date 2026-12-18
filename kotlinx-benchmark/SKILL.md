@@ -1,15 +1,15 @@
 ---
 name: kotlinx-benchmark
 description: "Configures, runs, compares, and troubleshoots kotlinx-benchmark for Kotlin/JVM, Java, JavaScript, Native, and Wasm projects. Use when adding the benchmark plugin and runtime, defining benchmark source sets, targets or profiles, choosing warmups, iterations, modes, forks or report formats, building JMH benchmark JARs, analyzing JSON results, or diagnosing missing benchmarks and toolchain failures. Don't use for production profiling, AndroidX Benchmark or Macrobenchmark, Java JMH without kotlinx-benchmark, load testing, or performance claims without controlled measurements."
-compatibility: "kotlinx-benchmark 0.5.0 requires Kotlin 2.2.0+ and Gradle 8.0+; its experimental Wasm targets require the exact Kotlin version used to build the release (2.2.0 for 0.5.0). 0.5.0 rewrote the code generator to use KSP, removing dependency on internal Kotlin compiler APIs removed in Kotlin 2.5. Native benchmarks run only for the host target. Helper requires Python 3.11+."
+compatibility: "kotlinx-benchmark 0.5.0 requires Kotlin 2.2.0+; upstream recommends the latest Gradle 8 release or newer. Its experimental Wasm support is pinned to Kotlin 2.2.0. The plugin and runtime must match; 0.6.0-rc2 is prerelease. Native benchmarks execute only on the host. Helper requires Python 3.11+."
 metadata:
   category: "testing-quality"
   source: "https://github.com/Kotlin/kotlinx-benchmark"
-  sourceVersion: "kotlinx-benchmark 0.5.0@6181dd9623dba5311131c97bd3471a620e080189"
+  sourceVersion: "kotlinx-benchmark v0.5.0@6181dd9623dba5311131c97bd3471a620e080189; prerelease v0.6.0-rc2@6343a645725c1d0f29d55fbd9c5f57e876cd2a36"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-30T14:34:58+02:00"
-  updatedBy: "github-copilot/gpt-6.1-sol"
-  updatedAt: "2026-10-18T17:55:52+02:00"
+  updatedBy: "github-copilot/gpt-6.2-sol"
+  updatedAt: "2026-12-18T22:05:54+01:00"
 ---
 
 # kotlinx-benchmark

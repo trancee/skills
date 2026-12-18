@@ -13,7 +13,7 @@ python3 trace_processor --version
 python3 trace_processor --help
 ```
 
-Download from the trusted origin, review before execution, and record the resolved version. For reproducible/offline use, download the matching platform archive from a selected release, check the release-provided SHA-256, extract it, and invoke `trace_processor_shell` directly. The v59.1 Linux amd64 release zip SHA-256 is `7deb8c2572c6ae7ec80cd719d388041079827b0c44a1659694d5d88faa4f501e`; verify another release/platform against its own metadata. Keep archive, SDK and wrapper versions distinct.
+Download from the trusted origin, review before execution, and record the resolved version. For reproducible/offline use, download the matching platform archive from a selected release, check the release-provided SHA-256, extract it, and invoke `trace_processor_shell` directly. The v60.0 `linux-amd64.zip` published SHA-256 is `62c848fba22e66fb870e2832f697ba0a6a7ce91305b2b16454dadf20051d8e10`; use the selected asset's digest for other versions/platforms. Keep archive, SDK and wrapper versions distinct.
 
 3. Linux capture -> use the matching `tracebox` release or official wrapper. It bundles tracing service/probe/client applets. Android ordinarily uses its shipped `perfetto` and system daemons; inspect that target's supported sources/flags rather than assuming it matches the host release.
 4. Upstream offers a separate [official AI skill](https://perfetto.dev/docs/getting-started/using-ai). Do not silently install it or create two discovered packages named `perfetto`; choose the intended package/scope explicitly. This repository package is independently authored and does not bundle upstream's binary installer or claim all its specialized workflows.
@@ -23,7 +23,7 @@ Download from the trusted origin, review before execution, and record the resolv
 For Perfetto tools themselves, GN/Ninja is the standalone build; the two-file C++ SDK can use a consumer's CMake without a full checkout.
 
 ```bash
-git clone --branch v59.1 --depth 1 https://github.com/google/perfetto.git perfetto-src
+git clone --branch v60.0 --depth 1 https://github.com/google/perfetto.git perfetto-src
 # Run the following from the checked-out source root.
 tools/install-build-deps
 tools/gn gen out/release --args='is_debug=false'

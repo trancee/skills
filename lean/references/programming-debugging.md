@@ -1,6 +1,6 @@
 # Lean programming and elaboration debugging
 
-Use the Lean **4.36.0** reference for semantics; *Functional Programming in Lean* was previously checked as testing its tutorial examples with **4.33.0**. Keep the consumer's pinned compiler, existing module headers and import/export conventions.
+Use the reference matching the consumer's pinned compiler; the general links below target 4.36.0. *Functional Programming in Lean* was previously checked as testing its tutorial examples with **4.33.0**. Keep existing module headers and import/export conventions.
 
 ## Model the data and effects
 
@@ -49,6 +49,7 @@ Sources: [interaction commands](https://lean-lang.org/doc/reference/4.36.0/Inter
 - `rfl` proves definitional equality; ordinary `decide` constructs a proof for a decidable proposition. Native evaluation modes add a different trust boundary: audit them through the proof/trust branch instead of equating them with `#eval` or pure kernel reduction.
 - `#eval` rejects terms transitively depending on `sorry`; repair incomplete proofs rather than bypassing this with `#eval!`.
 - Use `main : IO Unit` for a simple program, or an argument-taking `main : List String → IO UInt32` when command-line parsing and explicit exit codes are needed (as in `assets/Main.lean`). Build/run the configured executable through Lake; its stdout/stderr are actual process streams, not editor messages. Fix a deterministic working directory before interpreting relative file paths.
+- For subprocesses on [4.37+](https://lean-lang.org/doc/reference/4.37.0/releases/v4.37.0/), `IO.Process.spawn` throws when the command cannot start or the working directory is missing. On older Unix releases this could look like a child exit 255. Handle launch errors separately from an actual child exit status; use `IO.Process.binOutput` for binary input/output.
 - In the new module system, compile-time execution can require `meta import`/`public meta import`. The language server can make more definitions available for experimentation than a batch build; require a real terminal build of the selected module.
 
 Gate: definitions have their intended types/termination story, proof checking completes, and native program outputs/error exits match the contract on positive and boundary inputs.

@@ -4,16 +4,16 @@
 
 Read Apple's current [SDKs and system requirements](https://developer.apple.com/xcode/system-requirements/) for the **exact selected Xcode release**. Its Device Support column means supported on-device installation/debugging, not merely a list of bundled disk images. SDKs, deployment targets, simulator runtimes and physical-device support are different constraints.
 
-Selected examples from that table, separating the latest stable release from beta:
+Selected released toolchains from that table:
 
 | Xcode | Supported macOS | Physical-device iOS range |
 | --- | --- | --- |
 | 15.4 | Sonoma 14.x | iOS 12 or later |
 | 16.4 | Sequoia 15.3 through Tahoe 26.1.x | iOS 15 or later |
-| 27.2 (stable) | Tahoe 26.6 or later | iOS 17 or later |
-| 27.3 beta 2 (prerelease) | Tahoe 26.6 or later | iOS 17 or later |
+| 26.6 | Tahoe 26.2 through Tahoe 26.x | iOS 15 or later |
+| 27.3 | Tahoe 26.6 or later | iOS 17 or later |
 
-1. If a connected iPhone runs below the selected Xcode's support range, identify an older Apple Xcode release **and compatible macOS host** that support it. For example, an iOS 13 phone falls outside Xcode 16.4's range even if a 13.x DDI archive exists. Copying that archive does not establish restored debugger/protocol support.
+1. If a connected iPhone runs below the selected Xcode's support range, identify an older Apple Xcode release **and compatible macOS host** that support it. For iOS 15–16 on Tahoe 26.6, check Xcode 26.6 before trying to copy legacy images into 27.x. An iOS 13 phone falls outside both 26.6 and 16.4 even if a 13.x archive exists; check Xcode 15.4 on Sonoma and the project's build requirements instead.
 2. Keep the project's build requirements separate. A project may require a compiler/SDK newer than the toolchain that can debug the old phone; a remote/alternate compatible Mac may help, but an arbitrarily mixed compiler/debugger workflow is not guaranteed. Report incompatible constraints rather than claiming the image solves them.
 3. If the device is within the toolchain's range and the actual error is a missing legacy support image, proceed to a reviewed support-file repair. Prefer images supplied by an authorized compatible Apple Xcode distribution. Treat a third-party copy into an unsupported combination as an explicitly unverified experiment, not a supported fix.
 

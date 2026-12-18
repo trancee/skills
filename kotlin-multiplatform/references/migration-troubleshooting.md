@@ -4,9 +4,10 @@ Source: [Compatibility guide](https://kotlinlang.org/docs/multiplatform/multipla
 
 ## Current migration pressure
 
-- Android: migrate toward Google's `com.android.kotlin.multiplatform.library` and current `android` DSL per live cycle; older `androidTarget` behavior depends on KGP/AGP version
+- Android: KGP 2.5.0 warns on direct `androidTarget` integration with Android application/library plugins regardless of AGP version; use `com.android.kotlin.multiplatform.library` and a separate Android app module
 - bitcode: removed from Kotlin/Native; remove `embedBitcode`/flags
-- `withJava()`: Java source sets are created by default in current KGP; remove where no Gradle Java plugin dependency requires it
+- `withJava()`: Java source sets are automatic since 2.1.20; remove the call before upgrading to 2.5.0, where it is an error
+- `kotlin-js` Gradle plugin is removed in 2.5.0; configure `js` through the Multiplatform plugin
 - multiple similar targets: split into separate Gradle projects
 - legacy KMP publications/hierarchy flags: update dependencies/plugin and use hierarchical metadata/default template
 - manual `dependsOn`: removes automatic template unless explicitly reapplied

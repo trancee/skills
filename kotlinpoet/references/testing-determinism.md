@@ -30,6 +30,8 @@ Update goldens only after reviewing the semantic API diff. Avoid assertions that
 
 For 2.4.0-sensitive output, check wrapped file comments retain every `//` prefix, `get`/`set` operator names are not backtick-escaped, context parameters follow annotations, and expression bodies do not leak indentation into later declarations. Include the new `[]` annotation-array rendering and KSP annotation-vararg conversion in affected goldens.
 
+On 2.5.0 upgrades, check affected `%S`/`%P` carriage-return and trailing-newline goldens, KSP type-use annotation preservation, and import collisions between names with identical normalized segments. Assert intended literal values or type semantics as well as output bytes.
+
 ## Compile and consumer tests
 
 Compile with the same:

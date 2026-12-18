@@ -21,3 +21,5 @@ Raw decimal 133 (`0x85`) is widely seen from underlying Android/OEM stacks but h
 A callback status is not necessarily an HCI reason or ATT error. Map only when HCI/peer trace demonstrates the corresponding controller/air event. Preserve unknown values numerically.
 
 Connection failures, service-discovery failures, and characteristic/descriptor operation failures share the status type but have different stages and remediation. Always attach the originating callback/API stage.
+
+[`BluetoothGattCallback.onConnectionUpdated`](https://developer.android.com/reference/android/bluetooth/BluetoothGattCallback#onConnectionUpdated(android.bluetooth.BluetoothGatt,int,int,int,int)) is public on API 37.2. Log interval, latency, supervision timeout and update status against the owning GATT epoch when diagnosing a parameter change. Its status describes the update, not connection establishment or link loss; only a connection-state callback or lower-layer evidence determines those outcomes. Compile against 37.2; keep older-device evidence paths.

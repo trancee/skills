@@ -16,7 +16,7 @@ Troubleshooting order:
 5. remote command/package/privilege
 6. only then targeted reconnect or server restart
 
-`kill-server` is host-wide and interrupts IDEs/scripts/all devices. Prefer `adb reconnect offline`, cable/network reconnect, or specific `disconnect ENDPOINT`. After restart, enumerate and select again.
+Prefer reconnecting one cable or `adb disconnect ENDPOINT` followed by `adb connect ENDPOINT`. Both `kill-server` and `reconnect offline` act on the shared server, not a selected device: the latter sends `host:reconnect-offline` for offline/unauthorized transports even with `-s`/`-t`. After server recovery, enumerate and select again.
 
 Wireless: distinguish pair port from connect port, paired trust from active connection, and mDNS discovery from direct `adb connect`. For 37.0.1+, openscreen is removed and `ADB_MDNS_OPENSCREEN` is ignored.
 

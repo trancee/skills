@@ -25,11 +25,22 @@ interface VectorSetCodec {
 
 val codecs: Map<VectorCodecKey, VectorSetCodec> = mapOf(
     VectorCodecKey("ACVP-AES-CBC", null, "1.0") to AesCbc10Codec,
-    VectorCodecKey("ML-DSA", "sigGen", "FIPS204") to MlDsaSigGenCodec,
+    VectorCodecKey("ML-DSA", "sigGen", "FIPS204-tr1") to MlDsaSigGenTr1Codec,
 )
 ```
 
 Use exact strings from the selected specification/source. If a revision is optional in an artifact, resolve it only through a documented producer rule; otherwise reject it.
+
+## libacvp v2.3.3 revision gate
+
+[Migration guide](https://github.com/cisco/libacvp/blob/v2.3.3/migration_guide.md#new-in-232) -> exact new registration defaults; keep old prompt codecs only for explicitly supported artifacts.
+
+- DRBG `SP800-90Ar1` -> returned-bits domain; `ctrDRBG` adds `counterFieldLen`.
+- LMS `sigGen`/`sigVer` `SP800-208` -> message-length domain in bits; `keyGen` stays `1.0`. Preserve exact bit length, not only buffer size.
+- SHAKE `FIPS202` -> message-length domain replaces `inBit`/`inEmpty`/`outBit`; byte-aligned messages, no MCT branch.
+- ML-KEM `encapDecap` `FIPS203-tr1` -> group `keyFormat`; seed-format decapsulation uses separate case `d` and `z`. `keyGen` stays `FIPS203`.
+- ML-DSA `sigGen` `FIPS204-tr1` -> group `keyFormat`; distinguish seed from expanded private key. `keyGen`/`sigVer` stay `FIPS204`. v2.3.3 fixes registration of internal-only ML-DSA and SLH-DSA without `preHash`; require it only where the selected schema does.
+- HMAC `2.0` -> explicit message-length domain; a historical `1.0` setter does not prove a `1.0` artifact.
 
 ## AES family example
 

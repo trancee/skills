@@ -1,13 +1,13 @@
 # Record the evidence needed
 
-Sources: [system tracing](https://perfetto.dev/docs/getting-started/system-tracing), [Linux cookbook](https://perfetto.dev/docs/getting-started/linux-cookbook), [config](https://perfetto.dev/docs/concepts/config), [buffers/loss](https://perfetto.dev/docs/concepts/buffers), [v59.1 scheduler example](https://github.com/google/perfetto/blob/v59.1/test/configs/scheduling.cfg).
+Sources: [system tracing](https://perfetto.dev/docs/getting-started/system-tracing), [Linux cookbook](https://perfetto.dev/docs/getting-started/linux-cookbook), [config](https://perfetto.dev/docs/concepts/config), [buffers/loss](https://perfetto.dev/docs/concepts/buffers), [v60.0 scheduler example](https://github.com/google/perfetto/blob/v60.0/test/configs/scheduling.cfg).
 
 ## 1. Choose sources and a bounded window
 
 1. SELECT the reproduction/target and required signal. The bundled `assets/system-trace.pbtxt` captures five seconds of scheduling plus process/thread metadata with a 32 MiB central buffer. Copy it to the capture workspace before editing; kernel event availability varies by target.
 2. Use `linux.ftrace` scheduler events plus `linux.process_stats` for attribution. App annotations require ATrace config or SDK `track_event`; sampling, heaps, Android frames and logcat need separate sources. Existence of a trace file does not establish that a requested source started.
 3. Map sources to valid zero-based `target_buffer` indices. `DISCARD` preserves early data but drops new packets when full; `RING_BUFFER` retains the tail and overwrites earlier data. Separate high-rate ftrace from metadata buffers when loss would erase attribution. Size for observed event rate, not elapsed time alone.
-4. Long traces -> use bounded `write_into_file` streaming with explicit duration/file limits and suitable write period. Kernel per-CPU, producer shared-memory and central buffers are separate loss points; enlarging the central buffer cannot fix all loss. Limit chatty sources before increasing capture overhead.
+4. Long traces -> use bounded `write_into_file` streaming with explicit duration/file limits and a suitable write period. [TraceBufferV2 is the v60 service default](https://github.com/google/perfetto/releases/tag/v60.0), fixing late data loss after idle writers and duplicate packets on ring wrap; the analysis host version does not change the device service. Record that service's version and still check loss at the kernel, producer and central buffer boundaries.
 
 ## 2. Android capture through the selected device
 
@@ -25,7 +25,7 @@ Choose a new output filename to avoid clobbering an existing capture. The foregr
 
 For scripted startup synchronization, inspect support for `--background-wait` (`-D`), which acknowledges source startup before returning. Preserve its printed owned PID and the duration limit; stop only that session gracefully if needed and wait for completed output before pulling. Disconnect/forced termination can lose buffered events. Prefer this bounded lifecycle over detached-mode keys or killing all tracing daemons.
 
-The official [record_android_trace helper](https://github.com/google/perfetto/blob/v59.1/tools/record_android_trace) can capture, pull, and open the UI; inspect its own `--help` for serial, config and `--no-open` options. Do not mix helper flags with on-device client flags. Enable ATrace categories and the specific app package only when its slices are needed.
+The official [record_android_trace helper](https://github.com/google/perfetto/blob/v60.0/tools/record_android_trace) can capture, pull, and open the UI; inspect its own `--help` for serial, config and `--no-open` options. Do not mix helper flags with on-device client flags. Enable ATrace categories and the specific app package only when its slices are needed.
 
 ## 3. Linux or Chrome capture
 

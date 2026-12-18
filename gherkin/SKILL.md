@@ -5,11 +5,11 @@ compatibility: "Gherkin authoring is runner-independent; verify grammar features
 metadata:
   category: "testing-quality"
   source: "https://cucumber.io/docs/gherkin/reference"
-  sourceVersion: "Cucumber BDD and Gherkin reference (unversioned, checked 2026-11-20); Cucumber.js v13.3.0@4f2123366dfd5b9b030fb0010ada23752d710b14"
+  sourceVersion: "Cucumber BDD and Gherkin reference (unversioned); Cucumber.js v13.3.0@4f2123366dfd5b9b030fb0010ada23752d710b14; standalone Gherkin v43.1.1@0a49edded55f26e27f5bb30b26e625dad7af1190"
   createdBy: "github-copilot/gpt-6.2-sol"
   createdAt: "2026-11-20T13:52:10+01:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-11-20T13:52:10+01:00"
+  updatedAt: "2026-12-18T22:06:02+01:00"
 ---
 
 # BDD with Gherkin and Cucumber

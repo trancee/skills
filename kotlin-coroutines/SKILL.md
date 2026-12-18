@@ -8,8 +8,8 @@ metadata:
   sourceVersion: "kotlinx.coroutines 1.11.0@8564f65764d3d05893cec026c6e94250e2b23874"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-30T15:00:36+02:00"
-  updatedBy: "github-copilot/gpt-6.1-sol"
-  updatedAt: "2026-11-17T21:25:29+01:00"
+  updatedBy: "github-copilot/gpt-6.2-sol"
+  updatedAt: "2026-12-18T22:05:54+01:00"
 ---
 
 # Kotlin coroutines

@@ -9,7 +9,7 @@ Use this order when sources disagree:
 3. Pinned libacvp handler/source for what that release actually accepts and emits.
 4. Pinned libacvp fixtures for regression and malformed-input behavior.
 
-The inspected source is `cisco/libacvp@1877259518794f43e4e679f4c5864efa12c32e13`, reporting libacvp 2.3.1 and protocol 1.0. Re-check before changing models.
+Baseline producer: [libacvp v2.3.3](https://github.com/cisco/libacvp/tree/v2.3.3), protocol `1.0`. Use the artifact's producer/revision rather than inferring it from the envelope.
 
 ## ACVP protocol envelope
 

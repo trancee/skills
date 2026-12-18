@@ -4,7 +4,7 @@ Sources: [Results verification](https://kotlinlang.org/docs/lincheck-results-val
 
 ## Sequential specification
 
-Lincheck seeks a sequential ordering that yields the observed results. By default it uses the tested operations themselves. Supply `sequentialSpecification(Reference::class.java)` when a simpler trusted implementation defines correct sequential behavior. Operation names/signatures/results must correspond.
+Lincheck seeks a sequential ordering that yields the observed results. By default it uses the tested operations themselves. In 4.0, set `scenarioGeneration { sequentialSpecification = Reference::class.java }` when a simpler trusted implementation defines correct sequential behavior. Operation names/signatures/results must correspond.
 
 ## Verifiers
 
@@ -20,6 +20,6 @@ Annotate argument-free functions with `@Validate`; throw when the invariant fail
 
 ## Progress
 
-`checkObstructionFreedom()` checks whether one thread can progress while others pause. Lincheck does not verify lock-freedom or wait-freedom directly. Because those imply obstruction freedom, an obstruction-freedom failure disproves the stronger claim; a pass does not prove it.
+In 4.0, `modelChecking { checkObstructionFreedom = true }` checks whether one thread can progress while others pause. Lincheck does not verify lock-freedom or wait-freedom directly. Because those imply obstruction freedom, an obstruction-freedom failure disproves the stronger claim; a pass does not prove it.
 
 Mark an operation `blocking=true` only if blocking is intentional contract behavior. Otherwise the flag can hide a progress bug. Model checking loop/stall detection and 3.7 await-path detection help identify spin loops; confirm side effects and bounds before classification.

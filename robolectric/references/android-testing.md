@@ -13,6 +13,8 @@ Sources: [AndroidX integration](https://robolectric.org/androidx_test/), [first 
 
 Robolectric 4.18 defaults to PAUSED. Explicit `@LooperMode(LooperMode.Mode.PAUSED)` documents scheduling-sensitive tests. Its main-loop posts wait until execution is requested; setup and AndroidX/Espresso helpers can idle that loop themselves. Background loopers execute asynchronously on their own threads. PAUSED is not an all-threads scheduler.
 
+For wrong `ShadowPausedLooper` scheduled-task times or stale Choreographer callbacks on 4.18, compare against [4.18.1](https://github.com/robolectric/robolectric/releases/tag/robolectric-4.18.1) before changing app timing: it fixes task-time queries on newer SDKs and off the Looper thread, and disposes display receivers. It also installs content providers for lazily created applications. Keep the affected SDK/lifecycle case in the comparison; do not hide the failure by idling unrelated queues.
+
 ```java
 Handler handler = new Handler(Looper.getMainLooper());
 handler.postDelayed(callback, 1000);

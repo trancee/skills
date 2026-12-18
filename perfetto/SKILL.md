@@ -5,11 +5,11 @@ compatibility: "Trace Processor prebuilts support common desktop platforms; down
 metadata:
   category: "testing-quality"
   source: "https://perfetto.dev/docs/"
-  sourceVersion: "google/perfetto v59.1 @ 1e9c61e9844affd7dccd3d42d9ea9f3a3d10cf6d; live docs accessed 2026-11-04"
+  sourceVersion: "google/perfetto v60.0@94182a3dcb832f85f16f14f5788e9e93e4b5425e; v60 release notes, trace config proto, and published asset digests"
   createdBy: "github-copilot/gpt-6.1-sol"
   createdAt: "2026-11-04T20:10:10+01:00"
-  updatedBy: "github-copilot/gpt-6.1-sol"
-  updatedAt: "2026-11-04T20:10:10+01:00"
+  updatedBy: "github-copilot/gpt-6.2-sol"
+  updatedAt: "2026-12-18T22:06:02+01:00"
 ---
 
 # Perfetto
@@ -22,7 +22,7 @@ PATHS: resolve bundled resources from the activated skill directory, not the tar
 2. Existing trace -> READ [references/analysis.md](references/analysis.md). Discover recorded signals before selecting an analysis; missing scheduler, samples, heap graph, or FrameTimeline data cannot be recovered by a query.
 3. New Android/Linux/Chrome capture -> READ [references/recording.md](references/recording.md). Choose only required sources and a bounded reproduction window. Obtain authorization before elevated capture, app restarts, heap dumps, or changes to device/security settings; traces can contain personal data, paths, arguments, and object contents.
 4. In-app events -> READ [references/instrumentation.md](references/instrumentation.md). Prefer existing Android Trace/ATrace annotations where sufficient, C++ TrackEvents for portable application instrumentation, custom sources only for data that needs them.
-5. Tool acquisition or Perfetto source changes -> READ [references/tools.md](references/tools.md). Match syntax to actual `--version`/`--help`: this baseline is v59.1, not a promise that an Android system binary or installed Python package has the same commands.
+5. Tool acquisition or Perfetto source changes -> READ [references/tools.md](references/tools.md). Match syntax to actual `--version`/`--help`: the v60.0 baseline does not imply the same capabilities in an Android system binary or an independently versioned Python package.
 6. Keep scope explicit: built-in system probes cover Android/Linux; SDK/UI/analysis also support desktop platforms. Perfetto is client-side tracing, not an OpenTelemetry-style distributed recording service.
 
 DONE: the required evidence, supported capture route, tool version, and sensitive/privileged boundaries are explicit.

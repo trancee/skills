@@ -58,10 +58,7 @@ Before creating or migrating:
 
 - Search the account's namespaces and organizations.
 - Identify current admins and publishers.
-- Determine whether the namespace is legacy OSSRH-managed or Central Portal-native.
-- Preserve ownership evidence and support tickets.
-
-A namespace cannot safely operate through conflicting OSSRH and Portal ownership/workflows. Follow Sonatype's documented migration path rather than creating a similar namespace or changing `groupId` to bypass ownership.
+- For a former OSSRH namespace, look for the migrated namespace in the Portal; if access is missing, preserve prior ownership evidence and follow [Sonatype's OSSRH Sunset guidance](https://central.sonatype.org/pages/ossrh-eol/) instead of creating a similar namespace or changing `groupId`.
 
 ## Organizations and access
 

@@ -1,8 +1,8 @@
 # ATT operations, queues, and reliability
 
 High-throughput GATT directions:
-- client/central -> server/peripheral: ATT Write Command / write without response
-- server/peripheral -> client/central: Handle Value Notification
+- GATT client -> GATT server: ATT Write Command / write without response
+- GATT server -> GATT client: Handle Value Notification
 
 Write Requests and Indications add ATT response/confirmation serialization. Reserve them for sparse control/commit operations or explicit protocol semantics rather than every bulk chunk.
 

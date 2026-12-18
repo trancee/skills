@@ -5,11 +5,11 @@ compatibility: "Uses unversioned Apple Core Bluetooth documentation. Verify API/
 metadata:
   category: "bluetooth"
   source: "https://developer.apple.com/documentation/corebluetooth"
-  sourceVersion: "Apple Core Bluetooth overview, Classic and Channel Sounding documentation (unversioned; reviewed 2026-11-17); archived background guide 2013-09-18"
+  sourceVersion: "Apple Core Bluetooth overview and characteristic didUpdateValueFor delegate contract; archived background guide 2013-09-18"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-31T08:33:01+02:00"
-  updatedBy: "github-copilot/gpt-6.1-sol"
-  updatedAt: "2026-11-17T21:25:29+01:00"
+  updatedBy: "github-copilot/gpt-6.2-sol"
+  updatedAt: "2026-12-18T22:08:10+01:00"
 ---
 
 # Core Bluetooth
@@ -65,11 +65,11 @@ READ `references/data-flow.md`.
 
 1. VALIDATE characteristic properties before read/write/subscribe and map each call to its exact `CBPeripheralDelegate` result.
 2. CORRELATE callback-completing work by peripheral, attribute instance, operation kind, and connection generation. Serialize when overlapping operations share a callback route or correlation is otherwise ambiguous.
-3. TREAT `didUpdateValueFor` as both read completion and notification delivery; keep subscription events separate from one-shot caller completion.
+3. TREAT characteristic `didUpdateValueFor` as both read completion and notification delivery, with no source tag. Avoid one-shot reads on an actively notifying characteristic unless the protocol distinguishes replies from updates; serializing reads alone does not disambiguate them.
 4. FOR `.withResponse`, complete on `didWriteValueFor`; for `.withoutResponse`, expect no per-write callback and gate chunks with `canSendWriteWithoutResponse` plus `peripheralIsReady(toSendWriteWithoutResponse:)`.
 5. QUERY `maximumWriteValueLength(for:)` for the selected write type; implement application framing, ordering, integrity, and retry semantics above Core Bluetooth.
 6. CONSIDER subscription ready only after `didUpdateNotificationStateFor` succeeds; continue handling updates until disable/disconnect.
-7. RESET pending work on disconnect, manager reset, service invalidation, or timeout; ignore callbacks belonging to retired generations.
+7. RESET pending work on disconnect, manager reset, or service invalidation. After timeout, keep the ambiguous callback route occupied until it drains or the connection is retired; changing a local request ID does not tag the old delegate event.
 
 Completion: reads, writes, subscriptions, errors, cancellation, backpressure, and stale callbacks produce exactly one product-level outcome.
 
@@ -138,7 +138,7 @@ Completion: simulator/unit evidence covers app logic; real-device and trace evid
 - Scan finds nothing in background -> for ordinary background scanning, provide service UUID filters and test coalescing/slower scans; distinguish the iOS 26+ Live Activity exception and verify its prerequisites.
 - Connection hangs -> retain the peripheral, run a product timeout, and call `cancelPeripheralConnection`; Core Bluetooth has no implicit connect timeout.
 - Discovery callback succeeds but attributes are missing -> validate exact UUIDs and rediscover only from current-generation services.
-- Read continuation consumes notification -> separate subscription stream from one-shot reads or serialize the ambiguous characteristic route.
+- Read continuation consumes notification -> avoid concurrent read/subscription on that characteristic unless the protocol can identify the reply; queue serialization alone cannot identify it.
 - `.withoutResponse` floods/stalls -> obey `canSendWriteWithoutResponse` and resume callback; no write-result callback exists.
 - Peripheral update returns `false` -> retain/retry the same chunk after readiness callback.
 - ATT request hangs -> validate offset/value and call `respond(to:withResult:)` exactly once; write batches respond with their first request.

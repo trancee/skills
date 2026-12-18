@@ -1,15 +1,15 @@
 ---
 name: kotlin-binary-compatibility
 description: "Configures, runs, migrates, and reviews Kotlin binary compatibility validation. Use when enabling Kotlin Gradle plugin ABI validation, maintaining ABI dumps, running checkKotlinAbi or updateKotlinAbi, using legacy apiCheck or apiDump, filtering public API, validating published artifacts, handling unsupported targets, or migrating from kotlinx binary-compatibility-validator. Don't use for source compatibility, runtime behavior testing, Java-only compatibility tools, semantic-version decisions without ABI review, or general Kotlin compilation."
-compatibility: "Built-in ABI validation is experimental in KGP 2.4.21; its DSL requires ExperimentalAbiValidation opt-in. KGP 2.4.20–2.4.21 fully supports Gradle 7.6.3–9.7.0 and AGP 8.5.2–9.3.1. Legacy binary-compatibility-validator 0.18.2 requires Gradle 6.1.1+ and Kotlin 1.6.20+, is in maintenance mode, and may require a pre-JDK-25 build runtime. Helper requires Python 3.11+."
+compatibility: "Built-in Kotlin ABI validation requires ExperimentalAbiValidation opt-in. KGP 2.5.0 fully supports Gradle 8.14–9.8.1 and AGP 8.8.2–9.4.1. Legacy binary-compatibility-validator 0.18.2 requires Gradle 6.1.1+ and Kotlin 1.6.20+, is in maintenance mode, and may require a pre-JDK-25 build runtime. Helper requires Python 3.11+."
 metadata:
   category: "testing-quality"
   source: "https://kotlinlang.org/docs/gradle-binary-compatibility-validation.html"
-  sourceVersion: "Kotlin 2.4.21@9180ce6a7a7d3627f88b424717583f28ddca052d (2026-10-08); binary-compatibility-validator 0.18.2@534b4eb256fdf5625ab1047d3091670308c84f04 (2026-09-02)"
+  sourceVersion: "Kotlin 2.5.0@9e595e8c8769c928d75875e38cf9daa27f10105e; binary-compatibility-validator 0.18.2@534b4eb256fdf5625ab1047d3091670308c84f04 (2026-09-02)"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-30T14:24:21+02:00"
-  updatedBy: "github-copilot/gpt-6.1-sol"
-  updatedAt: "2026-11-17T21:25:29+01:00"
+  updatedBy: "github-copilot/gpt-6.2-sol"
+  updatedAt: "2026-12-18T22:05:54+01:00"
 ---
 
 # Kotlin binary compatibility

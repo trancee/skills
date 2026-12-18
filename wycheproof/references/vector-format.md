@@ -1,6 +1,6 @@
 # Wycheproof format
 
-Source truth: each vector's declared `schemas/` JSON schema at the same pinned commit, currently `C2SP/wycheproof@65ca494727a52944c204441c860b039e6786b99b`. `doc/` may be stale.
+Source truth: each vector's declared `schemas/` JSON schema at the corpus pin. Use the reviewed commit in `metadata.sourceVersion` when evaluating a new pin; `doc/` may be stale.
 
 ## Corpus
 
@@ -38,10 +38,10 @@ Preserve leading zeros, signed semantics, malformed bytes, empty values, group l
 
 ## Verify
 
-Full clone, pinned docs:
+Full clone: use the pin's `go.mod` preferred toolchain (`GOTOOLCHAIN=auto` by default). Current `vectorgen` requires Go 1.27+; imports of `TestVectors`/`Schemas` need only Go 1.26. Run from the checkout root:
 ```bash
-GOEXPERIMENT=jsonv2 go run ./tools/vectorgen fmt --check 'testvectors_v1/*.json'
-GOEXPERIMENT=jsonv2 go run ./tools/vectorgen lint
+go run ./tools/vectorgen fmt --check 'testvectors_v1/*.json'
+go run ./tools/vectorgen lint
 ```
-vectorgen requires Go 1.26+ (go.mod pins `go 1.26.4`). On Go 1.26 set `GOEXPERIMENT=jsonv2` to expose `encoding/json/jsontext`; Go 1.27+ ships `json/v2` and `jsontext` as standard packages (no flag needed). Recheck `doc/vectorgen.md`.
+Older pin -> check that checkout's `doc/vectorgen.md`.
 Vendored subset: exact JSON Schema+transitive refs, then `scripts/check-vectors.py` for duplicate keys/count/ID/result/flag. Structural checker != schema validation.

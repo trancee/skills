@@ -5,11 +5,11 @@ compatibility: "Source builds require CMake 3.5+, C/C++ compilers, and preferabl
 metadata:
   category: "cryptography"
   source: "https://github.com/aws/aws-lc"
-  sourceVersion: "aws/aws-lc v5.15.0 @ 4378134b6206a0a0fa62f31367d0729ca0780e4c; tagged build/integration/provider docs and release notes reviewed; historical public-API upgrade evidence retained at v5.12.0"
+  sourceVersion: "aws/aws-lc v5.18.0 @ aab3ef02096e74352532e22ed1664588d65aad90; historical upgrade gates at v5.12.0 and v5.15.0"
   createdBy: "github-copilot/gpt-6.1-sol"
   createdAt: "2026-11-01T13:40:34+01:00"
-  updatedBy: "github-copilot/gpt-6.1-sol"
-  updatedAt: "2026-11-17T21:25:29+01:00"
+  updatedBy: "github-copilot/gpt-6.2-sol"
+  updatedAt: "2026-12-18T22:07:16+01:00"
 ---
 
 # AWS-LC
@@ -20,7 +20,7 @@ PATHS: resolve bundled `references/` and `assets/` from the activated skill dire
 
 1. CLASSIFY: source build | direct C/C++ integration | OpenSSL migration/upgrade | OpenSSL 3 provider | FIPS deployment requirement | cross-compilation.
 2. RECORD the exact AWS-LC tag/commit, target OS/architecture, compiler, static/shared choice, install prefix, and consuming application's dependency graph. Preserve the project's existing pin; choose a reviewed release for a new integration and update it deliberately.
-3. READ the selected revision's `BUILDING.md`, `INCORPORATING.md`, public headers, and release notes. The reviewed release is [v5.15.0](https://github.com/aws/aws-lc/releases/tag/v5.15.0); historical API/provider evidence is labeled separately. Read [the AWS overview](https://aws.amazon.com/security/opensource/cryptography/) for portfolio context, not build flags or validation authority.
+3. READ the selected revision's `BUILDING.md`, `INCORPORATING.md`, public headers, and release notes. Reviewed mainline: [v5.18.0](https://github.com/aws/aws-lc/releases/tag/v5.18.0). [AWS overview](https://aws.amazon.com/security/opensource/cryptography/) = portfolio context, not build or validation authority.
 4. FIPS requirement -> READ [references/fips.md](references/fips.md) **before choosing a source revision or compiler**. Direct API compatibility, a FIPS build, service approval, and CMVP validation are separate claims.
 5. Source/toolchain/cross-compilation -> READ [references/build.md](references/build.md).
 6. Direct linkage or migration/upgrade -> READ [references/integration.md](references/integration.md).
@@ -43,7 +43,7 @@ DONE: real libraries and the appropriate public headers exist under the selected
 1. DIRECT consumer -> compile and link against **one** selected header/library set. Migrate every affected caller; rebuild dependencies that embedded public structures. Use `OPENSSL_IS_AWSLC` for compile-time identity, not compatibility version numbers.
 2. PROVIDER consumer -> keep OpenSSL's `libcrypto` in the application; load the AWS-LC module backed by isolated AWS-LC shared `libcrypto`. Assert the provider serving the actual operation; optional fetch preferences can fall back.
 3. CHECK ownership, return codes, supported algorithms, trust/hostname verification, TLS versions/groups/ciphers, session behavior, and security-setting no-ops against the selected headers and consuming tests. A setter returning success is not evidence that its policy is enforced.
-4. For updates spanning v5.12.0, apply the historical HPKE ownership/ABI, AES-XTS data-unit, reparsed-X509 metadata, RSA-PSS, and cipher-selector gate in `references/integration.md`. Apply its v5.15.0 checks to affected callers as well.
+4. Apply the versioned upgrade gates in `references/integration.md` to affected callers, especially HPKE ownership/ABI, TLS ticket timing, and stricter input rejection.
 5. PRESERVE protocol requirements. If a required feature is absent, state the exact missing capability; do not weaken certificate checks, silently change algorithms, or invent a compatibility fallback.
 
 DONE: all consuming targets use the intended API/ABI set, and required policy has observable enforcement rather than assumed compatibility.
@@ -52,7 +52,7 @@ DONE: all consuming targets use the intended API/ABI set, and required policy ha
 
 1. RUN upstream tests for the changed surface. The normal `run_tests` target includes native and Go/TLS-runner tests; a filtered native binary or `run_minimal_tests` is narrower coverage. Follow the selected source's paths and flags.
 2. DIRECT integration -> READ [assets/CMakeLists.txt](assets/CMakeLists.txt) and [assets/smoke.c](assets/smoke.c); copy both into a disposable probe directory. Build against the actual install prefix and run with expected FIPS mode `0` or `1`. Require the SHA-256 and AES-GCM known answers, successful authenticated decryption, and modified-tag rejection. Fixed keys/nonces belong only to this probe, not production encryption.
-3. PROVIDER integration -> READ [assets/provider-smoke.c](assets/provider-smoke.c); compile only against OpenSSL and run against the module directory. Require `provider=awslc` and the SHA2-256 known answer; exercise the real required algorithm separately because the reviewed v5.15.0 provider serves SHA-2 digests only.
+3. PROVIDER integration -> READ [assets/provider-smoke.c](assets/provider-smoke.c); compile only against OpenSSL and run against the module directory. Require `provider=awslc` and the SHA2-256 known answer; exercise the actual required algorithm separately.
 4. INSPECT the real executable/module's link map or loader resolution, not only build flags. Shared -> verify dependencies/rpath and actual resolved AWS-LC paths; static -> verify AWS-LC-specific symbols/runtime version. System OpenSSL may report compatibility version `1.1.1` in pkg-config, so that number is not identity proof.
 5. TLS changes -> run a local handshake and data exchange with the actual consumer, plus relevant trust/hostname/algorithm failure paths. A crypto probe does not establish TLS deployment correctness.
 6. FIPS -> verify runtime build identity **and successful operation approval** as described in `references/fips.md`; retain the independent certificate/security-policy match. Label unsupported environments and unexercised cross-platform paths explicitly.

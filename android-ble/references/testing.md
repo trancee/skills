@@ -1,7 +1,7 @@
 # Android BLE verification matrix
 
 Build/static:
-- compile/target 37 with API 37/37.1 SDK, min-SDK branches, manifest merge, lint, release shrinker
+- target 37; compile against API 37.2 if using its APIs and test their absence on 37.0/37.1; cover min-SDK branches, manifest merge, lint, and release shrinker
 - API 31 Nearby permissions and `neverForLocation` truth
 - API 33 immutable value methods/callbacks
 - API 34 FGS type/permission/start prerequisites

@@ -1,6 +1,6 @@
 # Direct linkage, OpenSSL migration, and upgrades
 
-Sources: [current v5.15.0 INCORPORATING.md](https://github.com/aws/aws-lc/blob/v5.15.0/INCORPORATING.md); historical v5.12.0 [PORTING.md](https://github.com/aws/aws-lc/blob/v5.12.0/PORTING.md), [functionality differences](https://github.com/aws/aws-lc/blob/v5.12.0/docs/porting/functionality-differences.md), [configuration differences](https://github.com/aws/aws-lc/blob/v5.12.0/docs/porting/configuration-differences.md), and [public headers](https://github.com/aws/aws-lc/tree/v5.12.0/include/openssl). Headers at the selected pin resolve stale prose; the historical porting guide contains inherited BoringSSL descriptions and older ABI guidance alongside newer distribution packaging.
+Sources: v5.18.0 [INCORPORATING.md](https://github.com/aws/aws-lc/blob/v5.18.0/INCORPORATING.md), [PORTING.md](https://github.com/aws/aws-lc/blob/v5.18.0/PORTING.md), and historical v5.12.0 [functionality](https://github.com/aws/aws-lc/blob/v5.12.0/docs/porting/functionality-differences.md)/[configuration](https://github.com/aws/aws-lc/blob/v5.12.0/docs/porting/configuration-differences.md) differences. Resolve stale or inherited prose against the selected headers and consumer behavior.
 
 ## 1. Establish one header/library set
 
@@ -64,5 +64,10 @@ Read [the release notes](https://github.com/aws/aws-lc/releases/tag/v5.12.0) and
 Read [v5.15.0 release notes](https://github.com/aws/aws-lc/releases/tag/v5.15.0). Where affected, test parser overflow rejection, zero-modulus rejection in `RSA_verify_PKCS1_PSS_mgf1`, ChaCha20-Poly1305 counter-wrap rejection through EVP, CN name constraints at boundary hyphens/trailing dots, and preserved zero-length EVP update behavior. Do not work around the tightened rejection paths by weakening validation.
 
 `AWSLC_API_VERSION` is 38. Consumers of batched SHAKE must review the `SHAKE128_Init_x4` rename and newly exposed batched SHAKE256 against selected headers; do not guess replacement signatures from the release summary. FIPS 1.x branches are no longer actively maintained; retain their historical validation evidence but do not select them as actively maintained defaults or substitute mainline for a policy-matched module.
+
+## 6. v5.16.0–v5.18.0 upgrade checks
+
+- TLS 1.3 tickets default to the server's next `SSL_write`; set `SSL_MODE_FLUSH_TLS13_TICKETS` for OpenSSL-style timing during `SSL_accept`. Assert arrival and resumption with the real client. Count/`SSL_OP_NO_TICKET` behavior still differs; read [PORTING.md](https://github.com/aws/aws-lc/blob/v5.18.0/PORTING.md#tls-13-session-ticket-timing).
+- Affected callers: check TLS read handling with custom BIOs (explicit EOF vs retry), PSS salt/PBKDF2 iterations outside `int` range, zero-length digest in `PKCS1_MGF1`, and `PKCS12_set_mac` failure preserving the prior object. Read [v5.16.0](https://github.com/aws/aws-lc/releases/tag/v5.16.0) and [v5.18.0](https://github.com/aws/aws-lc/releases/tag/v5.18.0) release notes.
 
 DONE: updated callers obey the selected ownership/API contracts, header/library identities match, and affected consumer-visible acceptance and rejection behavior is exercised.

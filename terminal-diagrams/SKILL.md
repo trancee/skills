@@ -5,11 +5,11 @@ compatibility: "Monospaced UTF-8 terminals/Markdown. Declare terminal/font/local
 metadata:
   category: "documentation"
   source: "https://www.unicode.org/reports/tr11/"
-  sourceVersion: "Unicode 18.0.0 UAX #11 revision 46 and UAX #29 revision 49; xterm patch 412; user specification 2026-09-03"
+  sourceVersion: "Unicode 18.0.0 UAX #11 revision 46 and UAX #29 revision 49; xterm patch 414; user specification 2026-09-03"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-09-03T17:34:22+02:00"
-  updatedBy: "github-copilot/gpt-6.1-sol"
-  updatedAt: "2026-11-17T21:25:29+01:00"
+  updatedBy: "github-copilot/gpt-6.2-sol"
+  updatedAt: "2026-12-18T22:07:16+01:00"
 ---
 
 # Terminal diagrams

@@ -7,7 +7,7 @@ Deterministic callback-state tests:
 - characteristic/descriptor read: zero/end/invalid offsets, authorization, send-response false, one response
 - immediate write request versus command, invalid length/value, no mutation on failure
 - prepared fragments: order/gap/overlap/retransmit/bounds/timeout; execute/cancel/duplicate/disconnect; atomic multi-attribute commit
-- per-device CCCD read/write/mode/property/security, prepared CCCD, disconnect clearing
+- per-device CCCD read/write/mode/property/security, prepared CCCD, bonded persistence, unbonded reset and bond removal/replacement
 - notification: API 33 submission failure, callback success/failure/mismatch/duplicate/stale, bounded queue, indication mode, timeout reset
 - close during request/transaction/notification and late callbacks
 

@@ -10,7 +10,7 @@ Test schema:
 - CCCD notify/indicate enable/disable, bonded persistence, multiple clients
 - Service Changed/Database Hash/cache invalidation across firmware versions
 - disconnect/reconnect/cancel and stale callback epochs
-- multiple ATT bearers/EATT ordering and database-out-of-sync
+- multiple ATT bearers/EATT: per-bearer request order, shared per-client prepare queue with execute/cancel, one-versus-all bearer loss, and database-out-of-sync
 - CoC SPSM/CID/MTU/MPS/credit exhaustion/replenishment/malformed SDU
 
 Cross-test iOS CoreBluetooth, Android BluetoothGatt, embedded stack, and a generic inspector/sniffer. Android/iOS may cache services aggressively, limit exposed bearers/channels, synthesize CCCDs, and serialize operations differently; record OS/device/stack versions.

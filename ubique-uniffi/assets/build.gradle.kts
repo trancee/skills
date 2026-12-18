@@ -1,6 +1,6 @@
 plugins {
     kotlin("multiplatform") version "2.4.21"
-    id("ch.ubique.uniffi.plugin") version "1.3.5"
+    id("dev.oxikt.gradle.plugin") version "1.5.0"
 }
 
 uniffi {

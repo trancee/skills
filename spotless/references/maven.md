@@ -2,7 +2,7 @@
 
 Source: [Maven plugin guide](https://github.com/diffplug/spotless/tree/main/plugin-maven) and [changelog](https://github.com/diffplug/spotless/blob/main/plugin-maven/CHANGES.md).
 
-Current 3.11.0 requires Maven 3.1+ on JRE 17+. JRE 11 -> 2.46.1; JRE 8 -> 2.30.0 or older. Verify the release changelog before selecting a legacy line.
+Current [3.12.0](https://github.com/diffplug/spotless/releases/tag/maven/3.12.0) requires Maven 3.1+ on JRE 17+. JRE 11 -> 2.46.1; JRE 8 -> 2.30.0 or older. Verify the release changelog before selecting a legacy line.
 
 ## Install
 
@@ -10,7 +10,7 @@ Current 3.11.0 requires Maven 3.1+ on JRE 17+. JRE 11 -> 2.46.1; JRE 8 -> 2.30.0
 <plugin>
   <groupId>com.diffplug.spotless</groupId>
   <artifactId>spotless-maven-plugin</artifactId>
-  <version>3.11.0</version>
+  <version>3.12.0</version>
   <configuration>
     <formats>
       <format>
@@ -46,6 +46,7 @@ The `check` goal binds to `verify` when declared as an execution. Keep `apply` o
 - `./mvnw spotless:apply`
 - `./mvnw verify`: includes declared Spotless check execution
 - `./mvnw spotless:apply -DspotlessFiles='regex,...'`: diagnostic subset matched against absolute paths
+- Maven 3.12.0 plugin `spotless:report`: add `spotless-maven-plugin` under `<reporting>` and run `./mvnw site` to show diffs and lint findings; requires Maven Site Plugin 3.12.1 or 3.20.0+. This does not replace the verification goal.
 
 Skip properties: `spotless.skip`, `spotless.check.skip`, `spotless.apply.skip`. A true property can make enforcement disappear; report every active property and CI override.
 

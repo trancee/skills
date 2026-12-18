@@ -5,11 +5,11 @@ compatibility: "Targets Android BluetoothGatt through API 37 and kotlinx.corouti
 metadata:
   category: "bluetooth"
   source: "https://dev.to/ble_advertiser/solving-the-android-ble-gatt-race-condition-reliable-sequential-operations-with-kotlin-coroutines-k04"
-  sourceVersion: "Android API 37 documentation (2026-08-28); supplied article reviewed 2026-08-31; kotlinx.coroutines 1.11.0"
+  sourceVersion: "Android BluetoothGatt API 37 documentation; current AOSP BluetoothGatt reliable-write callback implementation; kotlinx.coroutines 1.11.0 reference baseline"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-31T08:23:27+02:00"
-  updatedBy: "github-copilot/gpt-6.1-sol"
-  updatedAt: "2026-10-18T17:55:52+02:00"
+  updatedBy: "github-copilot/gpt-6.2-sol"
+  updatedAt: "2026-12-18T22:08:10+01:00"
 ---
 
 # Android BLE GATT Queue
@@ -99,7 +99,7 @@ READ `references/composite-operations.md`.
 1. FOR subscription, perform synchronous local `setCharacteristicNotification`; then enqueue/write the CCCD as the callback-completing step and report ready only after `onDescriptorWrite` success.
 2. ROLLBACK local notification routing if CCCD submission/callback fails or the operation is cancelled before submission.
 3. KEEP notifications unsolicited and independent after subscription readiness.
-4. FOR reliable write, own begin -> each write/callback/value verification -> execute/abort -> `onReliableWriteCompleted` as one exclusive composite transaction.
+4. FOR reliable write, require evidence that the supported Android stack exposes the peer's echoed bytes. Execute only after verification; otherwise abort and use a supported transaction protocol. See `references/composite-operations.md` for the callback limitation.
 5. TREAT service discovery/configuration sequences as explicit composites or sequential public suspend calls—never fixed delays such as “wait 500 ms.”
 
 Completion: composite operations expose one result while preserving each Android callback boundary and rollback path.

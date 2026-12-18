@@ -5,11 +5,11 @@ compatibility: "Targets Android-only Jetpack Compose diagnostic apps and compose
 metadata:
   category: "bluetooth"
   source: "https://gist.githubusercontent.com/roywatson/7ce389862e245a622dba2e34e28331e6/raw/506e408d1fa9f7616c4b4c00d7efb43ddd414cd8/android_ble_tools.md"
-  sourceVersion: "gist revision 506e408d1fa9f7616c4b4c00d7efb43ddd414cd8; repository inspected 2026-08-31"
+  sourceVersion: "gist revision 506e408d1fa9f7616c4b4c00d7efb43ddd414cd8; Android BluetoothLeScanner and Compose lifecycle collection; kotlinx.coroutines callbackFlow contract"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-31T09:38:56+02:00"
-  updatedBy: "github-copilot/gpt-6.1-sol"
-  updatedAt: "2026-10-18T17:55:52+02:00"
+  updatedBy: "github-copilot/gpt-6.2-sol"
+  updatedAt: "2026-12-18T22:08:10+01:00"
 ---
 
 # Android BLE Inspector
@@ -20,7 +20,7 @@ metadata:
 2. IDENTIFY Android/device/OEM and peer matrix, supported roles, intended users, foreground-only lifecycle, permission profiles, scan power/time/filter policy, device identity/display policy, connection/GATT owners, safe operation set, write confirmation, raw-data sensitivity/retention, decoder source/version, and evidence to capture.
 3. DEFAULT to read-only inspection. Enable writes, subscriptions, adapter mutation, or local peripheral behavior only through explicit visible user actions and capability checks.
 4. READ `references/article-audit.md` before copying the supplied sample’s operation mutex, address deduplication, health parsers, advertisement sizing, name resolution, or adapter-name behavior.
-5. ROUTE GATT connection/status failures to `android-ble-gatt-status`, platform lifecycle to `android-ble`, remote GATT serialization to `android-ble-gatt-queue`, local GATT server behavior to `android-ble-gatt-server`, logical schemas to `ble-protocol-stack`, and general Compose architecture to `compose-multiplatform`.
+5. ROUTE GATT connection/status failures to `android-ble-gatt-status`, platform lifecycle to `android-ble`, remote GATT serialization to `android-ble-gatt-queue`, local GATT server behavior to `android-ble-gatt-server`, logical schemas to `ble-protocol-stack`, Android Material UI to `android-material3-compose`, and shared cross-platform UI to `compose-multiplatform`.
 
 Completion: diagnostic questions, allowed radio mutations, ownership, data sensitivity, decoder authority, device matrix, and proof outputs are explicit.
 
@@ -59,7 +59,7 @@ Completion: every tab/action has granted, denied, permanently denied, unsupporte
 
 ## Step 5: Build the scanner and device-selection surface
 
-1. WRAP `startScan` in `callbackFlow`; install the exact callback before start and call `stopScan(callback)` from `awaitClose` plus explicit stop/timeout paths.
+1. COLLECT the cold `callbackFlow` once per explicit scan session in `ScannerOwner`; UI collects derived state, not the radio flow directly. Stop/timeout/screen exit cancel the owned collection; `awaitClose` stops the identical scan callback in one place.
 2. HANDLE `onScanFailed`, permission revoke, adapter-off, owner cancellation, and repeated Start/Stop idempotently.
 3. USE service/manufacturer/service-data filters when answering a targeted question. Use low-latency scanning only during a visible bounded interactive session.
 4. MODEL observations separately from product identity: preserve current `BluetoothDevice`, address type/ephemeral identifier, latest advertisement bytes, RSSI, timestamp, and deduplication evidence.
@@ -131,7 +131,7 @@ Completion: deterministic tests prove parsers/state; Compose tests prove control
 
 ## Error Handling
 
-- Scan continues after screen exit -> use one `callbackFlow` owner and stop the identical callback from `awaitClose`/timeout/Stop.
+- Scan continues after screen exit or restarts per collector -> cancel the single owned scan collection; expose observations as state and stop the identical callback from `awaitClose`.
 - Rows merge different peripherals -> separate observation identity from product identity; never persist address-only deduplication as truth.
 - Inspector connects to every unnamed device -> stop probing; show unknown names or require user-selected targeted resolution.
 - Read button appears frozen -> render queued/in-flight elapsed state and await the matching callback; do not use a shorter retry loop.

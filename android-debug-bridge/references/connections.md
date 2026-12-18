@@ -17,6 +17,8 @@ Android 11+ phone/tablet and Android 13+ TV/Wear support Wireless debugging pair
 
 Pairing and connection endpoints differ. Pair once; trust persists until forgotten/revoked. Never put pairing code in shell history/logs. Trusted-network auto-connect/Wi-Fi 2.0 needs Android 17 + adb 37 and matching service version.
 
+On Platform-Tools 37.0.3+, `adb pair --qr` displays a QR code in the terminal. Use the Wireless debugging QR scanner on the intended device if available; otherwise use prompted code pairing. Treat the displayed QR as a temporary pairing credential and keep it out of logs or shared captures.
+
 Inspect `adb server-status`, `adb mdns check`, `adb mdns services`, or `adb mdns track-services --proto-text`. Check same subnet, AP/client isolation, VPN, firewall, multicast, device sleep/network change, and Wireless debugging toggle.
 
 ## Legacy TCP

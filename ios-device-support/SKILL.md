@@ -5,11 +5,11 @@ compatibility: "Lookup: Python 3.9+, HTTPS to public GitHub APIs; optional libim
 metadata:
   category: "build-delivery"
   source: "https://github.com/filsv/iOSDeviceSupport"
-  sourceVersion: "filsv/iOSDeviceSupport@bae78cebf7d2453b77825d464ef2a015164aafd5; iGhibli/iOS-DeviceSupport@3dd2d899550ddc253db40e6eabe145600d4bd773; Apple Xcode system requirements: 27.2 stable, 27.3 beta 2; historical libimobiledevice CLI inspection 2026-10-27"
+  sourceVersion: "filsv/iOSDeviceSupport@bae78cebf7d2453b77825d464ef2a015164aafd5; iGhibli/iOS-DeviceSupport@3dd2d899550ddc253db40e6eabe145600d4bd773; Apple Xcode 27.3 stable release notes and 26.6/27.x Device Support table"
   createdBy: "github-copilot/gpt-6.1-sol"
   createdAt: "2026-10-27T21:07:39+00:00"
-  updatedBy: "github-copilot/gpt-6.1-sol"
-  updatedAt: "2026-11-17T21:25:29+01:00"
+  updatedBy: "github-copilot/gpt-6.2-sol"
+  updatedAt: "2026-12-18T22:08:10+01:00"
 ---
 
 # Find the right iPhone DeviceSupport candidate

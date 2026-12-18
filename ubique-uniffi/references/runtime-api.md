@@ -1,6 +1,6 @@
 # Runtime API, ownership, and composition
 
-Originally inspected at Ubique 1.3.1, commit `b819fb4ea33d0ddeb3f1970e5b0d7367c3c7d300`; current release deltas reviewed through 1.3.5, commit `cb4a1bbaf6b9279b4aa0b72ae17c3eb25b4cd836`. Apply the core procedure's version contract first.
+Apply the core procedure's version contract first. OxiKT 1.4+ uses `dev.oxikt.runtime` for shared runtime imports; use the generating release's runtime and don't mix in old Ubique artifacts.
 
 ## Consumer-facing types and lifetime
 
@@ -11,11 +11,11 @@ Originally inspected at Ubique 1.3.1, commit `b819fb4ea33d0ddeb3f1970e5b0d7367c3
 - JVM uses Java Cleaner with a JNA fallback; Android uses SystemCleaner on API 34+ with a fallback; Native uses createCleaner/once-only cleanup. Generated packages declare their own Disposable/use/NoHandle surface; since 1.3.2 the unused runtime copies are removed. Import these helpers from the generated package, not the runtime.
 - `NoHandle` is the construction marker for interface fakes; invoking their native implementation fails. It is not a substitute for a missing Rust library.
 
-Sources: [functions/objects](https://ubiqueinnovation.github.io/uniffi-kotlin-multiplatform-bindings/guide/features/functions-and-objects/), [records/enums](https://ubiqueinnovation.github.io/uniffi-kotlin-multiplatform-bindings/guide/features/records-and-enums/), [object internals](https://ubiqueinnovation.github.io/uniffi-kotlin-multiplatform-bindings/internals/objects-and-handles/).
+Sources: [functions/objects](https://docs.oxikt.dev/guide/features/functions-and-objects/), [records/enums](https://docs.oxikt.dev/guide/features/records-and-enums/), [object internals](https://docs.oxikt.dev/internals/objects-and-handles/).
 
 ## Buffers and borrowed bytes
 
-`RustBuffer` carries capacity, length, and a pointer. Allocation uses the shared runtime's `ffi_uniffi_runtime_rustbuffer_alloc`; the receiving crate may free the buffer. Every participating crate/dependency must use Rust's default allocator. Audit actual sources/features for custom global allocators; neither Cargo.lock nor API checksum checks proves allocator compatibility.
+`RustBuffer` carries capacity, length, and a pointer. The shared runtime can allocate a buffer that the receiving crate frees. Every participating crate/dependency must use Rust's default allocator. Audit actual sources/features for custom global allocators; neither Cargo.lock nor API checksum checks proves allocator compatibility.
 
 Ordinary `Vec<u8>` uses serialized ByteArray conversion. Borrowed `&[u8]` uses `ForeignBytes`/`withForeignBytes`: Native pins the ByteArray for the call; JVM/Android copy into native memory for the call. Rust must not retain the borrowed address. Zero-length and non-ASCII/binary boundaries need actual consumer checks when changed.
 
@@ -27,7 +27,7 @@ Ordinary `Vec<u8>` uses serialized ByteArray conversion. Borrowed `&[u8]` uses `
 - Foreign async calls use runtime-owned coroutines/foreign-future handle maps; dropping the Rust foreign future cancels its job. The implementation uses GlobalScope internally; consumer code should still supply its own structured lifetime rather than imitate that implementation detail.
 - Exercise cancellation before/after readiness, typed error propagation, and callback lifetime where applicable. A successful synchronous call is not async/callback proof.
 
-Sources: [callback guide](https://ubiqueinnovation.github.io/uniffi-kotlin-multiplatform-bindings/guide/features/callbacks/), [async guide](https://ubiqueinnovation.github.io/uniffi-kotlin-multiplatform-bindings/guide/features/async/), [multi-module limitation](https://ubiqueinnovation.github.io/uniffi-kotlin-multiplatform-bindings/guide/features/multi-module/#limitations).
+Sources: [callback guide](https://docs.oxikt.dev/guide/features/callbacks/), [async guide](https://docs.oxikt.dev/guide/features/async/), [multi-module limitation](https://docs.oxikt.dev/guide/features/multi-module/#limitations).
 
 For runtime migrations from <=1.3.1, remove dependencies on the unused runtime constants `IDX_CALLBACK_FREE`, `UNIFFI_CALLBACK_SUCCESS`, `UNIFFI_CALLBACK_ERROR`, and `UNIFFI_CALLBACK_UNEXPECTED_ERROR`, and the placeholder `foo()`, all removed in 1.3.2. Do not recreate them or the removed ownership helpers in the runtime. See the [tagged changelog](https://github.com/UbiqueInnovation/uniffi-kotlin-multiplatform-bindings/blob/v1.3.5/CHANGELOG.md#132).
 
@@ -37,7 +37,7 @@ Custom UniFFI types default to Kotlin typealiases backed by the builtin converte
 
 `generate_serializable_records = true` opts records and eligible enums into kotlinx.serialization; object-containing enums are excluded. `skip_serializer_for` excludes named types. Apply the Kotlin serialization compiler plugin and a serialization dependency in the consumer. Serialized field names use Rust names on encode and accept Kotlin names on decode via JsonNames. 1.3.0 fixes missing variant serializers when a variant starts with a custom/external type.
 
-Sources: [custom types](https://ubiqueinnovation.github.io/uniffi-kotlin-multiplatform-bindings/guide/features/custom-types/), [serialization](https://ubiqueinnovation.github.io/uniffi-kotlin-multiplatform-bindings/guide/features/serialization/), [TOML options](https://ubiqueinnovation.github.io/uniffi-kotlin-multiplatform-bindings/guide/configuration/uniffi-toml/).
+Sources: [custom types](https://docs.oxikt.dev/guide/features/custom-types/), [serialization](https://docs.oxikt.dev/guide/features/serialization/), [TOML options](https://docs.oxikt.dev/guide/configuration/uniffi-toml/).
 
 ## Multi-module invariants and dependency edits
 
@@ -67,9 +67,9 @@ kotlin {
 
 The shared Cargo crate needs `lib` for Rust dependents, plus platform crate types. Include both modules in Gradle settings and the Cargo workspace when applicable. Each uses library generation and a unique package map. Export functions taking/returning the actual shared types; do not redeclare those types in the consumer. An app uses `implementation(project(":consumer"))`; the public shared dependency is transitive.
 
-Prove same-object transfer and shared-record value equality through actual generated calls, then close owned objects. The complete [upstream fixture](https://github.com/UbiqueInnovation/uniffi-kotlin-multiplatform-bindings/tree/b819fb4ea33d0ddeb3f1970e5b0d7367c3c7d300/tests/uniffi/multi-module) includes object methods omitted by guide snippets.
+Prove same-object transfer and shared-record value equality through actual generated calls, then close owned objects. The complete [upstream fixture](https://github.com/UbiqueInnovation/oxikt/tree/v1.5.0/tests/uniffi/multi-module) includes object methods omitted by guide snippets.
 
-Sources: [multi-module guide](https://ubiqueinnovation.github.io/uniffi-kotlin-multiplatform-bindings/guide/features/multi-module/), [external types](https://ubiqueinnovation.github.io/uniffi-kotlin-multiplatform-bindings/guide/features/external-types/).
+Sources: [multi-module guide](https://docs.oxikt.dev/guide/features/multi-module/), [external types](https://docs.oxikt.dev/guide/features/external-types/).
 
 ## Runtime checks and failure probes
 
@@ -79,7 +79,7 @@ Select probes for changed paths: typed overflow vs panic, Unicode buffer round t
 
 ## Runtime-maintenance lookup
 
-Read the relevant file in the [current pinned runtime source](https://github.com/UbiqueInnovation/uniffi-kotlin-multiplatform-bindings/tree/cb4a1bbaf6b9279b4aa0b72ae17c3eb25b4cd836/runtime/src) when editing/debugging runtime code:
+Read the relevant file in the [tagged runtime source](https://github.com/UbiqueInnovation/oxikt/tree/v1.5.0/runtime/src) when editing/debugging runtime code:
 
 | Boundary | Symbols / source |
 | --- | --- |

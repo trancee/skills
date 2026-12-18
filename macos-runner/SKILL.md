@@ -5,11 +5,11 @@ compatibility: "Live setup requires a supported macOS host, a dedicated non-admi
 metadata:
   category: "build-delivery"
   source: "https://docs.github.com/en/actions/concepts/runners/self-hosted-runners#self-hosted-runner-security"
-  sourceVersion: "actions/runner v2.338.2@d1eb12d4b115c301201de27d667284e1a80f2ab5; GitHub Docs and Apple Xcode requirements checked 2026-11-22"
+  sourceVersion: "actions/runner v2.339.1@2c08e0f25a4a47d58d3b7a04f70bb13cd84861e6; v2.338.2 service implementation and 2026-11-22 Apple Xcode requirements retained"
   createdBy: "github-copilot/gpt-6.2-sol"
   createdAt: "2026-11-22T10:33:29+01:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-11-22T10:33:29+01:00"
+  updatedAt: "2026-12-18T22:06:02+01:00"
 ---
 
 # Self-hosted macOS runner

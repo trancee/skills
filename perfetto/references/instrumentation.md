@@ -1,18 +1,18 @@
 # Instrument applications with real TrackEvents
 
-Sources: [Tracing SDK](https://perfetto.dev/docs/instrumentation/tracing-sdk), [TrackEvents](https://perfetto.dev/docs/instrumentation/track-events), [v59.1 SDK example](https://github.com/google/perfetto/blob/v59.1/examples/sdk/example.cc), [example build](https://github.com/google/perfetto/blob/v59.1/examples/sdk/CMakeLists.txt), [Android ATrace](https://perfetto.dev/docs/getting-started/atrace).
+Sources: [Tracing SDK](https://perfetto.dev/docs/instrumentation/tracing-sdk), [TrackEvents](https://perfetto.dev/docs/instrumentation/track-events), [v60.0 SDK example](https://github.com/google/perfetto/blob/v60.0/examples/sdk/example.cc), [example build](https://github.com/google/perfetto/blob/v60.0/examples/sdk/CMakeLists.txt), [Android ATrace](https://perfetto.dev/docs/getting-started/atrace).
 
 ## 1. Select the integration
 
 - Android-only slices -> keep `android.os.Trace`/NDK `ATrace_*` when sufficient. Pair begin/end on the same thread, normally in `finally`/RAII; asynchronous operations need the appropriate async API and stable matching cookie. Enable app/categories in the actual capture config.
 - C++ application events -> use the self-contained `perfetto.h`/`perfetto.cc` amalgamated SDK from one reviewed release. Require C++17; do not combine header/source files from different versions.
 - In-process backend -> application owns the service/session and can read its own trace without OS tracing privileges. It contains no scheduler data unless separately captured/merged correctly.
-- System backend -> producers connect to reachable `traced`; the external consumer controls capture. Do not attempt to read other processes' trace data from a producer. Initialize only intended backends.
+- System backend -> producers connect to reachable `traced`; the external consumer controls capture. In v60, `StartBlocking()` and `SetOnStartCallback()` require an Android 11-or-newer tracing service on this backend. Keep older devices on a compatible integration and verify the actual service; an in-process smoke does not exercise it.
 - Custom strongly typed data -> follow [custom sources](https://perfetto.dev/docs/instrumentation/tracing-sdk#custom-data-sources) and importer/extension requirements, not arbitrary fields that the UI will supposedly understand. Rust -> follow the separate [Rust SDK](https://perfetto.dev/docs/getting-started/rust-sdk); C++ macros/build commands are not Rust integration.
 
 ## 2. Exercise an in-process integration
 
-1. Download `perfetto-cpp-sdk-src.zip` from the selected [release](https://github.com/google/perfetto/releases/tag/v59.1), verify provenance, and extract outside the skill. Point `PERFETTO_SDK_DIR` at the directory containing both SDK files.
+1. Download `perfetto-cpp-sdk-src.zip` from the selected [release](https://github.com/google/perfetto/releases/tag/v60.0), verify provenance, and extract outside the skill. Point `PERFETTO_SDK_DIR` at the directory containing both SDK files.
 2. Copy `assets/CMakeLists.txt` and `assets/track-event-smoke.cc` into a disposable consumer directory. Build and record:
 
 ```bash

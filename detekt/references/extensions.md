@@ -8,13 +8,13 @@
 - provider creates rule set; rule extends release-matched API
 - tests: reporting and clean cases; `TestConfig`; type-aware rule uses release-matched analysis test utilities
 
-2.x type-aware rules use Kotlin Analysis API marker/path, not K1 `BindingContext`. Use current [extension guide](https://detekt.dev/docs/introduction/extensions) and [migration guide](https://detekt.dev/docs/introduction/migration).
+2.x type-aware rules use Kotlin Analysis API, not K1 `BindingContext`. Alpha.8 switches to official Kotlin Analysis API 2.5.0 artifacts; `detekt-api` no longer exposes `kotlin-compiler`, and declarations such as `analyze` moved to `org.jetbrains.kotlin.analysis.api.session`. Compile each custom rule against the exact release and run type-aware fixtures before adopting it. See [alpha.8 release notes](https://github.com/detekt/detekt/releases/tag/v2.0.0-alpha.8) and the [migration guide](https://detekt.dev/docs/next/introduction/migration).
 
 ## 1.x -> 2.x map
 
 - plugin `io.gitlab.arturbosch.detekt` -> `dev.detekt`
 - Maven/package prefix -> `dev.detekt`
-- formatting artifact -> `detekt-rules-ktlint-wrapper`; in 2.0.0-alpha.6 this wrapper targets JVM 17 and requires JDK 17+, while the rest of detekt still targets JVM 8+
+- formatting artifact -> `detekt-rules-ktlint-wrapper`; alpha.8 uses ktlint 2.0.0. Recheck formatter config and autocorrect output independently from analysis findings
 - rules modules renamed: comments, empty-blocks, potential-bugs; standard-library ruleset added
 - task imports -> `dev.detekt.gradle.*`
 - report IDs `xml`/`md` -> `checkstyle`/`markdown`; txt removed

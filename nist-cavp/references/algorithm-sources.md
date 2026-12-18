@@ -18,3 +18,9 @@ Start at current landing page; never guessed media URL.
 Current algorithm/revision -> [ACVP supported index](https://pages.nist.gov/ACVP/#supported) -> algorithm spec. Formal work -> [prerequisites](https://csrc.nist.gov/projects/cryptographic-algorithm-validation-program/prerequisites). Historical ZIP existence != current approval/support. RECORD revision, landing page, governing doc, retirement/support status.
 
 The current ACVP index marks AES-XTS 1.0 and SHA3-224/256/384/512 1.0 as no longer supported by ACVTS and lists their 2.0 revisions as supported. Do not register the withdrawn revisions for current ACVTS work; retain explicitly identified historical vectors for offline regression without relabeling their revision.
+
+## Public ACVP fixtures, no session
+
+1. SELECT the exact tuple under NIST's [ACVP-Server `gen-val/json-files`](https://github.com/usnistgov/ACVP-Server/tree/c719d09ba78c58c8a2083f0967c23fafb2e088bc/gen-val/json-files); record the commit, paths, and file digests.
+2. PAIR `prompt.json` inputs with `expectedResults.json` from the same directory and commit. Check the tuple and IDs before comparing. `registration.json` = capability description; `internalProjection.json` = server-model evidence, not client input; `validation.json` = verdict evidence, not expected output.
+3. FOLLOW the exact NIST algorithm spec for fields and comparisons. Public fixture availability proves neither live ACVTS support nor validation.

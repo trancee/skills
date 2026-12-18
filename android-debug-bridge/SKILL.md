@@ -1,15 +1,15 @@
 ---
 name: android-debug-bridge
 description: "Installs, configures, uses, and troubleshoots Android Debug Bridge (adb). Use when selecting USB, emulator, or Wi-Fi devices; pairing wireless debugging; running shell, package, and activity commands; installing APKs; copying files; forwarding ports; collecting logcat, dumpsys, bugreports, screenshots, or recordings; scripting device checks; or diagnosing unauthorized, offline, mDNS, server, and USB failures. Don't use for fastboot flashing or bootloader unlocks, Android app implementation, production device management, bypassing device authorization, destructive factory resets without explicit approval, or non-Android remote shells."
-compatibility: "Uses Android SDK Platform-Tools/adb 37.0.1 documentation. Prefer the latest Platform-Tools, which are intended to remain backward compatible. Wireless pairing requires Android 11+ phones or Android 13+ TV/Wear; ADB Wi-Fi 2.0 requires Android 17+ and adb 37+. Inspector requires Python 3.11+."
+compatibility: "Uses Android SDK Platform-Tools 37.0.3 stable documentation. Platform-Tools are intended to remain backward compatible. Wireless pairing requires Android 11+ phones or Android 13+ TV/Wear; ADB Wi-Fi 2.0 requires Android 17+ and adb 37+. Inspector requires Python 3.11+."
 metadata:
   category: "android-compose"
   source: "https://developer.android.com/tools/adb"
-  sourceVersion: "Android Developers ADB guide (baseline 2026-08-31); Platform-Tools 37.0.1 release notes; 37.0.3 Canary notes reviewed, not a stable default"
+  sourceVersion: "Platform-Tools 37.0.3 stable (November 2026); 37.0.4 Canary; AOSP adb shell/reconnect command handling"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-31T10:08:58+02:00"
-  updatedBy: "github-copilot/gpt-6.1-sol"
-  updatedAt: "2026-11-17T21:25:29+01:00"
+  updatedBy: "github-copilot/gpt-6.2-sol"
+  updatedAt: "2026-12-18T22:08:10+01:00"
 ---
 
 # Android Debug Bridge
@@ -54,7 +54,7 @@ Completion: all commands use the intended executable/server version with no shad
 READ `references/connections.md`.
 
 1. FOR USB, enable Developer options/USB debugging, unlock the device, connect a data-capable cable/port, and approve the workstation RSA fingerprint on-device. Never bypass authorization.
-2. FOR Android 11+ wireless debugging, place host/device on a trusted same network, enable Wireless debugging, run `adb pair host:pairing-port`, and enter the one-time code at the prompt rather than in command history.
+2. FOR secure wireless debugging, use a trusted shared network. Pair with a prompted one-time code or, on adb 37.0.3+ when supported by the device, use terminal QR pairing; see `references/connections.md`.
 3. AFTER pairing, let secure mDNS auto-connect or run `adb connect host:connect-port` when needed; pairing and connection ports differ.
 4. FOR Android 10 or lower, use the documented USB-first `adb tcpip PORT` flow only on an isolated trusted network; return to USB with `adb usb` and do not expose adbd TCP transport on untrusted networks.
 5. VERIFY with `adb devices -l`. Treat `unauthorized`, `offline`, recovery, sideload, and bootloader states as distinct; `device` does not prove Android finished booting.
@@ -76,8 +76,8 @@ Completion: every command line is bound to one verified ready target and cannot 
 
 ## Step 6: Execute shell commands without quoting ambiguity
 
-1. FOR one command, pass adb and remote arguments as an argument vector in automation; avoid composing a local shell string from untrusted data.
-2. ACCOUNT for two parsers when using metacharacters: quote once for the host shell and once for the remote shell. Read the official quoting examples before pipes, redirects, globs, variables, or spaces.
+1. IN automation, pass adb as a host argument vector and serialize the remote arguments into one shell-quoted command. `adb shell` joins trailing arguments with spaces without escaping them; a host argv alone does not preserve remote argument boundaries.
+2. IN an interactive shell, quote for both shells. Read `references/targeting-shell.md` before passing spaces/metacharacters or constructing pipelines, redirects, globs, or variable expansions.
 3. USE noninteractive `adb -s SERIAL shell -T COMMAND...` for scripts unless a PTY is required. Keep remote exit-code/stdout/stderr behavior enabled; `shell -x` disables it.
 4. USE `adb exec-out` for binary stdout such as screenshots or protobuf/raw data so PTY/newline translation cannot corrupt bytes.
 5. RUN remote command `--help` (`cmd`, `am`, `pm`, `dumpsys`, `logcat`, toybox) on the target version instead of assuming flags.
@@ -116,7 +116,7 @@ Completion: diagnostics are bounded, reproducible, minimally sensitive, and tied
 1. IF adb is missing/wrong version, fix PATH/Platform-Tools before touching devices.
 2. IF no USB device appears, check cable/data mode/port, Developer options, host USB driver or Linux udev access, then `adb devices -l`; inspect host USB enumeration separately.
 3. IF `unauthorized`, unlock the device, inspect/reaccept the RSA fingerprint, then revoke/re-pair only with user consent. Do not delete keys as a first step.
-4. IF `offline`, wait for boot, use targeted `adb reconnect offline`, reconnect cable/network, and restart the adb server only after transport-specific checks.
+4. IF `offline`, wait for boot, then reconnect the specific cable or network endpoint. `adb reconnect offline` resets offline/unauthorized transports server-wide even with a selector; reserve it and `kill-server` for approved shared-server recovery.
 5. IF Wi-Fi discovery fails, inspect `adb server-status`, `adb mdns check/services` or `track-services`, same-network/client isolation/firewall, pairing versus connect ports, and device Wireless debugging state.
 6. FOR adb 37.0.1+, use `LIBADBMDNS`; release notes removed the openscreen backend and `ADB_MDNS_OPENSCREEN` no longer has effect, despite stale text in the main guide.
 7. ENABLE scoped `ADB_TRACE` only for reproduction, capture the server log path from `server-status`, then remove the trace environment/restart if required.
@@ -137,10 +137,10 @@ Completion: no unowned sessions/mappings/temp state remain and the exact evidenc
 
 - `adb: more than one device/emulator` -> list devices and rerun with exact `-s`/`-t`; never guess.
 - `unauthorized` -> unlock and approve the displayed RSA fingerprint; verify cable/host identity and do not bypass trust.
-- `offline` -> distinguish booting, USB, Wi-Fi, and stale transport; use targeted reconnect before host-wide kill-server.
+- `offline` -> distinguish booting, USB, Wi-Fi, and stale transport; reconnect the specific link before server-wide recovery.
 - `device` but command fails -> verify boot completion, user/unlock/package/service readiness; device state only means adbd transport connected.
 - Wireless pair succeeds but device absent -> use the connect port/mDNS service, not the pairing port; inspect network isolation/firewall.
-- `adb shell` splits two words/metacharacters -> quote for both local and remote shells or pass argument vectors.
+- `adb shell` splits words/metacharacters -> fix remote quoting even when using a host argument vector.
 - Binary output is corrupt -> use `exec-out` without PTY and write bytes directly.
 - Install fails -> inspect exact package-manager result, ABI/signature/version/user/storage/test-only constraints; do not loop `-r -d -g` blindly.
 - `kill-server` disrupts other work -> restart once, re-enumerate, and reselect exact device; treat host server as shared.

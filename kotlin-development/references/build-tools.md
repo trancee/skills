@@ -38,4 +38,4 @@ Library omits `-include-runtime`; consumer supplies runtime. `kotlinc -help`; `-
 
 ## Upgrade
 
-READ [releases](https://kotlinlang.org/docs/releases.html)+destination migration guide. Update kotlinx/compiler plugins only for compatibility. Separate upgrade from behavior fix unless compiler is cause. Authoring snapshot=Kotlin 2.4.21; live docs win.
+READ [releases](https://kotlinlang.org/docs/releases.html)+destination migration guide. Update kotlinx/compiler plugins only for compatibility. Separate upgrade from behavior fix unless compiler is cause. On [Kotlin 2.5](https://kotlinlang.org/docs/whatsnew25.html), inspect new unused-return diagnostics (default `check` mode), especially when warnings are errors; distinguish intentionally discarded results from lost behavior before changing call sites or checker policy.

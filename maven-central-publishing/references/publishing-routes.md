@@ -74,7 +74,7 @@ This is the default safe first-release and CI mode because validation does not i
 
 ## OSSRH migration
 
-Legacy concepts do not map mechanically:
+[OSSRH shut down on June 30, 2025](https://central.sonatype.org/pages/ossrh-eol/); its namespaces moved to Central Portal. Migrate the publication pipeline, not the namespace. Use the documented compatibility service only if the existing plugin cannot yet target the Portal natively. Legacy concepts do not map mechanically:
 
 - OSSRH account/token versus Portal account/user token.
 - Staging repository close/release versus Portal deployment validate/publish.
@@ -82,6 +82,10 @@ Legacy concepts do not map mechanically:
 - Namespace ownership in legacy OSSRH versus Portal organizations.
 
 Inventory all CI jobs, Maven settings, Gradle plugins, repository URLs, environment variables, and release instructions. Follow Sonatype's current migration/compatibility documentation. Remove legacy endpoints/credentials only after the Portal route validates and a controlled release resolves successfully.
+
+## Publishing terms and limits
+
+Sonatype's [publishing limits](https://central.sonatype.org/publish/maven-central-publishing-limits/) distinguish commercial classification from volume: from October 1, 2026, artifacts of a commercial nature require Publisher Pro even below free usage thresholds. Confirm the owner's classification and any approved exemption; do not infer either from the license or an upload success. For volume warnings or large releases, use **Publishing → Usage Center** for the organization's current calendar-month file count, release size and release count across its namespaces. Check warnings and current limits there rather than hardcoding numbers or retrying a limit rejection. Resolve incorrect namespace grouping, exemptions or expected bursts with Central Support before release.
 
 ## Snapshots
 

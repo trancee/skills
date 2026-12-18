@@ -15,7 +15,7 @@ Keep all kotlinx.coroutines modules on one version. Current 1.11.0 is built with
 
 KMP common code depends on base `kotlinx-coroutines-core`; Gradle resolves platform variants. Add platform-specific modules only to platform source sets.
 
-JVM-only `Dispatchers.IO`, interruptible blocking, executors, CompletableFuture, and thread-local integrations are unavailable to common code. Web provides Promise integration; 1.11.0 moved Promise APIs to the web target and Wasm/JS now accepts only `JsAny` subtypes.
+`Dispatchers.IO` is available on JVM and Native (Native uses the [`kotlinx.coroutines.IO` extension](https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines/-i-o.html)); inject the dispatcher or keep blocking work platform-specific when sharing with JS/Wasm. JVM's `runInterruptible`, Java executors, `CompletableFuture`, and `ThreadLocal` integrations do not belong in common code. In 1.11.0 Promise APIs moved to the web target, and Wasm/JS now accepts only `JsAny` subtypes.
 
 On JS and Wasm/JS, 1.11.0 reports coroutine exceptions that cannot propagate to the JS runtime rather than merely logging them. Test the runtime's uncaught-error integration; a logging assertion alone is no longer sufficient.
 

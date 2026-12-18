@@ -5,8 +5,8 @@ Sources: [setup tutorial](https://kotlinlang.org/docs/serialization-get-started.
 Compiler plugin and runtime versions are independent:
 ```kotlin
 plugins {
-    kotlin("jvm") version "2.4.21"
-    kotlin("plugin.serialization") version "2.4.21"
+    kotlin("jvm") version "2.5.0"
+    kotlin("plugin.serialization") version "2.5.0"
 }
 
 repositories { mavenCentral() }
@@ -16,7 +16,7 @@ dependencies {
 }
 ```
 
-Current runtime 1.13.0 is based on Kotlin 2.4.10; its version does not need to match the compiler plugin. The example uses current stable Kotlin 2.4.21 for both Kotlin plugins. KGP 2.4.20–2.4.21 fully supports Gradle 7.6.3–9.7.0 and AGP 8.5.2–9.3.1; retain compatible project pins rather than blindly selecting the latest Gradle. Verify compatibility with the project's Kotlin version. `kotlinx-serialization-json` transitively supplies core; use core alone only without a format.
+Current runtime 1.13.0 is based on Kotlin 2.4.10; its version does not need to match the compiler plugin. The example uses Kotlin 2.5.0 for both Kotlin plugins. KGP 2.5.0 fully supports Gradle 8.14–9.8.1 and AGP 8.8.2–9.4.1; preserve compatible project pins rather than upgrading Kotlin solely for the runtime. `kotlinx-serialization-json` transitively supplies core; use core alone only without a format.
 
 KMP adds the base format artifact to `commonMain`; Gradle selects JVM/JS/Native variants. Keep platform-only APIs in platform source sets.
 

@@ -4,10 +4,10 @@
 
 | track | plugin ID | coordinates/packages | status at source snapshot |
 |---|---|---|---|
-| 2.x | `dev.detekt` | `dev.detekt:*`, `dev.detekt.*` | `2.0.0-alpha.6`, prerelease |
+| 2.x | `dev.detekt` | `dev.detekt:*`, `dev.detekt.*` | `2.0.0-alpha.8`, prerelease |
 | 1.x | `io.gitlab.arturbosch.detekt` | `io.gitlab.arturbosch.detekt:*` | `1.23.8`, stable |
 
-Live [compatibility](https://detekt.dev/docs/introduction/compatibility) wins. Snapshot alpha.6 built with Kotlin 2.4.10, Gradle 9.6.1, AGP 9.3.1, tested JDK 25. Do not infer minimums from build tuple.
+Live [compatibility](https://detekt.dev/docs/introduction/compatibility) wins. [Alpha.8](https://github.com/detekt/detekt/releases/tag/v2.0.0-alpha.8) analyzes with Kotlin 2.5.0 and was built with Gradle 9.9.4, AGP 9.5.3, tested JDK 25. Those are not consumer minima or a KGP support guarantee. From [alpha.7](https://github.com/detekt/detekt/releases/tag/v2.0.0-alpha.7), the minimums are Java 17, Gradle 8.14, and AGP 8.8.2 where used.
 
 ## Gradle
 

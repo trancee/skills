@@ -1,26 +1,26 @@
 ---
 name: kotlin-native-apple-interop
-description: "Configures, implements, and troubleshoots Kotlin/Native interoperability with Swift, Objective-C, and Apple frameworks. Use when producing frameworks or XCFrameworks, exporting Kotlin APIs, consuming Objective-C or C libraries through cinterop or CocoaPods, mapping names, types, blocks and errors, managing ARC/GC lifetimes, stabilizing native imports, or diagnosing header and linker failures. Don't use for SKIE-specific generated Swift APIs, Swift-only implementation, generic multiplatform architecture, Android JNI, or non-Apple native interop."
+description: "Configures, implements, and troubleshoots Kotlin/Native interoperability with Swift, Objective-C, and Apple frameworks. Use when producing frameworks or XCFrameworks, adopting Kotlin Swift export, consuming Objective-C/C/SwiftPM libraries, configuring cinterop or CocoaPods, mapping names, types, blocks and errors, managing ARC/GC lifetimes, stabilizing native imports, or diagnosing header and linker failures. Don't use for SKIE-specific generated Swift APIs, Swift-only implementation, generic multiplatform architecture, Android JNI, or non-Apple native interop."
 compatibility: "Apple framework linking, cinterop against Apple SDKs, Xcode integration, and Swift consumer verification require macOS with a Kotlin-compatible Xcode. Native library import is Beta. Helper requires Python 3.11+."
 metadata:
   category: "kotlin-multiplatform"
   source: "https://kotlinlang.org/docs/native-objc-interop.html"
-  sourceVersion: "Kotlin 2.4.21@9180ce6a7a7d3627f88b424717583f28ddca052d"
+  sourceVersion: "Kotlin 2.5.0@9e595e8c8769c928d75875e38cf9daa27f10105e"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-30T15:28:38+02:00"
-  updatedBy: "github-copilot/gpt-6.1-sol"
-  updatedAt: "2026-11-17T21:25:29+01:00"
+  updatedBy: "github-copilot/gpt-6.2-sol"
+  updatedAt: "2026-12-18T22:05:54+01:00"
 ---
 
 # Kotlin/Native Apple interop
 
 ## Step 1: Establish direction and artifact
 
-1. DEFINE export Kotlin framework | XCFramework | Xcode integration | import Objective-C/C | pure Swift workaround | API mapping | memory/error issue | compatibility migration.
+1. DEFINE Objective-C framework/XCFramework | Beta Swift export | Xcode integration | import Objective-C/C/SwiftPM | API mapping | memory/error issue | compatibility migration.
 2. IDENTIFY framework-producing KMP module, Apple targets/architectures, Kotlin/Xcode/Swift/Gradle versions, deployment targets, static/dynamic choice, integration/distribution method, imported native libraries, and Swift/Objective-C consumers.
 3. READ the current [Swift/Objective-C interop](https://kotlinlang.org/docs/native-objc-interop.html), [Apple framework](https://kotlinlang.org/docs/apple-framework.html), and [native import stability](https://kotlinlang.org/docs/native-lib-import-stability.html) pages before API/toolchain changes.
 4. REQUIRE macOS and a supported Xcode for Apple linking, cinterop, and Swift verification. On other hosts, finish static configuration checks and mark artifact/runtime behavior unverified.
-5. ROUTE SKIE-specific suspend/Flow/enum/sealed transformations to `skie`; keep this skill on compiler-native Objective-C bridge behavior.
+5. ROUTE SKIE-specific transformations to `skie`. For Beta Swift export, use the separate `references/integration-verification.md` branch for export setup and Swift consumer proof instead of the Objective-C framework/export-mapping steps below.
 
 Completion: direction, module, targets, artifact, consumer, distribution, deployment floor, and compatible toolchain are explicit.
 

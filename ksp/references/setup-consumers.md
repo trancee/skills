@@ -6,7 +6,7 @@ Current plugin:
 ```kotlin
 plugins {
     kotlin("jvm") version kotlinVersion
-    id("com.google.devtools.ksp") version "2.3.14"
+    id("com.google.devtools.ksp") version "2.3.16"
 }
 
 dependencies {
@@ -22,7 +22,7 @@ ksp {
 
 KSP 2.3+ versioning is independent from Kotlin's old `<kotlin>-<ksp>` format. KSP2 is no longer a compiler plugin; KSP1 has been removed. Still verify the release against exact Kotlin/KGP/AGP/Gradle through a real build.
 
-For Android, 2.3.14 enforces AGP 8.12.0+ ([released check](https://github.com/google/ksp/blob/2.3.14/gradle-plugin/src/main/kotlin/com/google/devtools/ksp/gradle/utils/agpUtils.kt)). Select Gradle and the runtime JDK from the project's AGP/KGP compatibility requirements; KSP's Java 11 bytecode target is not a universal Gradle runtime-JDK requirement, and its own build dependencies are not consumer minima.
+Since [2.3.15](https://github.com/google/ksp/releases/tag/2.3.15), KSP enforces Gradle 8.13+ and KGP 2.2.10+. Android additionally requires AGP 8.12.0+, or 9.0.0-alpha14+ when using built-in Kotlin. Select the Gradle/runtime JDK from the intersection with project KGP/AGP support (e.g. Kotlin 2.5.0 itself requires Gradle 8.14+); do not infer JDK requirements from KSP's bytecode target. If AGP's built-in Kotlin reports an implicit dependency on KSP class output, check for the [2.3.16](https://github.com/google/ksp/releases/tag/2.3.16) fix before adding task wiring.
 
 Processor configuration controls which compilation runs it; `implementation` controls generated/runtime API dependencies and does not run the processor. Keep processor artifacts off runtime unless they intentionally provide runtime classes.
 

@@ -18,7 +18,9 @@ xcodebuild -showsdks
 xcodebuild -help
 ```
 
-Do not run `sudo xcodebuild archive`; root has a different home/keychain/profile context. Administrator first-launch/license setup is separate and must be authorized. Pin compatible macOS/Xcode/SDK/deployment floors from [Xcode system requirements](https://developer.apple.com/xcode/system-requirements/). Latest stable Xcode 27.2 requires macOS Tahoe 26.6 or later and includes iOS 27.2 SDK and Swift 6.4; Xcode 27.3 beta 2 is a separate prerelease, not the stable baseline. MobileBuildMCP's lower macOS floor does not override the chosen Xcode's requirements.
+Do not run `sudo xcodebuild archive`; root has a different home/keychain/profile context. Administrator first-launch/license setup is separate and must be authorized. Pin compatible macOS/Xcode/SDK/deployment floors from [Xcode system requirements](https://developer.apple.com/xcode/system-requirements/). Xcode 27.3 requires macOS Tahoe 26.6 or later and includes iOS 27.3 SDK and Swift 6.4; MobileBuildMCP's lower floor does not override the selected Xcode's requirements.
+
+For authorized CLI toolchain provisioning, [Apple's 27.3 release notes](https://developer.apple.com/documentation/xcode-release-notes/xcode-27_3-release-notes) specify `archiveutil extractXcodeAEA` for the official `.aea` Xcode download. 27.3 is the last release supporting `.xip`; select the extractor from the pinned distribution format, not a hardcoded CI assumption. This is Xcode installation, not app archive/export.
 
 ## Discover, do not guess
 

@@ -32,5 +32,5 @@
 
 ## Limits
 - bounded exploration:
-- sequential-consistency/modeling assumptions:
+- memory model/partial-order-reduction setting and assumptions:
 - unmodeled JVM/library/platform behavior:

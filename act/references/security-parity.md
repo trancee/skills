@@ -8,7 +8,7 @@ Keep host execution (`-P label=-self-hosted`) for trusted code in disposable wor
 
 `.actrc` can inherit sensitive arguments and mounts. Do not store secrets there. `.secrets` and `.env` may be copied or mounted if not excluded; keep credential files protected/ignored or outside the workspace. Even a list/validation command loads configuration and secret sources in the CLI path. For a credential-free smoke, isolate home/config and supply an empty GITHUB_TOKEN rather than letting act discover existing GitHub CLI credentials.
 
-Leave `--insecure-secrets` off. Verbose/JSON/bug-report logs can contain paths, config, context, URLs, and echoed commands; redact before sharing. Do not assume log masking protects transformed secret values, artifacts, or network requests. Pin actions/images according to repo policy and review substitutions.
+Leave `--insecure-secrets` off. v0.2.99 extends masking to structured log fields; check older-version logs for exposure even when the message text is masked. Verbose/JSON/bug-report logs can contain paths, config, context, URLs, and echoed commands; redact before sharing. Do not assume masking protects transformed secret values, artifacts, or network requests. Pin actions/images according to repo policy and review substitutions.
 
 ## What local success does not prove
 

@@ -7,7 +7,12 @@
 3. KEEP Kotlin, the Kotlin Compose compiler plugin, AGP, compile SDK, Compose BOM, Material3, adaptive libraries, Lifecycle, Activity Compose, and Navigation in a recorded compatibility tuple.
 4. FOLLOW the repository's version catalog/BOM style. Do not introduce direct versions beside a catalog or BOM owner.
 
-The current [Material3 release table](https://developer.android.com/jetpack/androidx/releases/compose-material3) lists `androidx.compose.material3:material3` 1.4.0 as stable and 1.5.0-rc01 as prerelease. Re-check rather than copying these values.
+Compare the [Material3 release table](https://developer.android.com/jetpack/androidx/releases/compose-material3) with the [Compose BOM mapping](https://developer.android.com/develop/ui/compose/bom/bom-mapping) for the project's actual pins. Stable Material3 1.5.0 includes Expressive APIs; do not select the 1.6 alpha line just to get Expressive. The release page's dependency examples can include an alpha of an optional artifact; resolve its coordinate separately rather than copying the whole snippet.
+
+When upgrading from 1.4 to [1.5](https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0), review only the components in use:
+- Migrate sliders to `SliderState`/`RangeSliderState`, use named `onValueChange` in the composable, and replace range properties with `startValue`/`endValue`. Verify drag, value persistence, and completion behavior.
+- Set the intended sheet anchors explicitly with `rememberBottomSheetState`; test back and drag with short content instead of relying on the old height heuristic.
+- Review secure text fields: the new default `TextObfuscationMode.System` follows system settings rather than always revealing the last character.
 
 ## Modern dependency shape
 

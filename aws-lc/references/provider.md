@@ -1,11 +1,11 @@
 # OpenSSL 3 provider integration
 
-Sources: [v5.15.0 provider README](https://github.com/aws/aws-lc/blob/v5.15.0/provider/README.md), [algorithm support](https://github.com/aws/aws-lc/blob/v5.15.0/provider/ALGORITHM_SUPPORT.md), and [provider CMake](https://github.com/aws/aws-lc/blob/v5.15.0/provider/CMakeLists.txt).
+Sources: v5.18.0 [provider README](https://github.com/aws/aws-lc/blob/v5.18.0/provider/README.md), [algorithm support](https://github.com/aws/aws-lc/blob/v5.18.0/provider/ALGORITHM_SUPPORT.md), [provider CMake](https://github.com/aws/aws-lc/blob/v5.18.0/provider/CMakeLists.txt).
 
 ## 1. Choose the correct linkage arrangement
 
 1. KEEP the application compiled/linked against real OpenSSL 3.5+ and its provider APIs. The module's frontend uses OpenSSL headers; its backend uses AWS-LC headers and links AWS-LC shared libcrypto. Those header sets cannot coexist in one translation unit.
-2. CHECK exact algorithm availability before selecting this route. The reviewed v5.15.0 provider registers SHA-2 digests (224, 256, 384, 512, 512/224, 512/256), **not ciphers, signatures, KEMs, KDFs, MACs, key exchange, key management, or RNGs**. Replacing the TLS/crypto implementation wholesale requires a different integration or later proven provider coverage.
+2. CHECK exact registration at the selected revision. v5.18.0 serves only SHA-2 digests (224, 256, 384, 512, 512/224, 512/256); not a TLS/crypto implementation replacement.
 3. Pin the OpenSSL runtime and development headers consistently. `BUILD_AWSLC_PROVIDER` requires shared libraries and OpenSSL 3.5+; `OPENSSL_ROOT_DIR` here names **OpenSSL's** install prefix, not AWS-LC's.
 
 ## 2. Build/install into a private Linux prefix
@@ -13,7 +13,8 @@ Sources: [v5.15.0 provider README](https://github.com/aws/aws-lc/blob/v5.15.0/pr
 ```bash
 cmake -S aws-lc-src -B aws-lc-provider-build -GNinja \
   -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=ON \
-  -DENABLE_DIST_PKG=ON -DBUILD_AWSLC_PROVIDER=ON \
+  -DENABLE_DIST_PKG=ON -DENABLE_SYMBOL_VERSIONING=ON \
+  -DSYMBOL_VERSION_NAMESPACE=AWS_LC -DBUILD_AWSLC_PROVIDER=ON \
   -DOPENSSL_ROOT_DIR="$OPENSSL_PREFIX" \
   -DCMAKE_INSTALL_PREFIX="$AWSLC_PREFIX" -DCMAKE_INSTALL_LIBDIR=lib
 cmake --build aws-lc-provider-build --parallel "$JOBS"

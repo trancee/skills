@@ -1,15 +1,15 @@
 ---
 name: compose-multiplatform
 description: "Designs, implements, tests, and ships shared Compose Multiplatform UI. Use when configuring Compose and compiler plugins; choosing Android, iOS, desktop, JS, or Wasm UI sharing; structuring common composables and platform entry points; managing state, lifecycle, ViewModel, navigation, resources, localization, accessibility, previews, or native-view interop; testing UI semantics; packaging apps; and diagnosing recomposition or platform-specific behavior. Don't use for non-Compose Kotlin Multiplatform architecture, Android Views or XML-only UI, SwiftUI-only apps, raw Skia rendering, or Gradle and toolchain work unrelated to Compose."
-compatibility: "Compose Multiplatform 1.12.2; Android API 21+, iOS 14+, macOS 13 arm64, Windows 10/Ubuntu 20.04 x86-64 or arm64, WasmGC browsers. Kotlin 2.1+; 2.2.20+ recommended for iOS/web. Compose compiler version equals Kotlin/KMP version. Desktop JDK 11+; native packaging JDK 17+. Python 3.11+ helper."
+compatibility: "Compose Multiplatform 1.13.0; Android minSdk 24 and compileSdk 37.1, iOS 14+, macOS 13 arm64, Windows 10/Ubuntu 20.04 x86-64 or arm64, WasmGC browsers. Kotlin 2.4.0+ for Native, 2.4.20+ for JS/Wasm; Compose compiler matches Kotlin/KMP. Desktop JDK 11+; native packaging JDK 17+. Python 3.11+ helper."
 metadata:
   category: "android-compose"
   source: "https://kotlinlang.org/docs/multiplatform/compose-multiplatform.html"
-  sourceVersion: "Compose Multiplatform v1.12.2@ab304f2538657d9f7077bdb40797f5db618b4c84; Kotlin v2.4.21@9180ce6a7a7d3627f88b424717583f28ddca052d"
+  sourceVersion: "Compose Multiplatform v1.13.0@194f46f6e01532c2508ac4c48ce15ea421997dee; Kotlin v2.5.0@9e595e8c8769c928d75875e38cf9daa27f10105e"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-30T18:15:26+02:00"
-  updatedBy: "github-copilot/gpt-6.1-sol"
-  updatedAt: "2026-11-17T21:25:29+01:00"
+  updatedBy: "github-copilot/gpt-6.2-sol"
+  updatedAt: "2026-12-18T22:05:54+01:00"
 ---
 
 # Compose Multiplatform

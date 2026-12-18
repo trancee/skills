@@ -1,15 +1,15 @@
 ---
 name: android-ble-gatt-server
 description: "Implements, reviews, tests, and troubleshoots Android BluetoothGattServer applications. Use when publishing local services, characteristics, and descriptors; handling characteristic or descriptor reads and writes, prepared-write transactions, CCCD subscriptions, per-central MTU and state, notification or indication flow control, service-add sequencing, and GATT server shutdown. Don't use for remote GATT client operation queues, scanning or advertising lifecycle, RFCOMM or LE CoC sockets, platform-independent schema design, throughput tuning, pairing cryptography, or non-Android stacks."
-compatibility: "Targets Android BluetoothGattServer from API 18 through API 37.2 documentation. Prefer API 33+ value-taking notifyCharacteristicChanged; mutable attribute value APIs are deprecated. API 37.2 adds connection-update callback symbols absent from public API 37.0/37.1 SDK stubs, so branch by the actual compile SDK. Inspector requires Python 3.11+."
+compatibility: "Targets Android BluetoothGattServer from API 18 through API 37.2. Prefer API 33+ value-taking notifyCharacteristicChanged. The public server onConnectionUpdated callback requires the 37.2 SDK and is absent on 37.0/37.1. Inspector requires Python 3.11+."
 metadata:
   category: "bluetooth"
   source: "https://developer.android.com/reference/android/bluetooth/BluetoothGattServer"
-  sourceVersion: "Android API 37.2 documentation 2026-08-31; API 37.0/37.1 public SDK stubs verified 2026-08-31; BluetoothGattServer connection-query replacements checked against supplied unversioned canonical reference"
+  sourceVersion: "Android BluetoothGattServer/BluetoothGattServerCallback and 37.2 Bluetooth API diff; Bluetooth Core 6.3 Vol 3 Part G §3.3.3.3 CCCD requirements"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-31T09:30:06+02:00"
-  updatedBy: "github-copilot/gpt-6.1-sol"
-  updatedAt: "2026-11-17T21:25:29+01:00"
+  updatedBy: "github-copilot/gpt-6.2-sol"
+  updatedAt: "2026-12-18T22:08:10+01:00"
 ---
 
 # Android BLE GATT Server
@@ -62,7 +62,7 @@ Completion: open failure, add rejection, callback failure, ordered dependencies,
 ## Step 5: Own connections and per-central state
 
 1. TRACK each `BluetoothDevice` in server-owned state keyed by current server generation/device identity: connection, negotiated MTU, authorization, CCCD values, pending prepared writes, notification queue, and in-flight notification.
-2. ON `onConnectionStateChange`, evaluate `status` before `newState`; initialize state only for successful connected transitions and clear all per-device state on failure/disconnect.
+2. ON `onConnectionStateChange`, evaluate `status` before `newState`; initialize session state only for successful connected transitions and clear it on failure/disconnect. Keep bonded CCCD persistence separate from live connection state.
 3. USE `BluetoothManager.getConnectedDevices(BluetoothProfile.GATT)` as the documented replacement and only as a system/profile snapshot. Never call `BluetoothGattServer.getConnectedDevices`, `getConnectionState`, or `getDevicesMatchingConnectionStates`; those throw `UnsupportedOperationException`.
 4. TREAT MAC/name/bond as transport hints, not application identity. Bind application authorization to an authenticated protocol/session where sensitive operations require it.
 5. UPDATE per-device MTU from `onMtuChanged`; retain payload limits per central rather than one global MTU.
@@ -98,21 +98,21 @@ Completion: immediate commands/requests, fragmented/out-of-order/overlap/oversiz
 
 ## Step 8: Implement CCCD subscriptions per central
 
-1. ACCEPT CCCD values only for disable, notification, or indication and only when the parent characteristic exposes the matching property.
+1. VALIDATE requested CCCD bits against characteristic properties and the profile. See `references/subscriptions-notifications.md` for bonded persistence and the optional dual-bit case.
 2. APPLY CCCD writes to per-device subscription state after offset/length/security validation; do not store one shared descriptor value across centrals.
 3. HANDLE prepared CCCD writes through the same transaction engine; activate/deactivate only at execute commit.
-4. RETURN per-device CCCD state on descriptor reads and clear it on disconnect/server generation reset.
+4. RETURN the requesting client's CCCD state. Reset unbonded clients to disabled on reconnect; preserve bonded configuration for the same bond and attribute across connections without retaining live queues or bypassing authorization.
 5. REQUIRE application authorization separately when subscribing exposes sensitive data; link-layer CCCD success alone is not product authorization.
 6. NOTIFY only devices whose current CCCD state enables the selected notification/indication mode.
 
-Completion: two centrals can select different modes; malformed/unsupported/security-failed/prepared writes and reconnect never leak subscription state.
+Completion: two centrals can select different modes; invalid and uncommitted writes change nothing; bonded and unbonded reconnects restore or reset only the intended configuration.
 
 ## Step 9: Serialize notifications and indications
 
 READ `references/subscriptions-notifications.md`.
 
 1. COPY immutable payload bytes and reject values over 512 bytes or the target central’s effective ATT payload policy.
-2. USE API 33+ `notifyCharacteristicChanged(device, characteristic, confirm, value)` and require synchronous `BluetoothStatusCodes.SUCCESS` before marking in flight.
+2. REGISTER the in-flight item before calling API 33+ `notifyCharacteristicChanged(device, characteristic, confirm, value)` so a fast callback can be matched. Require `BluetoothStatusCodes.SUCCESS` for acceptance; roll back the item on synchronous rejection.
 3. KEEP one unambiguous in-flight send (server-wide by default); `onNotificationSent` identifies only device/status, so wait for it before sending additional notifications as Android requires.
 4. ON callback success/failure, clear the exact in-flight item and advance/fail according to bounded per-device queue policy. Reject stale/duplicate/wrong-device callbacks.
 5. SET `confirm = true` for indications and `false` for notifications only when CCCD/properties/product reliability contract agree.
@@ -143,4 +143,4 @@ Completion: static audit, deterministic tests, compilation, and real-client trac
 - Notifications return errors or reorder -> use API 33 submission status, one in-flight send, and `onNotificationSent` before advancing.
 - Client sees stale services -> version database, wait for publication callbacks, send/test Service Changed behavior, and rediscover.
 - Connected-device query throws -> use the documented `BluetoothManager` replacement with `GATT`, not unsupported `BluetoothGattServer` query methods.
-- API 37.2 symbol fails compilation -> guard against the actual compile SDK; 37.0/37.1 stubs lack the new connection-update callback/threshold APIs.
+- Server `onConnectionUpdated` fails compilation -> verify the 37.2 compile SDK; the public override is absent in 37.0/37.1 stubs. Client-only threshold settings belong to `android-ble`.

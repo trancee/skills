@@ -1,15 +1,15 @@
 ---
 name: dokka
 description: "Configures, generates, publishes, migrates, and troubleshoots Dokka API documentation for Kotlin and mixed Kotlin/Java projects. Use when adding Dokka to Gradle, Maven, or CLI builds; configuring source sets, visibility, links, samples, module or package documentation, HTML or Javadoc output, multi-project aggregation, javadoc JARs, plugins, or DGP v1-to-v2 migration. Don't use for general prose documentation, KDoc style review without Dokka generation, Java's javadoc tool alone, or developing Dokka itself."
-compatibility: "Current Dokka is 2.3.0; K1 analysis is removed. The Gradle guide requires Gradle 7.6+, Kotlin Gradle plugin 1.9+, and Android Gradle plugin 7.0+ where applicable; also satisfy the selected KGP's Gradle/AGP matrix. Maven and CLI paths require a Java runtime. Helper requires Python 3.11+."
+compatibility: "Current Dokka is 2.3.1; K1 analysis is removed. The Gradle guide requires Gradle 7.6+, Kotlin Gradle plugin 1.9+, and Android Gradle plugin 7.0+ where applicable; also satisfy the selected KGP's Gradle/AGP matrix. Maven and CLI paths require a Java runtime. Helper requires Python 3.11+."
 metadata:
   category: "documentation"
   source: "https://kotlinlang.org/docs/dokka-introduction.html"
-  sourceVersion: "Dokka v2.3.0 (released tag; release notes)"
+  sourceVersion: "Dokka v2.3.1@f2ceafb1da6e79027e8dd5504b1fa9ed44a50057"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-30T14:08:32+02:00"
-  updatedBy: "github-copilot/gpt-6.1-sol"
-  updatedAt: "2026-11-17T21:25:29+01:00"
+  updatedBy: "github-copilot/gpt-6.2-sol"
+  updatedAt: "2026-12-18T22:05:54+01:00"
 ---
 
 # Dokka
@@ -89,7 +89,7 @@ Completion: every intended module appears once and every inter-module link resol
 2. OPEN generated entry pages and inspect navigation, signatures, source-set tabs, KDoc/Javadoc, samples, package/module pages, source links, external links, assets, and footer.
 3. SEARCH generation output for unresolved links, warnings, duplicate pages, empty modules, and missing source sets.
 4. SEED one undocumented visible declaration when warnings gate CI; require failure, document/fix it, then require success.
-5. RE-RUN without source/config changes; require the Gradle task to become up-to-date/from cache where supported. For DGP v2 on 2.3.0, also verify configuration-cache reuse and Project Isolation where enabled by the repository.
+5. RE-RUN without source/config changes; require the Gradle task to become up-to-date/from cache where supported. For DGP v2 on 2.3.0+, also verify configuration-cache reuse and Project Isolation where enabled by the repository.
 
 Completion: output is consumable, warnings match policy, and repeated generation is stable.
 

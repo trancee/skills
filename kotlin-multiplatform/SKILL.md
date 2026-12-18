@@ -1,15 +1,15 @@
 ---
 name: kotlin-multiplatform
 description: "Designs, configures, migrates, tests, and publishes Kotlin Multiplatform projects. Use when choosing targets and source sets, applying hierarchy templates, sharing dependencies, introducing expect/actual or platform interfaces, configuring Android, JVM, JS, Wasm or Native compilations, running target tests, publishing root and target variants, or diagnosing source-set and variant-resolution failures. Don't use for single-platform Kotlin, Compose UI implementation, Apple framework or Objective-C interop, Gradle-only compiler and cache tuning, or platform application code unrelated to sharing."
-compatibility: "Current Kotlin Multiplatform plugin 2.4.21 is fully supported with Gradle 7.6.3–9.7.0, AGP 8.5.2–9.3.1, and Xcode 26.4. Target build/test support depends on host. Helper requires Python 3.11+."
+compatibility: "Kotlin Multiplatform plugin 2.5.0 fully supports Gradle 8.14–9.8.1, AGP 8.8.2–9.4.1, and Xcode 27.0. Target build/test support depends on host. Helper requires Python 3.11+."
 metadata:
   category: "kotlin-multiplatform"
   source: "https://kotlinlang.org/docs/multiplatform/get-started.html"
-  sourceVersion: "Kotlin 2.4.21@9180ce6a7a7d3627f88b424717583f28ddca052d"
+  sourceVersion: "Kotlin 2.5.0@9e595e8c8769c928d75875e38cf9daa27f10105e"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-30T15:40:43+02:00"
-  updatedBy: "github-copilot/gpt-6.1-sol"
-  updatedAt: "2026-11-17T21:25:29+01:00"
+  updatedBy: "github-copilot/gpt-6.2-sol"
+  updatedAt: "2026-12-18T22:05:54+01:00"
 ---
 
 # Kotlin Multiplatform

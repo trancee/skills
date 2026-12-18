@@ -4,11 +4,11 @@ description: "Finds/parses/integrates NIST CAVP and ACVP vectors. Use for primit
 metadata:
   category: "cryptography"
   source: "https://csrc.nist.gov/projects/cryptographic-algorithm-validation-program/"
-  sourceVersion: "CAVP page revision 2026-09-22; ACVP protocol 1.0; draft-ietf-acvp-spec-01 (published 2026-10-30)"
+  sourceVersion: "CAVP page revision 2026-12-16; ACVP protocol 1.0; NIST-hosted draft-ietf-acvp-spec-01 (2026-12-16 build)"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-28T19:38:42+02:00"
-  updatedBy: "github-copilot/gpt-6.1-sol"
-  updatedAt: "2026-11-17T21:25:29+01:00"
+  updatedBy: "github-copilot/gpt-6.2-sol"
+  updatedAt: "2026-12-18T22:07:16+01:00"
 ---
 
 # NIST CAVP/ACVP
@@ -16,7 +16,8 @@ metadata:
 ## 1. Track
 
 - static CAVP: deterministic offline legacy regression
-- ACVP/ACVTS: capability-matched current vectors/client/validation prep
+- public ACVP examples: pinned offline regression for exact algorithm/mode/revision
+- ACVTS: capability-matched vectors/client/validation prep
 - Demo: practice only
 - Production: certificate path only via accredited CST/17ACVT lab
 - static/Demo success != certificate
@@ -39,19 +40,15 @@ Distinguish nearby operations (`GCM`/`GMAC`, `sigVer`/`sigGen`, full algorithm/c
 
 - static -> READ `references/legacy-vectors.md`; HTTPS; temp download; archive test; path/symlink safety; SHA-256; atomic rename; same checks nested archives
 - preserve original + landing/direct URLs + UTC retrieval + digest + algorithm/revision/operation + members/README/governing doc
-- ACVP -> READ `references/acvp.md`; preserve envelope/IDs; secrets never repo/argv/chat/log
+- public ACVP examples -> `references/algorithm-sources.md`; acquire same-pin prompt + expected results
+- ACVTS exchange -> `references/acvp.md`; preserve envelope/IDs; secrets never repo/argv/chat/log
 
 ## 5. Parse
 
 1. READ bundled README + governing spec.
-2. Legacy CAVS = ordered headers/fields/repeats/markers/cases/source lines, not INI.
-3. RUN:
-   ```bash
-   python3 scripts/check-rsp.py path/to/vectors
-   ```
-4. Add `--require-field`, `--hex-field`, `--allow-marker` only from selected spec.
-5. PRESERVE empty values, leading zeros, widths, repeats, bit lengths, case IDs.
-6. REJECT malformed hex, unknown revision/type, impossible length, missing field, duplicate singleton, unsupported bit input.
+2. Legacy CAVS: ordered headers/fields/repeats/markers/cases/source lines, not INI. RUN `python3 scripts/check-rsp.py path/to/vectors`; add `--require-field`, `--hex-field`, `--allow-marker` only from selected spec.
+3. ACVP JSON: classify bare sample vs protocol envelope; validate root, IDs, and exact algorithm schema. Kotlin artifact parsing -> `libacvp-json-kotlin`.
+4. PRESERVE empty values, leading zeros, widths, repeats, bit lengths, case IDs. REJECT malformed hex, unknown revision/type, impossible length, missing required field, duplicate singleton, unsupported bit input.
 
 ## 6. Execute
 
@@ -65,11 +62,10 @@ Static:
 - randomized generation: only controlled entropy/nonce/private-state seam
 
 ACVP:
-1. Register implemented capabilities+prerequisites only.
-2. Preserve every `vsId/tgId/tcId`; dispatch exact algorithm/revision/mode/group/`testType`; unknown=>FAIL CLOSED.
-3. Emit spec-required response fields/order; one response per `vsId`.
-4. Submit; retrieve disposition; diagnose by original IDs.
-5. Expected endpoint only if `isSample:true`; Production independent.
+1. Preserve every `vsId/tgId/tcId`; dispatch exact algorithm/revision/mode/group/`testType`; unknown=>FAIL CLOSED.
+2. Emit spec-required response fields/array order; one response per `vsId`.
+3. Offline -> compare against matching expected results locally by ID; no registration/submission.
+4. ACVTS -> register implemented capabilities+prerequisites before fetching; submit and retrieve session disposition. Sample-only diagnostics never a Production dependency.
 
 ## 7. Coverage+report
 

@@ -1,15 +1,15 @@
 ---
 name: spotless
 description: "Configures, applies, verifies, migrates, and troubleshoots Spotless formatting for Gradle and Maven projects. Use when adding Spotless, selecting and pinning formatter steps, defining targets and exclusions, enforcing formatting in CI, ratcheting legacy code, managing line endings or license headers, or diagnosing non-idempotent and formatter dependency failures. Don't use for direct ESLint, Prettier, or ktlint invocation, SBT integration, general lint-rule design, IDE-only formatting, or Spotless library development."
-compatibility: "Current Gradle plugin 8.11.0 requires JRE 17+ and Gradle 8.1+; current Maven plugin 3.11.0 requires JRE 17+ and Maven 3.1+. Older runtimes require the documented legacy plugin line. Helper requires Python 3.11+."
+compatibility: "Gradle plugin 8.12.0 requires JRE 17+ and Gradle 8.1+; Maven plugin 3.12.0 requires JRE 17+ and Maven 3.1+. Older runtimes require the documented legacy plugin line. Helper requires Python 3.11+."
 metadata:
   category: "testing-quality"
   source: "https://github.com/diffplug/spotless"
-  sourceVersion: "Gradle plugin 8.11.0@8d2edae00c4c28b1af36ec021bf1c82435558421; Maven plugin 3.11.0@8b62f5a606230db0bf45f9315fd9cc32ddc19e25"
+  sourceVersion: "Gradle plugin 8.12.0@e5df788483d5a8cd81070a9c023c14792f8bc6b9; Maven plugin 3.12.0@f267ef57e58525b9b998117e684e8cc1031f3a8d"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-30T13:56:22+02:00"
-  updatedBy: "github-copilot/gpt-6.1-sol"
-  updatedAt: "2026-11-17T21:25:29+01:00"
+  updatedBy: "github-copilot/gpt-6.2-sol"
+  updatedAt: "2026-12-18T22:05:54+01:00"
 ---
 
 # Spotless

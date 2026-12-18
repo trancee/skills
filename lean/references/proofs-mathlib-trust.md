@@ -1,6 +1,6 @@
 # Proof development, Mathlib, and validation trust
 
-Use Lean **4.36.0** as the standalone baseline; preserve the consumer's actual compiler/dependency pins. The official [Theorem Proving in Lean](https://lean-lang.org/theorem_proving_in_lean4/) tutorial was previously checked as targeting **4.33.0**. Use the [versioned language reference](https://lean-lang.org/doc/reference/4.36.0/) for current behavior.
+Use the consumer's compiler/dependency pins; the standalone example targets Lean 4.37.1. The official [Theorem Proving in Lean](https://lean-lang.org/theorem_proving_in_lean4/) tutorial was previously checked as targeting **4.33.0**. Use the matching versioned reference; 4.37 migration guidance below uses the [4.37.0 notes](https://lean-lang.org/doc/reference/4.37.0/releases/v4.37.0/).
 
 ## Establish the statement before searching for a proof
 
@@ -34,6 +34,8 @@ Sources: [tactic proofs](https://lean-lang.org/doc/reference/4.36.0/Tactic-Proof
 
 In 4.36, `simp [← p]` is an error when `p` is a simproc or simp extension; remove the unsupported reverse modifier rather than assuming it reverses that procedure. `bv_decide +uf` adds congruence reasoning for uninterpreted functions returning `Bool` or `BitVec`, restricted to their non-dependent `Bool`/`BitVec` arguments; it retains the native-proof trust boundary below. `grind` supports more bit-vector operations, characters and `Fin`; its new normalizer is not the default, so do not change normalizer options merely for a release bump.
 
+For 4.37 proof repairs, `grind` uses a total branch budget (`branches`); positive legacy `splits` values are ignored, and `splits := 0` still disables splitting. Use `+verbose` for the failed goal and diagnostics. If `rw [f]` exposes a `have`/`let` and `split` cannot split a dependent condition, try `dsimp only` after rewriting or use `simp only [f]`. Experimental `vcgen +jp` verifies shared code after a conditional once; replace removed `simplifying_assumptions [...]` with `vcgen [...] simp [...]`. Keep the postcondition unchanged.
+
 ## Use a compatible Mathlib project and cache
 
 1. Existing project: preserve `lean-toolchain`, declared dependencies, and `lake-manifest.json`. Build the relevant modules under that pin; get matching caches through `lake exe cache get` where needed. This cache executable comes from Mathlib, not an arbitrary Lean installation. Cache retrieval is not theorem validation.
@@ -42,14 +44,14 @@ In 4.36, `simp [← p]` is an error when `p` is a simproc or simp extension; rem
    lake +leanprover-community/mathlib4:lean-toolchain new MyMathlibProject math
    ```
    This follows Mathlib's development toolchain, **not necessarily stable Lean**. Resolve and record its actual toolchain when generating the project. Retain the generated compiler pin/manifest; do not overwrite an unrelated project's toolchain with that value.
-3. New project deliberately on **stable 4.36.0**: generate a `lib` package with `lake +leanprover/lean4:v4.36.0 new MathDemo lib`, then add this to its TOML configuration:
+3. New project deliberately on **stable 4.37.1**: generate a `lib` package with `lake +leanprover/lean4:v4.37.1 new MathDemo lib`, then add this to its TOML configuration:
    ```toml
    [[require]]
    name = "mathlib"
    git = "https://github.com/leanprover-community/mathlib4.git"
-   rev = "v4.36.0"
+   rev = "v4.37.1"
    ```
-   This tag resolves to `fc4f59e577feb1a4956671bc04ac18aaaf8cd842`; the release bumps its toolchain to Lean 4.36.0. In the new package, intentionally resolve with `lake update`. Mathlib's post-update hook may fetch caches; `MATHLIB_NO_CACHE_ON_UPDATE=1` skips that fetch when a targeted cache will be requested separately. Commit/review the resulting pins rather than repeatedly updating to fix imports.
+   This tag resolves to `58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf` and [pins Lean 4.37.1](https://github.com/leanprover-community/mathlib4/blob/v4.37.1/lean-toolchain). In the new package, intentionally resolve with `lake update`. Mathlib's post-update hook may fetch caches; `MATHLIB_NO_CACHE_ON_UPDATE=1` skips that fetch when a targeted cache will be requested separately. Commit/review the resulting pins rather than repeatedly updating to fix imports.
 4. Optional stable Mathlib smoke -> copy `assets/MathlibProof.lean` to the package root and add another `[[lean_lib]]` table with `name = "MathlibProof"`. Run:
    ```bash
    lake exe cache get Mathlib.Tactic.Ring
@@ -58,11 +60,11 @@ In 4.36, `simp [← p]` is an error when `p` is a simproc or simp extension; rem
    Use a **module name** for a dependency's cache request; `Mathlib/Tactic/Ring.lean` is not an existing relative path in a downstream package root. The fixture's `module` header and `public section` preserve Mathlib's module-system discipline and export `SkillMathDemo.binomialSquare`; its previously observed axiom report was `[propext]` under 4.35.0. Recheck the report under the selected pin.
 5. Cache miss -> inspect actual revision/toolchain/source edits and the cache CLI help. Rebuild compatible source if no matching cache exists. Do not mix `.olean` versions, disable TLS verification, or switch to an untrusted/`--unsafe` cache scope merely to obtain a green build.
 
-Sources: [official manual setup](https://lean-lang.org/install/manual/), [Mathlib tagged configuration and cache implementation](https://github.com/leanprover-community/mathlib4/tree/fc4f59e577feb1a4956671bc04ac18aaaf8cd842), [Mathlib source API documentation](https://leanprover-community.github.io/mathlib4_docs/).
+Sources: [official manual setup](https://lean-lang.org/install/manual/), [Mathlib tagged configuration and cache implementation](https://github.com/leanprover-community/mathlib4/tree/58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf), [Mathlib source API documentation](https://leanprover-community.github.io/mathlib4_docs/).
 
 ## Validate at the required trust level
 
-The [official validation guide](https://lean-lang.org/doc/reference/4.36.0/ValidatingProofs/) distinguishes ordinary mistakes from actively misleading proofs. Unreviewed AI-generated imports/build code are untrusted executable inputs. Review/isolate **before** building, not after a suspicious result.
+The [official validation guide](https://lean-lang.org/doc/reference/4.37.0/ValidatingProofs/) distinguishes ordinary mistakes from actively misleading proofs. Unreviewed AI-generated imports/build code are untrusted executable inputs. Review/isolate **before** building, not after a suspicious result.
 
 | Level | Evidence established / boundary |
 | --- | --- |
@@ -73,6 +75,8 @@ The [official validation guide](https://lean-lang.org/doc/reference/4.36.0/Valid
 | `--paranoid` on check/comparator | Requires all bundled external checkers as well; stronger implementation diversity, not elimination of logical/specification assumptions |
 
 For a delivered theorem, permit only the declared policy. Standard Lean axioms are `propext`, `Classical.choice`, `Quot.sound`; an empty list is also valid. `sorryAx` indicates incomplete proof in the theorem or a dependency. A custom axiom makes the result conditional on that assumption; record/review it rather than calling it an unconditional proof.
+
+On 4.37+, `lake check --json` and `lake comparator --json` emit machine-readable reports for automation. Retain the exit status and intended target or challenge; JSON output itself is not proof acceptance. Also re-audit constructive proofs after an upgrade: 4.37's `WellFounded.fix` depends on `Classical.choice` even though compiled code and its recursion equations are unchanged.
 
 Native evaluation (`decide +native`, and tactics using it such as `bv_decide`) introduces dedicated `_native` axioms since Lean 4.29. The older `Lean.trustCompiler` machinery is removed in 4.35. Inspect the **actual** axiom list and acknowledge compiler/runtime correspondence assumptions. Ordinary `decide`, `#eval` output and native proof modes are not interchangeable. The helper's standard-axiom policy deliberately rejects native/custom assumptions.
 

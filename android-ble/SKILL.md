@@ -5,11 +5,11 @@ compatibility: "Targets Android 17/API 37 while preserving explicit branches for
 metadata:
   category: "bluetooth"
   source: "https://developer.android.com/develop/connectivity/bluetooth/ble/ble-overview"
-  sourceVersion: "Android BLE overview 2026-02-26; Android 17 API 37/37.1 documentation 2026-08-28; supplied articles reviewed 2026-08-30"
+  sourceVersion: "Android BLE overview and Android 17 behavior/API references; stable Android SDK 37.2 r2 and official 37.1–37.2 Bluetooth API diff"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-30T23:09:17+02:00"
-  updatedBy: "github-copilot/gpt-6.1-sol"
-  updatedAt: "2026-10-18T17:55:52+02:00"
+  updatedBy: "github-copilot/gpt-6.2-sol"
+  updatedAt: "2026-12-18T22:08:10+01:00"
 ---
 
 # Android BLE
@@ -66,7 +66,7 @@ Completion: start/stop/failure/permission/Bluetooth-toggle/process-death paths p
 
 READ `references/gatt-lifecycle.md`.
 
-1. ON API 37+, construct `BluetoothGattConnectionSettings` and call `connectGatt(settings, executor, callback)`; set transport, direct/auto-connect, automatic MTU, opportunistic mode, and supported thresholds deliberately.
+1. ON API 37+, construct `BluetoothGattConnectionSettings` and call `connectGatt(settings, executor, callback)`; choose transport, direct/auto-connect, automatic MTU, and opportunistic mode independently. RSSI/pathloss threshold setters require API 37.2, not merely API 37.
 2. ON older APIs, use the least-ambiguous `connectGatt` overload and explicit LE transport where required; isolate the compatibility branch.
 3. ASSIGN a monotonically increasing connection epoch. Ignore callbacks from stale `BluetoothGatt` instances/epochs after cancel, disconnect, close, permission loss, or reconnect.
 4. TRANSITION connect -> discover -> configure MTU/subscriptions -> ready. Evaluate both callback `status` and state; connection state alone is insufficient.
@@ -123,7 +123,7 @@ Completion: bond loss/repair/rejection, address rotation, and protected GATT acc
 
 READ `references/testing.md`.
 
-1. COMPILE with API 37/37.1 SDK and run lint for target 37 plus supported older branches.
+1. COMPILE with the SDK needed by the selected symbols (37.2 for minor-release APIs), and run lint for target 37 plus supported older branches.
 2. RUN instrumentation on Android 17 and representative Android 12–16/OEM devices for permissions, scan/advertise, direct/auto connection, service cache, operations, subscriptions, background/process death, bond repair, and user stop.
 3. USE Android 17 compatibility toggles/ADB commands for audio behaviors where documented; capture logcat, bugreport/dumpsys, HCI snoop, callbacks, epochs, and statuses.
 4. TEST platform API availability branches without reflection/string constant fallbacks and verify release manifest merging.

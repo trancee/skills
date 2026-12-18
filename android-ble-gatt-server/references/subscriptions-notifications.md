@@ -2,12 +2,9 @@
 
 CCCD UUID: `00002902-0000-1000-8000-00805f9b34fb`.
 
-Accepted little-endian values:
-- disable: `00 00`
-- notifications: `01 00`, only with `PROPERTY_NOTIFY`
-- indications: `02 00`, only with `PROPERTY_INDICATE`
+Validate the little-endian bit field: `00 00` disables, `01 00` requires `PROPERTY_NOTIFY`, `02 00` requires `PROPERTY_INDICATE`; reserved bits must be zero. [Core 6.3 GATT §3.3.3.3](https://www.bluetooth.com/wp-content/uploads/Files/Specification/HTML/Core_v6.3/out/en/host/generic-attribute-profile--gatt-.html) permits rejecting `03 00`; if accepting both, select notification where acknowledgment is not required and indication where it is. Do not send both for the same update.
 
-Track selected mode by server generation + device + characteristic instance. Do not store it in the shared descriptor. Validate offset, exact two-byte length, link security, and application authorization. Read callbacks return the requesting device’s mode.
+Track active state by server generation + device + characteristic instance, not the shared descriptor. Validate offset, exact two-byte length, link security, and application authorization. Persist settings for bonded peers by bond identity and stable logical attribute if the platform does not restore them; invalidate when the bond is removed/replaced or the attribute no longer exists. Restore configuration independently of per-connection authorization/queues. For unbonded connections, start from zero.
 
 Outbound queue item: monotonic ID, generation, device, characteristic instance, confirm flag, copied bytes, enqueue time, and caller result. Enforce value <= 512 and product/effective-MTU payload policy.
 

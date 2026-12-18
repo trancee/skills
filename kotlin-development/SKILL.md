@@ -4,11 +4,11 @@ description: "Implements/reviews/builds/tests/debugs Kotlin across JVM, Android,
 metadata:
   category: "kotlin-multiplatform"
   source: "https://kotlinlang.org/docs/home.html"
-  sourceVersion: "Kotlin 2.4.21@9180ce6a7a7d3627f88b424717583f28ddca052d"
+  sourceVersion: "Kotlin 2.5.0@9e595e8c8769c928d75875e38cf9daa27f10105e"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-30T10:56:53+02:00"
-  updatedBy: "github-copilot/gpt-6.1-sol"
-  updatedAt: "2026-11-17T21:25:29+01:00"
+  updatedBy: "github-copilot/gpt-6.2-sol"
+  updatedAt: "2026-12-18T22:05:54+01:00"
 ---
 
 # Kotlin development

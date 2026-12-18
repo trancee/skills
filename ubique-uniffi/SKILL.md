@@ -1,23 +1,23 @@
 ---
 name: ubique-uniffi
-description: "Integrates Rust with Kotlin Multiplatform using Ubique's UniFFI bindings. Use when configuring ch.ubique.uniffi.plugin and ch.ubique.uniffi:runtime, generating bindings with uniffi-bindgen-kotlin-multiplatform, sharing Rust objects across modules, selecting Android/JVM/Native builds, or migrating Ubique and legacy Trixnity integrations. Don't use for Gobley plugins, stock UniFFI Swift/Python generators, Kotlin-to-Swift framework export, or JS/Wasm interop."
-compatibility: "Baseline: Ubique plugin/runtime/bindgen 1.3.5 with UniFFI exactly 0.32.0; Rust >=1.91, Gradle >=9.6.1, Kotlin >=2.4.0, JDK >=17. Android requires AGP 9 Android-KMP plugin and NDK; Apple execution requires macOS/Xcode. Native requires cinterop commonization. Lockfile helper requires Python 3.11+. Keep Gradle within the selected KGP's validated range."
+description: "Integrates Rust with Kotlin Multiplatform using OxiKT (formerly Ubique UniFFI). Use when configuring dev.oxikt.gradle.plugin and dev.oxikt:runtime, generating bindings with uniffi-bindgen-kotlin-multiplatform, sharing Rust objects across modules, selecting Android/JVM/Native builds, or migrating ch.ubique.uniffi and legacy Trixnity integrations. Don't use for Gobley plugins, stock UniFFI Swift/Python generators, Kotlin-to-Swift framework export, or JS/Wasm interop."
+compatibility: "OxiKT 1.5.0 requires UniFFI exactly 0.32.0; Rust >=1.91, Gradle >=9.6.1, Kotlin >=2.4.0, JDK >=17. Android requires AGP 9 Android-KMP plugin and NDK; Apple execution requires macOS/Xcode. Native requires cinterop commonization. Lockfile helper requires Python 3.11+. Keep Gradle within the selected KGP's validated range."
 metadata:
   category: "kotlin-multiplatform"
-  source: "https://github.com/UbiqueInnovation/uniffi-kotlin-multiplatform-bindings"
-  sourceVersion: "v1.3.5@cb4a1bbaf6b9279b4aa0b72ae17c3eb25b4cd836; UniFFI 0.32.0; tagged README/CHANGELOG and release notes reviewed; Kotlin v2.4.21@9180ce6a7a7d3627f88b424717583f28ddca052d"
+  source: "https://github.com/UbiqueInnovation/oxikt"
+  sourceVersion: "OxiKT v1.5.0@a98174816d5cd3b71f89c5c87b140e1887563387; UniFFI 0.32.0; Kotlin example pin 2.4.21"
   createdBy: "github-copilot/gpt-6.1-sol"
   createdAt: "2026-10-08T13:30:08+02:00"
-  updatedBy: "github-copilot/gpt-6.1-sol"
-  updatedAt: "2026-11-17T21:25:29+01:00"
+  updatedBy: "github-copilot/gpt-6.2-sol"
+  updatedAt: "2026-12-18T22:05:54+01:00"
 ---
 
-# Ubique UniFFI Kotlin Multiplatform
+# OxiKT (Ubique UniFFI)
 
 ## Step 1: Select the fork and version contract
 
 1. Record owning Gradle modules, Cargo packages/workspace, Rust library names, Kotlin packages, shared types, target/host matrix, release/publication scope, and installed toolchain tuple.
-2. Read `references/versions-generation.md`. Pin the **Ubique** plugin, shared runtime, and generator together; pin UniFFI separately to the exact supported version. Latest source/docs can differ from published releases.
+2. Read `references/versions-generation.md`. Pin the **OxiKT** plugin, shared runtime, and generator together; pin UniFFI separately to the exact supported version. Use the migration branch for existing `ch.ubique.uniffi` builds.
 3. Route Gobley `dev.gobley.*` integration to `gobley`; preserve a single fork per integration. Route general toolchain/hierarchy work to `kotlin-gradle` / `kotlin-multiplatform` and framework-to-Swift export to `kotlin-native-apple-interop`.
 4. Treat unsupported Kotlin targets as configuration failures, not working stubs. Specify only shipped targets on capable hosts.
 
@@ -39,10 +39,10 @@ Gate: version graph and default-allocator/shared-crate invariants hold before cr
 ## Step 3: Configure and generate one module
 
 1. Read `references/gradle-targets.md`.
-2. Apply KMP plus the unified `ch.ubique.uniffi.plugin`; configure Maven Central for plugin and dependency resolution. Do not add Gobley's separate Cargo/Rust/UniFFI plugins or compiler-plugin assumptions.
+2. Apply KMP plus the unified `dev.oxikt.gradle.plugin`; configure Maven Central for plugin and dependency resolution. Do not add Gobley's separate Cargo/Rust/UniFFI plugins or compiler-plugin assumptions.
 3. Set `cargo.packageDirectory` only when the manifest is outside the Gradle module. Select one `generateFromLibrary()` or `generateFromUdl { udlFile = ... }`; neither is implicit.
 4. Proc macros -> export the API and call `uniffi::setup_scaffolding!()` once. UDL -> retain generated/include scaffolding; do not add a second setup macro to the same crate.
-5. Set package ownership with `packageName` in the generation block or root-level `package_name` in `uniffi.toml`; Gradle takes precedence in 1.3.x.
+5. Set package ownership with `packageName` in the generation block or root-level `package_name` in `uniffi.toml`; Gradle takes precedence for the owning crate.
 6. Keep automatic runtime/dependencies unless all replacements are explicitly owned. Runtime version must match the generator/plugin across modules.
 7. Any Native target -> set `kotlin.mpp.enableCInteropCommonization=true`. Use the 1.3.1 published-runtime commonizer fix rather than cloning the runtime into the app or suppressing Native diagnostics.
 8. New host-JVM proof -> copy settings/build assets and `assets/Smoke.kt` to `src/jvmMain/kotlin/Smoke.kt`; run `./gradlew interopSmoke` using a compatible wrapper. Existing project -> merge required configuration only.
@@ -64,7 +64,7 @@ Gate: real cross-boundary calls preserve type identity, values, errors, ownershi
 
 1. Read `references/gradle-targets.md`; discover effective tasks with `./gradlew :module:tasks --all`.
 2. JVM debug -> host binary only. `-PreleaseBuild=true` also expands desktop target builds; provision the cross toolchains before release/publication. Rust libraries live in JVM resources, not Gobley's separate runtime-classifier JAR scheme.
-3. Android -> use AGP 9 `com.android.kotlin.multiplatform.library` with `kotlin { android { ... } }`; pin NDK and deliberate debug ABIs. Release still builds all supported Android ABIs. Verify runtime/crate native libraries, host-test resources, R8 rules, and actual packaged release behavior.
+3. Android -> use AGP 9 `com.android.kotlin.multiplatform.library` with `kotlin { android { ... } }`; pin NDK and deliberate debug ABIs. Release still builds all supported Android ABIs. Verify APK/AAR native libraries and R8 rules separately from JVM host-test classpath libraries.
 4. Native -> verify generated C headers, runtime cinterop identity/commonization, static linkage, deployment floors, and device/simulator architecture. With `cargo.prebuiltLibraries`, verify the Cargo-style directory layout and `.native-static-libs` sidecar next to each static library; see `references/gradle-targets.md`. Apply the Rustup linker override only to an evidenced LLVM mismatch.
 5. Publish to a disposable repository and resolve a separate consumer when publication changes. Compile-only success does not prove the shared runtime's native library is packaged or loaded.
 

@@ -5,11 +5,11 @@ compatibility: "Build/sign execution requires a remote macOS account, full compa
 metadata:
   category: "build-delivery"
   source: "https://developer.apple.com/documentation/technotes/tn3161-inside-code-signing-certificates"
-  sourceVersion: "Apple signing threads 690923/253761477; current Xcode external-agent guide; Xcode 27.2 stable system requirements; historical Xcode 27 headless preview; MobileBuildMCP 2.7.1@d13ff0c707b0681769cf31da0eb42c4f94ceafff"
+  sourceVersion: "Apple signing threads 690923/253761477; Xcode 27.3 stable release notes and external-agent guide; historical Xcode 27 headless preview; MobileBuildMCP 2.7.1@d13ff0c707b0681769cf31da0eb42c4f94ceafff"
   createdBy: "github-copilot/gpt-6.1-sol"
   createdAt: "2026-10-07T12:13:08+02:00"
-  updatedBy: "github-copilot/gpt-6.1-sol"
-  updatedAt: "2026-11-17T21:25:29+01:00"
+  updatedBy: "github-copilot/gpt-6.2-sol"
+  updatedAt: "2026-12-18T22:08:10+01:00"
 ---
 
 # Remote Xcode signing

@@ -99,6 +99,8 @@ Build annotations with `AnnotationSpec`; pass class references with `%T` and mem
 
 In 2.4.0, annotation array arguments use `[]` syntax, and context parameters are emitted after annotations in `FunSpec` and `PropertySpec`. Keep annotations/context parameters in the structured model rather than compensating with raw declaration text.
 
+[KotlinPoet 2.5.0](https://github.com/square/kotlinpoet/releases/tag/2.5.0) models companion extensions and blocks and deprecates context receiver support. Gate companion syntax on the consumer's Kotlin feature flags; prefer context parameters over context receivers when the consumer supports them.
+
 KDoc is code-like formatted content. Escape external prose through `%L` only after treating it as trusted text content appropriate for KDoc, and test closing comment sequences, brackets, links, dollar signs, and newlines. Never allow arbitrary input to terminate KDoc and inject source.
 
 ## Type reflection conversions

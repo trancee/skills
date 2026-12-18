@@ -4,11 +4,11 @@ description: "Installs/configures/builds/deploys/debugs xtool SwiftPM iOS apps o
 metadata:
   category: "build-delivery"
   source: "https://xtool.sh/"
-  sourceVersion: "xtool 1.24.0@70e1568fdfcb20b560774057cd783f02361293b9; Swift 6.4/Xcode 27 install guide checked 2026-11-17"
+  sourceVersion: "xtool 1.25.1@8c65edfb55d29bdadb8b854a0915400955f61c0c; 1.25.0 release notes and GHSA-fjh4-3q2j-6vh6; pinned Swift 6.4/Xcode 27.1 Linux guide"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-28T19:26:56+02:00"
-  updatedBy: "github-copilot/gpt-6.1-sol"
-  updatedAt: "2026-11-17T21:25:29+01:00"
+  updatedBy: "github-copilot/gpt-6.2-sol"
+  updatedAt: "2026-12-18T22:06:02+01:00"
 ---
 
 # xtool
@@ -22,7 +22,7 @@ metadata:
 
 ## 2. Preflight
 
-Resolve `scripts/` from the activated package, not the target Swift project. Current Linux baseline: official Swift 6.4 + Xcode 27; refresh the host guide before installing.
+Resolve `scripts/` from the activated package, not the target Swift project. Documented Linux tuple for 1.25.1: official Swift 6.4 + Xcode 27.1; match the host guide to the selected xtool release before installing.
 
 ```bash
 python3 scripts/check-environment.py --min-swift 6.4
@@ -34,7 +34,7 @@ Resolve missing executable/host/version first. Linux Swift under `/usr` => warni
 ## 3. Install+setup
 
 1. Install current AppImage (Linux/WSL) or Homebrew/app (macOS); CLI on `PATH`; executable bit preserved.
-2. Upgrade: retain prior binary until new binary builds existing project.
+2. Upgrade: retain prior binary until the new binary builds the existing project. On shared Linux hosts, follow the credential storage remediation in `references/linux-wsl.md` before using persisted credentials; do not revert to an affected release.
 3. VERIFY `xtool --version` + `xtool --help`.
 4. RUN interactive `xtool setup`.
 5. Human enters API key/password/2FA only in xtool prompt; never chat/argv/log/history.
@@ -76,7 +76,8 @@ Resolve missing executable/host/version first. Linux Swift under `/usr` => warni
 ## 7. Diagnose+report
 
 - missing CLI -> `PATH`, location, AppImage mode
-- auth -> `xtool help auth`; Apple ID HTTP 503 => check for xtool 1.24.0's authentication fix before retrying; repair without SDK re-extract
+- auth -> `xtool help auth`; on older pins compare the 1.24.0 HTTP 503 fix and 1.25.0 SMS 2FA/non-2FA login fixes before retrying; repair auth without SDK re-extract
+- cache/temp storage -> from 1.25.0, use `XTL_TMPDIR` for an explicit location; `TMPDIR` no longer controls it. Do not script against the default path.
 - SDK -> `xtool help sdk`, XIP, disk, exact pairing
 - framework links/SDK aliases/`SwiftShims`/`Darwin`/module map -> supported Xcode point release, not hand patch
 - device -> isolate USB transport, pairing, Developer Mode, signing, install, launch

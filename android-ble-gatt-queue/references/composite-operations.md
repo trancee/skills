@@ -12,7 +12,9 @@ Choose notify versus indicate from characteristic properties/product contract. M
 
 ## Reliable write
 
-Treat `beginReliableWrite`, each write + `onCharacteristicWrite` value verification, `executeReliableWrite`/`abortReliableWrite`, and `onReliableWriteCompleted` as one exclusive transaction. No ordinary operation interleaves. Abort on mismatch, cancellation before execute, status failure, or timeout; reset connection if final state is uncertain.
+The [callback documentation](https://developer.android.com/reference/android/bluetooth/BluetoothGattCallback#onCharacteristicWrite(android.bluetooth.BluetoothGatt,android.bluetooth.BluetoothGattCharacteristic,int)) calls for comparing the peer's prepare-write echo with the original bytes. There is no public callback value parameter, and [current AOSP `BluetoothGatt`](https://android.googlesource.com/platform/packages/modules/Bluetooth/+/refs/heads/main/framework/java/android/bluetooth/BluetoothGatt.java) receives the internal echo but does not publish it on the callback characteristic. Neither `GATT_SUCCESS` nor comparing the enqueued bytes against the original request verifies the echo. Expose this feature only on a stack verified to supply it; otherwise use a peer-supported staging/commit protocol or report the capability unsupported.
+
+Where verified, own `beginReliableWrite` -> each write/callback/echo -> `executeReliableWrite` -> `onReliableWriteCompleted` exclusively. Abort on unavailable/mismatched echo, cancellation before execute, or status failure; retire the connection on timeout or uncertain terminal state.
 
 ## Discovery/configuration
 

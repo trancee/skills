@@ -7,7 +7,7 @@ Unit/state-machine tests with fake delegate events:
 - ordered partial/full discovery and `didModifyServices` invalidation
 - read versus notification routing through `didUpdateValueFor`
 - with-response write completion/error; without-response capacity false/ready resume
-- maximum-write chunk boundaries, cancellation, timeout, and late callback rejection
+- maximum-write chunk boundaries; notification during a read; timeout then late callback before reuse of the same attribute route
 - set-notify success/error/disable and event stream lifetime
 - local service add/advertising callbacks
 - ATT read offsets and exact one response

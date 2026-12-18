@@ -1,15 +1,15 @@
 ---
 name: lincheck
 description: "Designs, runs, interprets, and troubleshoots Lincheck concurrency tests on the JVM. Use when exploring thread interleavings, testing arbitrary concurrent code, declaring concurrent data-structure operations, checking linearizability or other sequential specifications, comparing model checking with stress testing, validating obstruction freedom, or reproducing deadlocks and races. Don't use for performance benchmarking, non-JVM execution, distributed consistency, production race detection without a Lincheck model, or formal proof beyond configured executions."
-compatibility: "Current Lincheck 3.7 uses coordinates org.jetbrains.lincheck:lincheck and packages org.jetbrains.lincheck. Lincheck executes only on JVM; Kotlin Multiplatform projects place Lincheck tests in JVM/Android host-test source sets. Helper requires Python 3.11+."
+compatibility: "Lincheck 4.0 uses org.jetbrains.lincheck:lincheck and LincheckSettings for lambda and data-structure tests. Lincheck executes only on JVM; use JVM or Android host-test source sets in KMP. Helper requires Python 3.11+."
 metadata:
   category: "testing-quality"
   source: "https://kotlinlang.org/docs/lincheck-guide.html"
-  sourceVersion: "Lincheck 3.7 (JetBrains/lincheck@a1e02bfda2948c02605ef7ac83c433c71c67ec6c); Kotlin Help build 1292"
+  sourceVersion: "Lincheck 4.0@0c6982dbd1fe1ae481992c57e188385e5c6dd5e0"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-30T15:18:42+02:00"
-  updatedBy: "github-copilot/gpt-6.1-sol"
-  updatedAt: "2026-10-18T17:55:52+02:00"
+  updatedBy: "github-copilot/gpt-6.2-sol"
+  updatedAt: "2026-12-18T22:05:54+01:00"
 ---
 
 # Lincheck
@@ -43,7 +43,7 @@ Completion: dependency, API generation, test source set, and every Lincheck entr
 - verifier, sequential specification, final-state validation, progress -> READ `references/verification-progress.md`.
 - JVM/KMP placement, traces, debugger, migration -> READ `references/setup-migration-debugging.md`.
 
-USE `Lincheck.runConcurrentTest` when the test must spell out one concurrent program/assertion. USE declarative `@Operation` plus options when Lincheck should generate operation scenarios and verify against a sequential model.
+ON 4.0, use `Lincheck.runConcurrentTest` with a lambda for an explicit concurrent program, or pass the `@Operation` test class for generated scenarios and sequential verification. Both accept `LincheckSettings`; retain the old API when working on a pinned older project without migrating it.
 
 Completion: API style matches whether execution steps or operation semantics are the test input.
 
@@ -79,8 +79,8 @@ Completion: generated scenarios cover meaningful conflicts and the oracle accept
 
 ## Step 7: Configure strategies and bounds
 
-1. MODEL CHECK for reproducible schedules/traces under sequential-consistency assumptions.
-2. STRESS TEST for real JVM scheduling/memory-model effects not simulated by model checking.
+1. MODEL CHECK for reproducible schedules/traces; choose sequential consistency or 4.0's relaxed Java model according to the failure being tested.
+2. STRESS TEST for real JVM scheduling and effects beyond the configured simulation.
 3. START with defaults; tune threads, actors, iterations, invocations, custom scenarios, timeout, loop, and recursion bounds from the bug shape.
 4. KEEP failed-scenario minimization enabled for diagnosis; disable temporarily only to inspect hidden context.
 5. RUN both strategies for load-bearing algorithms when their different coverage matters.
@@ -116,9 +116,9 @@ Completion: the original trace is impossible under the corrected protocol and br
 
 ## Error Handling
 
-- Imports/artifact unresolved -> migrate v2 `org.jetbrains.kotlinx.lincheck` coordinates/packages to v3 `org.jetbrains.lincheck` consistently.
+- Imports/artifact unresolved -> match the installed release's packages and coordinates; migrate v2 packages to `org.jetbrains.lincheck` consistently on 3.x/4.x.
 - Test passes before fix -> narrow values, add custom scenario, expose operation results/final invariant, increase relevant bounds, or use the complementary strategy.
-- Model checking misses memory-order bug -> run stress; model checking assumes sequential consistency.
+- Sequentially consistent checking misses a memory-order bug -> select `MemoryModel.RelaxedJava` on 4.0 and/or run stress with the real JVM.
 - False stalled execution -> inspect real blocking/spin/recursion, then adjust `blocking`, timeout, loop, or recursion bounds narrowly.
 - Suspend operation stalls forever -> model cancellation semantics with `cancellableOnSuspension` and prompt cancellation only when production promises them.
 - Trace disappears after adding logging -> remove timing/instrumentation disturbance and reproduce with Lincheck trace/debugger.

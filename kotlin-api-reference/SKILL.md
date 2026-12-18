@@ -5,11 +5,11 @@ compatibility: "Requires access to official Kotlin API portals or versioned sour
 metadata:
   category: "kotlin-multiplatform"
   source: "https://kotlinlang.org/docs/api-references.html"
-  sourceVersion: "Kotlin API references; Kotlin Help build 1155 (2026-08-26)"
+  sourceVersion: "Kotlin API references; Kotlin v2.5.0@9e595e8c8769c928d75875e38cf9daa27f10105e"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-30T14:52:35+02:00"
-  updatedBy: "github-copilot/gpt-6.1-sol"
-  updatedAt: "2026-10-18T17:55:52+02:00"
+  updatedBy: "github-copilot/gpt-6.2-sol"
+  updatedAt: "2026-12-18T22:05:54+01:00"
 ---
 
 # Kotlin API reference

@@ -2,7 +2,7 @@
 
 Source: [Testing arbitrary code](https://kotlinlang.org/docs/lincheck-testing-arbitrary-code.html).
 
-Lincheck 3.x tests an explicit concurrent program with:
+Lincheck tests an explicit concurrent program with a lambda:
 ```kotlin
 @Test
 fun counter() = Lincheck.runConcurrentTest {
@@ -15,7 +15,7 @@ fun counter() = Lincheck.runConcurrentTest {
 }
 ```
 
-The optional invocation count repeats exploration. Use the smallest count that reliably reproduces the issue.
+The optional invocation count repeats exploration. Use the smallest count that reliably reproduces the issue. For 4.0, pass a `LincheckSettings` instance to configure strategy and timeouts; do not put scenario-generation settings on lambda tests.
 
 ## Design rules
 

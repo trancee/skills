@@ -1,15 +1,15 @@
 ---
 name: ksp
 description: "Configures, authors, tests, migrates, and troubleshoots Kotlin Symbol Processing. Use when applying com.google.devtools.ksp, consuming processors on JVM, Android, or Multiplatform targets, implementing SymbolProcessorProvider or SymbolProcessor, traversing KS declarations, types, and annotations, generating Kotlin, Java, or resources, handling multi-round deferral, declaring isolating or aggregating dependencies, preserving incremental and build-cache behavior, migrating kapt or KSP1, or diagnosing generated-source, task, and provider failures. Don't use for compiler plugins that change semantics, expression or statement analysis, source rewriting, runtime reflection, Java-only processors without KSP support, or generic Gradle tuning."
-compatibility: "Current KSP 2.3.14 is KSP2-only; KSP1 is removed and unsupported. KSP 2.3+ versioning is independent of Kotlin. Android integration requires AGP 8.12.0+; do not infer universal Gradle/JDK minima from KSP's build dependencies or bytecode target. Verify the project's exact Kotlin/KGP/AGP/Gradle/JDK tuple. Processor backing-field/context-parameter support uses shared immutable apiFeatures. Helper requires Python 3.11+."
+compatibility: "KSP 2.3.16 is KSP2-only, versioned independently of Kotlin, and enforces KGP 2.2.10+ and Gradle 8.13+. Android requires AGP 8.12.0+; built-in Kotlin needs AGP 9.0.0-alpha14+. Intersect these floors with the project's KGP/AGP/Gradle/JDK support. Helper requires Python 3.11+."
 metadata:
   category: "kotlin-multiplatform"
   source: "https://kotlinlang.org/docs/ksp-overview.html"
-  sourceVersion: "KSP 2.3.14@a3aaaabae570bae3ab4b84e72385483a14ab4498"
+  sourceVersion: "KSP 2.3.16@e05a7d250c6d7765e49f060cf534a9a24d3f3f95"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-30T22:40:37+02:00"
-  updatedBy: "github-copilot/gpt-6.1-sol"
-  updatedAt: "2026-11-17T21:25:29+01:00"
+  updatedBy: "github-copilot/gpt-6.2-sol"
+  updatedAt: "2026-12-18T22:05:54+01:00"
 ---
 
 # Kotlin Symbol Processing

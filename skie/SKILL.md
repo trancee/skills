@@ -8,8 +8,8 @@ metadata:
   sourceVersion: "SKIE 0.10.16@25bb2b91489303c0a93aac42c421791cc892ef93; Kotlin 2.4.21 support confirmed by released changelog"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-30T13:07:08+02:00"
-  updatedBy: "github-copilot/gpt-6.1-sol"
-  updatedAt: "2026-11-17T21:25:29+01:00"
+  updatedBy: "github-copilot/gpt-6.2-sol"
+  updatedAt: "2026-12-18T22:05:54+01:00"
 ---
 
 # SKIE
@@ -51,7 +51,7 @@ New project: keep SKIE defaults unless a verified requirement differs.
    ```
 2. If unresolved, ensure `pluginManagement.repositories` includes `mavenCentral()`; preserve existing `google()`/`gradlePluginPortal()` policy.
 3. RUN wrapper framework link task. Never add undocumented runtime dependencies; plugin manages generated/runtime artifacts.
-4. Version gate: SKIE 0.10.15 adds Kotlin 2.4.20 support; [0.10.16](https://skie.touchlab.co/changelog/0.10.16) adds Kotlin 2.4.21 support. Use the exact release/changelog over stale overview ceilings. Retain Swift >=5.8/Xcode >=14.3 floors and the live Kotlin/Xcode compatibility tuple; never bypass SKIE's checks.
+4. Version gate: SKIE 0.10.15 adds Kotlin 2.4.20 support; [0.10.16](https://skie.touchlab.co/changelog/0.10.16) adds Kotlin 2.4.21 support, not a confirmed Kotlin 2.5.0 pairing. Retain a confirmed Kotlin pin until an exact SKIE release supports the requested Kotlin version. Keep Swift >=5.8/Xcode >=14.3 floors and the live Kotlin/Xcode compatibility tuple; never bypass SKIE's checks.
 
 ## 5. Configure
 

@@ -7,7 +7,7 @@ Primary sources: [Power Profiler](https://developer.apple.com/documentation/xcod
 - Use a physical iPhone running iOS 26+ or iPad running iPadOS 26+. Power Profiler was introduced in Xcode 26; use a compatible Xcode/Instruments installation on a Mac. Xcode 26's release baseline requires macOS Sequoia 15.6+; verify the requirements of the selected newer Xcode instead of reusing that minimum.
 - Prepare the intended app/build, device pairing and existing profiling authorization. Enable Developer Mode only with the device owner's approval. Initiating or previous Mac pairing exposes the setting; Settings > Privacy & Security > Developer Mode requires restart and post-restart confirmation/passcode.
 - Record app identity, installation route, selected device and process. Selecting All Processes records system power only, not the app's power-impact metrics.
-- Charging through cable or MagSafe makes reported overall system power usage **0**. This is a measurement limitation, not proof of zero energy use. For connected system-power measurements, use wireless debugging and no charging connection.
+- Charging through cable or MagSafe invalidates the overall system battery-drain rate. Older Instruments reported **0%/hr**; [Xcode 27.3](https://developer.apple.com/documentation/xcode-release-notes/xcode-27_3-release-notes) shows **unavailable** instead. Omit the charging interval from system-rate reduction; record an unplugged on-device Performance Trace for battery drain rather than converting missing data to zero.
 - Xcode keeps Apple silicon awake while paired. Wireless connection removes charging bias, not the pairing observer effect. Use detached on-device recording to investigate sleep/wake or long-background behavior; keep pairing/connection conditions matched across A/B.
 
 ## 2. Capture a reproducible connected scenario
@@ -16,7 +16,7 @@ Primary sources: [Power Profiler](https://developer.apple.com/documentation/xcod
 2. Choose Blank in Instruments' template window, add Power Profiler, and choose the target device and app/extension. Use Launch or Attach recording mode for process metrics, as required by the Xcode 26 release notes. Add an available CPU profiler or other diagnostic instrument only when needed; hold the instrument set constant for comparisons.
 3. Start recording, perform the planned scenario, then stop. Preserve the trace and exact ROI; include completion/background work relevant to the question, not just a visually convenient spike.
 4. Expand Power Profiler and the app track. Select the same scenario interval in each recording and inspect its summary alongside charging state, thermal state, display brightness and sleep/wake coverage.
-5. Validate that the intended process and subsystem lanes contain data. A system-only trace, charging-zero system lane or absent samples is not an app-power baseline.
+5. Verify the selected process and subsystem lanes have samples for app-impact analysis. Separately require an unplugged valid system-rate lane for battery-drain analysis; charging-zero or unavailable applies to that metric, not to the existence of other lanes.
 
 ## 3. Capture detached field or background behavior
 

@@ -5,11 +5,11 @@ compatibility: "Bluetooth Core 6.3; 6.2 GAP/GATT/ATT/L2CAP baseline retained. Pl
 metadata:
   category: "bluetooth"
   source: "https://argenox.com/blog/understanding-ble-gap-gatt-and-l2cap"
-  sourceVersion: "Bluetooth Core Specification 6.3 (current); 6.2 retained as supported baseline; Argenox article 2026-04-08 (verified)."
+  sourceVersion: "Bluetooth Core 6.3 adopted; Vol 3 Part F §§3.3.2 and 3.4.6; 6.2 retained as a supported baseline"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-30T22:55:25+02:00"
-  updatedBy: "github-copilot/gpt-6.1-sol"
-  updatedAt: "2026-10-18T17:55:52+02:00"
+  updatedBy: "github-copilot/gpt-6.2-sol"
+  updatedAt: "2026-12-18T22:08:10+01:00"
 ---
 
 # BLE Protocol Stack
@@ -67,8 +67,8 @@ Completion: every characteristic procedure, permission, descriptor, value format
 READ `references/att-procedures.md`.
 
 1. DISCOVER services, characteristics, descriptors, and handles before access unless a valid cache is proven current.
-2. SERIALIZE request/response procedures per unenhanced ATT bearer; correlate callbacks to one operation owner and reject stale/disconnected completions.
-3. IMPLEMENT read/read-blob and write/prepare/execute offset/length/atomicity precisely; validate entire queued write before commit or cancel it.
+2. SERIALIZE each client's request/response transactions to the same server per ATT bearer, including EATT. Correlate callbacks to their owner and reject stale completions.
+3. IMPLEMENT read/read-blob and write/prepare/execute offset/length/atomicity precisely. Keep one prepare queue per client across all bearers; await all intended Prepare Write responses before Execute Write.
 4. ENABLE notifications/indications by writing the peer's CCCD, not by toggling only local callbacks. Confirm indication lifecycle and allow no conflicting outstanding transaction.
 5. RETURN exact ATT errors for invalid handle, permission, authentication, authorization, encryption key size, offset, length, unsupported request, resources, or database state.
 6. COPY callback data before lifetime expires and keep callbacks nonblocking.
@@ -129,7 +129,7 @@ Completion: every contract path passes on the declared matrix or is tied to one 
 - Notifications never arrive -> verify characteristic property, CCCD discovery/write/security/per-client value, local subscription registration, and server update path.
 - Indication stalls -> wait for/trace confirmation and enforce one indication transaction per bearer instead of retrying blindly.
 - Works once then fails after firmware update -> invalidate handles through Service Changed/Database Hash and rediscover; never pin runtime handles.
-- Long write partially applies -> stage prepare writes by client/bearer, validate offsets/length/security, and commit only on execute.
+- Long write partially applies -> stage prepare writes in the client's shared queue, wait for every intended prepare response, and commit only on execute after validation.
 - EATT reorders operations -> define application ordering and transaction ownership across independent bearers.
 - CoC stalls -> inspect peer credits, receive-buffer release, MTU/MPS/SDU segmentation, CID/SPSM, and security; never transmit K-frames at zero credits.
 - Throughput-only issue -> switch to `ble-throughput` after confirming the GAP/GATT/L2CAP contract is correct.

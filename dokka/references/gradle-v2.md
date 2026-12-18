@@ -2,13 +2,13 @@
 
 Source: [Gradle guide](https://kotlinlang.org/docs/dokka-gradle.html) and [configuration options](https://kotlinlang.org/docs/dokka-gradle-configuration-options.html).
 
-Current release: 2.3.0. The Gradle guide's supported-version minimums are Gradle 7.6, Kotlin Gradle plugin 1.9, and Android Gradle plugin 7.0. Also satisfy the selected KGP's matrix: KGP 2.4.20–2.4.21 fully supports Gradle 7.6.3–9.7.0 and AGP 8.5.2–9.3.1. Do not equate Dokka's minimums with every KGP/tool combination being fully validated.
+Current release: 2.3.1. The Gradle guide's minimums are Gradle 7.6, Kotlin Gradle plugin 1.9, and Android Gradle plugin 7.0. Also satisfy the selected KGP's matrix: KGP 2.5.0 fully supports Gradle 8.14–9.8.1 and AGP 8.8.2–9.4.1. Do not equate Dokka's minimums with every KGP/tool combination being fully validated.
 
 ## Apply and generate
 
 ```kotlin
 plugins {
-    id("org.jetbrains.dokka") version "2.3.0"
+    id("org.jetbrains.dokka") version "2.3.1"
 }
 
 dokka {

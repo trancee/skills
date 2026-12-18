@@ -2,7 +2,7 @@
 
 Source: [Kotlin guide](https://kotlinlang.org/docs/gradle-binary-compatibility-validation.html) and [KGP ABI API](https://kotlinlang.org/api/kotlin-gradle-plugin/kotlin-gradle-plugin-api/org.jetbrains.kotlin.gradle.dsl.abi/).
 
-The DSL is experimental in KGP 2.4.21 and has been available since KGP 2.2.0. Verify the live API for the repository's Kotlin version.
+The experimental DSL has been available since KGP 2.2.0. Verify the live API for the repository's Kotlin version. With Kotlin 2.5's stable `@IntroducedAt` support, inspect generated version-based overloads in the ABI and test an already-compiled caller when evolving optional parameters; a passing source rebuild does not prove binary linkage.
 
 ## Enable per module
 

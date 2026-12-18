@@ -15,9 +15,9 @@ Platform top-level file suffix: `Platform.jvm.kt`; common: `Platform.kt`; preven
 Declare every output target in `kotlin {}`. Parent source change => compile every attached target.
 iOS device/simulator distinct targets; shared code normally `iosMain`; leaf sets only differences.
 Dependency belongs to narrowest using source set; `commonMain` dependency must publish every target variant.
-Current KMP 2.4.20–2.4.21: Gradle 7.6.3–9.7.0, AGP 8.5.2–9.3.1, Xcode 26.4; check the live [compatibility guide](https://kotlinlang.org/docs/multiplatform/multiplatform-compatibility-guide.html) before upgrades.
+KMP 2.5.0: Gradle 8.14–9.8.1, AGP 8.8.2–9.4.1, Xcode 27.0; check the live [compatibility guide](https://kotlinlang.org/docs/multiplatform/multiplatform-compatibility-guide.html) before upgrades or when preserving an older pin.
 Android migration: use Google's `com.android.kotlin.multiplatform.library` plugin and its `android {}` block instead of the legacy `androidTarget {}` path; preserve older-project branches unless migration is requested.
-JVM migration: Java source sets are created by default since Kotlin 2.1.20; omit `withJava()` in current configurations and align Kotlin/Java targets. Preserve older-project branches; check Java-plugin compatibility before migration, especially the Application plugin, which is incompatible with KMP on Gradle 8.7+.
+JVM migration: Java source sets are created by default since Kotlin 2.1.20; `withJava()` is an error starting with 2.5.0. Align Kotlin/Java targets. Check Java-plugin compatibility before removal, especially the Application plugin, which is incompatible with KMP on Gradle 8.7+.
 
 ## Platform bridge
 

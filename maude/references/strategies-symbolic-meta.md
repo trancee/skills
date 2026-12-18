@@ -35,7 +35,7 @@ Read only the section for the selected analysis branch. Baseline: Core Maude 3.5
 
 Ordinary `modelCheck` analyzes the underlying rewrite theory, not the named strategy. Strategy-aware model checking needs its own verified tool/encoding, version, and preservation argument. Do not erase unwanted rules to disguise a strategy restriction.
 
-Sources: [strategy language §10.1](https://maude.lcc.uma.es/maude-manual/maude-manualch10.html#x78-16500010.1), [strategy modules §10.2](https://maude.lcc.uma.es/maude-manual/maude-manualch10.html#x78-17000010.2), [search policies §10.4](https://maude.lcc.uma.es/maude-manual/maude-manualch10.html#x78-17300010.4).
+Sources: [strategy language §10.1](https://maude.cs.illinois.edu/manual/maude-manualch10.html#x78-16500010.1), [strategy modules §10.2](https://maude.cs.illinois.edu/manual/maude-manualch10.html#x78-17000010.2), [search policies §10.4](https://maude.cs.illinois.edu/manual/maude-manualch10.html#x78-17300010.4).
 
 ## Unification versus variants
 
@@ -51,7 +51,7 @@ Sources: [strategy language §10.1](https://maude.lcc.uma.es/maude-manual/maude-
 
 Run `assets/symbolic.maude` in a disposable directory. Its bit datatype has `zero`, `one`, and eligible flip equations. Confirm the binding B to `zero` for both unification examples, concrete variants `one` with B=zero and `zero` with B=one, and the one-step narrowing goal. The generic unreduced variant is also valid; do not mistake it for a concrete bit.
 
-Sources: [Ax theories §13.3](https://maude.lcc.uma.es/maude-manual/maude-manualch13.html#x86-19000013.3), [unify §13.4](https://maude.lcc.uma.es/maude-manual/maude-manualch13.html#x86-19100013.4), [variant admissibility §14.3](https://maude.lcc.uma.es/maude-manual/maude-manualch14.html#x92-20200014.3), [variants/unification Ch. 14](https://maude.lcc.uma.es/maude-manual/maude-manualch14.html).
+Sources: [Ax theories §13.3](https://maude.cs.illinois.edu/manual/maude-manualch13.html#x86-19000013.3), [unify §13.4](https://maude.cs.illinois.edu/manual/maude-manualch13.html#x86-19100013.4), [variant admissibility §14.3](https://maude.cs.illinois.edu/manual/maude-manualch14.html#x92-20200014.3), [variants/unification Ch. 14](https://maude.cs.illinois.edu/manual/maude-manualch14.html).
 
 ## Narrowing: symbolic reachability
 
@@ -70,7 +70,7 @@ Sources: [Ax theories §13.3](https://maude.lcc.uma.es/maude-manual/maude-manual
 
 Positive symbolic witnesses can establish existential reachability after concretization. A negative bounded result cannot establish global safety; even an exhausted symbolic search needs the theory's completeness assumptions and diagnostic status.
 
-Sources: [completeness §15.3](https://maude.lcc.uma.es/maude-manual/maude-manualch15.html#x96-21600015.3), [admissible theories §15.5](https://maude.lcc.uma.es/maude-manual/maude-manualch15.html#x96-21800015.5), [vu-narrow §15.6](https://maude.lcc.uma.es/maude-manual/maude-manualch15.html#x96-21900015.6), [extra variables §15.7](https://maude.lcc.uma.es/maude-manual/maude-manualch15.html#x96-22600015.7).
+Sources: [completeness §15.3](https://maude.cs.illinois.edu/manual/maude-manualch15.html#x96-21600015.3), [admissible theories §15.5](https://maude.cs.illinois.edu/manual/maude-manualch15.html#x96-21800015.5), [vu-narrow §15.6](https://maude.cs.illinois.edu/manual/maude-manualch15.html#x96-21900015.6), [extra variables §15.7](https://maude.cs.illinois.edu/manual/maude-manualch15.html#x96-22600015.7).
 
 ## Reflection: inspect before descending
 
@@ -94,7 +94,7 @@ reduce in COUNTER-META :
 
 Expected `Bool: true`; inspect the ResultPair/type when adapting this expression to another signature. Reflection alone provides no confluence, termination, model validity, or exhaustive proof.
 
-Sources: [reflection Ch. 17](https://maude.lcc.uma.es/maude-manual/maude-manualch17.html), [up/down §17.6.1](https://maude.lcc.uma.es/maude-manual/maude-manualch17.html#x114-25000017.6.1), [reduction §17.6.2](https://maude.lcc.uma.es/maude-manual/maude-manualch17.html#x114-25100017.6.2), [search §17.6.6](https://maude.lcc.uma.es/maude-manual/maude-manualch17.html#x114-25500017.6.6).
+Sources: [reflection Ch. 17](https://maude.cs.illinois.edu/manual/maude-manualch17.html), [up/down §17.6.1](https://maude.cs.illinois.edu/manual/maude-manualch17.html#x114-25000017.6.1), [reduction §17.6.2](https://maude.cs.illinois.edu/manual/maude-manualch17.html#x114-25100017.6.2), [search §17.6.6](https://maude.cs.illinois.edu/manual/maude-manualch17.html#x114-25500017.6.6).
 
 ## SMT: verify the solver boundary
 
@@ -110,4 +110,4 @@ Sources: [reflection Ch. 17](https://maude.lcc.uma.es/maude-manual/maude-manualc
 
    Require respectively `sat` and `unsat`. No answer, crash, or unknown status establishes no satisfiability claim. Unsatisfiability of the negation establishes validity only within the correctly encoded supported theory, not an invariant of the entire rewrite system.
 
-Source: [SMT Ch. 16](https://maude.lcc.uma.es/maude-manual/maude-manualch16.html).
+Source: [SMT Ch. 16](https://maude.cs.illinois.edu/manual/maude-manualch16.html).

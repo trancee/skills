@@ -2,7 +2,7 @@
 
 ## Pin an executable, not a moving installer
 
-Baseline: [v0.2.98](https://github.com/nektos/act/releases/tag/v0.2.98), source commit `4a64dea3f051935e0d8c3aa133124722bc50f770`. Refresh the [latest release](https://github.com/nektos/act/releases/latest) when installing; distinguish stable/prerelease and preserve repository version policy. Compare `act --version` with the selected release.
+Baseline: [v0.2.99](https://github.com/nektos/act/releases/tag/v0.2.99), source commit `9ae6f10002ba61c3af7112d2a2df1458e22d872a`. Refresh the [latest release](https://github.com/nektos/act/releases/latest) when installing; distinguish stable/prerelease and preserve repository version policy. Compare `act --version` with the selected release.
 
 | Environment | Supported installation route |
 | --- | --- |
@@ -14,9 +14,9 @@ Baseline: [v0.2.98](https://github.com/nektos/act/releases/tag/v0.2.98), source 
 
 Package-manager installs may lag releases. Do not mix extension/binary versions accidentally. The official curl-to-sudo-bash installer is a trust/privilege decision; prefer an inspected installer or pinned archive rather than executing moving remote code as root.
 
-For Linux x86_64 v0.2.98, select the matching release archive and checksums from the **same tag**, verify the relevant SHA-256 entry before extracting into an owned tools directory, and use its full path or project-owned PATH entry. No v0.2.98 checksum was independently checked for this refresh; do not reuse a prior release's checksum. Select Darwin arm64/x86_64 or Windows zip assets for those hosts; do not infer architecture from the workflow runner label.
+Select the release archive and checksums for the actual CLI OS and architecture from the **same tag**. Verify the SHA-256 before extracting into an owned tools directory; use the verified binary's full path or a project-owned PATH entry. The workflow runner label does not determine the CLI archive.
 
-Source builds require the pinned source's toolchain requirements: the [v0.2.98 README](https://github.com/nektos/act/blob/v0.2.98/README.md) specifies Go 1.26.0 and points to `go.mod` for the version. Follow the versioned Makefile/build metadata when compiling; a source binary's version string alone is insufficient revision evidence.
+For source builds, [v0.2.99's `go.mod`](https://github.com/nektos/act/blob/v0.2.99/go.mod) requires Go 1.26.11. Follow the selected tag's `go.mod` and build metadata even if its README examples list an older Go version.
 
 ## Engine access
 
@@ -47,6 +47,8 @@ The first-run Micro/Medium/Large survey writes configuration; use explicit mappi
 A Linux container is not a macOS/Windows runner. For those native jobs, execute on a capable corresponding host using `-P macos-latest=-self-hosted` or `-P windows-latest=-self-hosted`. This removes isolation; it neither provisions tools nor supplies a GitHub-hosted filesystem. JavaScript actions require Node on PATH even on the host.
 
 On arm64, prefer compatible multiarch images/actions. If the workflow requires x86_64, use `--container-architecture=linux/amd64` with working engine emulation and accept its slower/different behavior. Do not use architecture flags to disguise an unavailable native OS/SDK.
+
+If act reports a missing/mismatched image despite a matching local tag, check the selected platform and actual image manifest, then compare the act version. v0.2.99 inspects images for the requested platform and preserves Docker's `errorDetail`; on older releases do not treat a tag match alone as proof that the required platform is present.
 
 ## Workspace and state
 

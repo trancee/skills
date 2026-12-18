@@ -9,6 +9,8 @@
 
 ## Validate selection, matching, and behavior
 
+- If a Scenario Outline parses but substitutions differ across runtimes, inspect the runner's resolved Gherkin parser and compiled cases before changing the feature. Cucumber.js [13.3.0 pins Gherkin 42.0.1](https://github.com/cucumber/cucumber-js/blob/v13.3.0/package.json); the [standalone Gherkin 43.1.1](https://github.com/cucumber/gherkin/releases/tag/v43.1.1) fix for literal `Examples` header matching applies to Python and Perl, not that JS runner. Preserve the runner lock and verify expansion in the affected implementation.
+
 - Start with one file or scenario line via the existing runner. Inspect the effective feature paths, profiles, glue and tag expressions when it selects zero cases. Tags on `Feature`, `Rule`, and `Scenario Outline` apply to descendants; tags on `Examples` apply to its expanded rows. Use tags with actual consumers, such as a smoke lane or conditional hook. Confirm which rows ran after filtering.
 - On Cucumber.js, `--dry-run` loads support code and enumerates matches without executing steps or hooks. Its exit status alone is not proof: undefined and ambiguous steps are reported but do not cause failure in dry run. Read diagnostics and counts. Use a real run to verify assertions and cleanup. For another runner, use its version-specific equivalent, if available.
 - Run a case alone, then run related cases together when changing shared glue, hooks, selection, or state. Exercise the parallel mode only when the project uses or is adopting it. A run that depends on scenario order is an isolation defect. Fix that dependency rather than adding sleeps or retries.

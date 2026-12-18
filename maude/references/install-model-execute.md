@@ -2,7 +2,7 @@
 
 ## Version and environment
 
-Use the [manual 3.5.1, July 2025](https://maude.lcc.uma.es/maude-manual/), [official installation page](https://maude.cs.illinois.edu/get-maude), and [Maude3.5.1 release](https://github.com/maude-lang/Maude/releases/tag/Maude3.5.1). The tag resolves to commit `7269fc720072a2cd8b7222736721ba26dd3752b2`. Check latest stable when installing; keep a consumer's deliberate release pin. Manual versions, Core interpreter, library files, Full Maude and analysis extensions are separate identities.
+Use the [manual 3.5.1, July 2025](https://maude.cs.illinois.edu/manual/), [official installation page](https://maude.cs.illinois.edu/get-maude), and [Maude3.5.1 release](https://github.com/maude-lang/Maude/releases/tag/Maude3.5.1). The tag resolves to commit `7269fc720072a2cd8b7222736721ba26dd3752b2`. Check latest stable when installing; keep a consumer's deliberate release pin. Manual versions, Core interpreter, library files, Full Maude and analysis extensions are separate identities.
 
 Release archives cover Linux x86_64, macOS x86_64, and macOS arm64. Windows -> official recommendation is WSL with Linux distribution; separately distributed native Windows/strategy builds are not automatically the same release. Linux arm64 or other hosts -> verify a supported package/source build instead of executing a wrong-architecture binary. Distro packages can lag. Source builds follow the chosen tag's INSTALL/configure requirements, not generic compiler assumptions.
 
@@ -17,7 +17,7 @@ Set MAUDE_LIB to the matching distribution directory when needed. Prelude lookup
 
 Files contain commands as well as modules: review them before loading. They can change working directory, enter loops, quit, invoke system commands, or trigger external IO. Avoid `-trust`, `-allow-files`, `-allow-dir`, `-allow-processes` unless the reviewed task explicitly requires those capabilities. Pure rewriting proofs need none of them. Permissions flags are not an OS sandbox.
 
-Sources: [manual Ch. 2](https://maude.lcc.uma.es/maude-manual/maude-manualch2.html), [Appendix A flags/loading](https://maude.lcc.uma.es/maude-manual/maude-manualap1.html).
+Sources: [manual Ch. 2](https://maude.cs.illinois.edu/manual/maude-manualch2.html), [Appendix A flags/loading](https://maude.cs.illinois.edu/manual/maude-manualap1.html).
 
 ## Module and signature design
 
@@ -31,7 +31,7 @@ Use sorts/subsorts for data domains, `[Sort]` kinds for broader error/partial ex
 
 `parse in MODULE : term .` isolates parsing from evaluation. Parentheses and `(term).Sort` disambiguate overloads; `prec` uses lower numbers for tighter binding and `gather` controls association. A kind-level result `[Sort]` rather than intended Sort can indicate an unreduced partial/error term. Resolve missing equations, impossible sorts, overloads, and membership conditions rather than accepting a syntactically parsed term as valid data.
 
-`protecting M .` promises imported data is unchanged (no junk/no confusion); it is a semantic claim, not an automatically checked guard. Use extending/including only with their intended semantics. Preserve the existing module's import ownership; parameterized theories/views require explicit sort/op mappings and semantic obligations. Read [Ch. 7](https://maude.lcc.uma.es/maude-manual/maude-manualch7.html) when composing/instantiating modules rather than copying flattened duplicates.
+`protecting M .` promises imported data is unchanged (no junk/no confusion); it is a semantic claim, not an automatically checked guard. Use extending/including only with their intended semantics. Preserve the existing module's import ownership; parameterized theories/views require explicit sort/op mappings and semantic obligations. Read [Ch. 7](https://maude.cs.illinois.edu/manual/maude-manualch7.html) when composing/instantiating modules rather than copying flattened duplicates.
 
 ## Equations, axioms, and transitions
 
@@ -45,7 +45,7 @@ System rules must be admissible and ground coherent with equations modulo axioms
 
 `frozen` blocks rule rewriting below selected arguments; it does not freeze ordinary equational simplification. Operator `strat` controls equation evaluation and can alter operational completeness. Keep these attributes in the verification semantics; do not add them merely to hide state explosion or a bad transition.
 
-Sources: [syntax Ch. 3](https://maude.lcc.uma.es/maude-manual/maude-manualch3.html), [functional Ch. 4](https://maude.lcc.uma.es/maude-manual/maude-manualch4.html), [system Ch. 5](https://maude.lcc.uma.es/maude-manual/maude-manualch5.html).
+Sources: [syntax Ch. 3](https://maude.cs.illinois.edu/manual/maude-manualch3.html), [functional Ch. 4](https://maude.cs.illinois.edu/manual/maude-manualch4.html), [system Ch. 5](https://maude.cs.illinois.edu/manual/maude-manualch5.html).
 
 ## Commands and diagnostics
 
@@ -65,4 +65,4 @@ A `rewrite` result is one execution, not exhaustive behavior. A stopped result a
 
 For noninteractive sessions, supply a command file plus quit on stdin, keep `-no-banner -no-ansi-color -no-wrap`, and preserve diagnostics. `-batch` disables Ctrl-C handling; it does not make Maude stop on a malformed command. Observed 3.5.1 parse errors can print Warning while the process exits 0. Also, compilation is lazy: some warnings only appear upon actual reduction/rewrite. Accept neither exit 0 nor load-only as a correctness gate.
 
-Sources: [execution Ch. 5](https://maude.lcc.uma.es/maude-manual/maude-manualch5.html), [Appendix A](https://maude.lcc.uma.es/maude-manual/maude-manualap1.html), [debugging Ch. 21](https://maude.lcc.uma.es/maude-manual/maude-manualch21.html).
+Sources: [execution Ch. 5](https://maude.cs.illinois.edu/manual/maude-manualch5.html), [Appendix A](https://maude.cs.illinois.edu/manual/maude-manualap1.html), [debugging Ch. 21](https://maude.cs.illinois.edu/manual/maude-manualch21.html).

@@ -8,8 +8,8 @@ metadata:
   sourceVersion: "eristoddle/agent-skills@0bb8bd82e0db30ac955938914f78685338112c82"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-29T18:07:51+02:00"
-  updatedBy: "github-copilot/gpt-5.6-sol"
-  updatedAt: "2026-08-30T11:48:01+02:00"
+  updatedBy: "github-copilot/gpt-6.2-sol"
+  updatedAt: "2026-12-18T22:07:16+01:00"
 ---
 
 # OMP skill hardener
@@ -104,4 +104,4 @@ python3 <skill-directory>/scripts/record_fix.py \
 
 STOP without edit if: unresolved attribution; recurrence gate miss; environmental cause; duplicate stronger rule; rejected wording; no distinguishing regression.
 
-Provenance: Stephan Miller `skill-hardener`, `eristoddle/agent-skills@0bb8bd82e0db`; MIT in `references/upstream-license.txt`.
+Provenance: OMP port of Stephan Miller's `skill-hardener` at `eristoddle/agent-skills@0bb8bd82e0db`; MIT in `references/upstream-license.txt`. Upstream now maintains [artifact-tuneup/harden](https://github.com/eristoddle/agent-skills/blob/c423bef8446009e7a2063feca90e01ecbb5da03a/skills/artifact-tuneup/workflows/harden.md) for Claude Code. Compare workflow changes there; keep the OMP transcript parser, private state, and approval/replay gates independent.

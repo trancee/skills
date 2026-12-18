@@ -15,7 +15,7 @@ For peripheral notifications, stop when `CBPeripheralManager.updateValue` return
 
 Android 14+ requests ATT MTU 517 when the first GATT client calls `requestMtu` and ignores later MTU requests. Use `onMtuChanged` and actual peer/write behavior; request order among clients matters.
 
-Use API 33+ `writeCharacteristic(characteristic, value, writeType)` and value-taking descriptor writes; older mutable-characteristic APIs are deprecated and race-prone. Serialize GATT operations with one queue/callback state machine. For write commands, use stack return/status/congestion callbacks and a bounded window—vendor behavior varies.
+Use API 33+ [`writeCharacteristic(characteristic, value, writeType)`](https://developer.android.com/reference/android/bluetooth/BluetoothGatt#writeCharacteristic(android.bluetooth.BluetoothGattCharacteristic,byte[],int)); serialize submissions with one callback owner. Even for `WRITE_TYPE_NO_RESPONSE`, accepted Android writes use the documented `onCharacteristicWrite` completion path, not an ATT Write Response or peer application acknowledgment. Keep the producer queue bounded. On synchronous `ERROR_GATT_WRITE_REQUEST_BUSY`, no callback is owed for that rejected request; inspect the in-flight operation/connection owner rather than awaiting it or blindly retrying.
 
 Request `CONNECTION_PRIORITY_HIGH` only for an active bulk transfer and restore balanced policy afterward. Request/read preferred PHY and record applied TX/RX values. Permissions and background limits vary by target SDK/OS.
 

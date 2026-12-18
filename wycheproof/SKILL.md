@@ -4,11 +4,11 @@ description: "Integrates/audits Project Wycheproof vectors. Use for current corp
 metadata:
   category: "cryptography"
   source: "https://github.com/C2SP/wycheproof"
-  sourceVersion: "C2SP/wycheproof@65ca494727a52944c204441c860b039e6786b99b"
+  sourceVersion: "C2SP/wycheproof@cb2308fa39a7451e03405ef4796d62dc9924d82d"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-28T19:26:56+02:00"
-  updatedBy: "github-copilot/gpt-6.1-sol"
-  updatedAt: "2026-11-17T21:25:29+01:00"
+  updatedBy: "github-copilot/gpt-6.2-sol"
+  updatedAt: "2026-12-18T22:07:16+01:00"
 ---
 
 # Wycheproof
@@ -27,7 +27,7 @@ metadata:
 1. READ `references/vector-format.md`.
 2. Each vector `schema` -> exact `schemas/` file + transitive refs at same commit. Unknown => reject.
 3. Current schema authoritative; `doc/` may be stale.
-4. Full clone: run pinned `vectorgen fmt --check` + `vectorgen lint`.
+4. Full clone -> pinned Go/tool commands in `references/vector-format.md`.
 5. Vendor/package: JSON Schema validator +:
    ```bash
    python3 scripts/check-vectors.py \
@@ -74,7 +74,7 @@ metadata:
 
 - old filename absent => select current by schema+algorithm
 - unknown schema => update loader OR pin prior corpus; never substitute schema
-- `vectorgen` excluded `encoding/json/jsontext` => pinned `doc/vectorgen.md` Go+`GOEXPERIMENT=jsonv2`
+- `vectorgen` missing JSON v2 packages => use the Go toolchain declared by the pinned checkout
 - structural pass + schema fail => fix schema mismatch
 - output released before invalid error => FAIL
 - acceptable without policy => unresolved

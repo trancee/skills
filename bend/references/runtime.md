@@ -17,6 +17,8 @@ bend math.bend -o math.mjs   # ES module for JS callers; exports non-IO defs
 
 A value-returning `main` is normalized by the checker and printed; use that for small examples, not performance work. An IO-returning `main` runs compiled. Native output needs clang 14+ (19+ with `!`); emitted JS may require Bun, especially effects using `bun:ffi`. Do not assume Node can execute every JS program. A file without `main` only checks.
 
+Compiled `Nat` arithmetic [stops the program](https://github.com/bendlang/bend/pull/2371) when a result exceeds `2^48 - 1`; do not infer unbounded runtime arithmetic from a pure `Nat` law. Exercise numeric boundaries and bound inputs/intermediate values if the executable requires it. To compile emitted C with custom flags, follow the [2.0.41 C build recipe](https://github.com/bendlang/bend/pull/2212) for the actual CPU/GPU and effect dependencies.
+
 Build output must not overwrite sources or imported foreign files; for example, use `app.c`, not an effect's `clock.c`. For Linux native windows install X11 headers (`libx11-dev` on Debian-family systems); for audio install ALSA headers (`libasound2-dev`). Use distribution equivalents elsewhere. JavaScript has no graphics/audio lane in this release.
 
 For a web page importing `.bend` modules, use `bend page.html -o dist` and verify the resulting page in the actual browser. A successful bundle is not visual or interactive proof.

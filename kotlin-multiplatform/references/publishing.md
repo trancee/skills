@@ -8,6 +8,8 @@ KMP with `maven-publish` creates:
 
 Consumers depend on the root coordinate; Gradle metadata selects platform artifact. Publishing only root metadata leaves broken references.
 
+[Kotlin 2.5.0](https://kotlinlang.org/docs/whatsnew25.html#new-publication-format-for-kotlin-multiplatform-libraries) also offers experimental `kotlin { publishing { publicationFormat.set(KotlinPublicationFormat.KOTLIN_ARCHIVE) } }`: non-JVM/Android platform artifacts are bundled into a `.kar` archive; JVM and Android artifacts remain separate. Use the default format unless opting in deliberately. Verify real consumers and the repository's upload limits before changing the publication format or assuming the old artifact list.
+
 ## Workflow
 
 1. set stable group/artifact/version

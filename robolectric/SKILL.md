@@ -1,15 +1,15 @@
 ---
 name: robolectric
 description: "Configures, writes, runs, and troubleshoots Robolectric Android JVM tests. Use for Gradle setup, Android resources and lifecycle, PAUSED loopers, SDK and qualifier matrices, AndroidX integration, custom shadows, and CI dependency resolution. Don't use for pure JVM logic tests, device instrumentation, real Bluetooth or hardware validation, or general Gradle migrations."
-compatibility: "Android JVM test module with compatible Gradle/AGP/JDK and Android SDK. Baseline Robolectric 4.18/JUnit 4; supported runtime SDKs 24–37. APIs 34–35 require worker Java 17+, APIs 36–37 Java 21+. Runtime framework jars need network access or explicit offline provisioning; native features have host constraints."
+compatibility: "Android JVM test module with compatible Gradle/AGP/JDK and Android SDK. Baseline Robolectric 4.18.1/JUnit 4; supported runtime SDKs 24–37. APIs 34–35 require worker Java 17+, APIs 36–37 Java 21+. Runtime framework jars need network access or explicit offline provisioning; native features have host constraints."
 metadata:
   category: "testing-quality"
   source: "https://robolectric.org/"
-  sourceVersion: "Robolectric 4.18@276b95bb8d65f5258781eb9e746a5c754b515c17; 4.18 release notes; retained 4.17 source/docs baseline read 2026-10-31"
+  sourceVersion: "Robolectric 4.18.1@5e21663ebd93d360805c8007d18242166efa525a; 4.18.1 and 4.18 release notes; 4.17 source/docs and smoke evidence retained"
   createdBy: "github-copilot/gpt-6.1-sol"
   createdAt: "2026-10-31T14:54:05+01:00"
-  updatedBy: "github-copilot/gpt-6.1-sol"
-  updatedAt: "2026-11-17T21:25:29+01:00"
+  updatedBy: "github-copilot/gpt-6.2-sol"
+  updatedAt: "2026-12-18T22:06:02+01:00"
 ---
 
 # Robolectric
@@ -19,7 +19,7 @@ metadata:
 1. DEFINE setup | behavior test | lifecycle/resources | scheduling | SDK/qualifier coverage | AndroidX/Compose | custom shadow | CI/download failure | upgrade.
 2. IDENTIFY the owning Android module, variant, source sets, Gradle wrapper, AGP, test engine, test-worker JDK, compileSdk/targetSdk/minSdk, AndroidX/Compose version ownership, and required Android behavior.
 3. USE Robolectric for Android framework behavior on a host JVM. Keep pure Kotlin/Java logic in ordinary unit tests; use device/emulator instrumentation for actual permissions/system services, Bluetooth/radio, OEM, GPU, or cross-app behavior. A shadow's recorded request is not proof the real OS executed it.
-4. READ the current [setup docs](https://robolectric.org/getting-started/), [stable release](https://github.com/robolectric/robolectric/releases/latest), and requested-version source before changing dependencies. The pinned 4.18 release overrides lagging README examples; retained 4.17 source links are historical baseline evidence, not a fresh 4.18 source review. Route general build migration to `kotlin-gradle`, coroutine scheduling to `kotlin-coroutines`, Android Compose implementation to `android-material3-compose`.
+4. READ the current [setup docs](https://robolectric.org/getting-started/), [stable release](https://github.com/robolectric/robolectric/releases/latest), and requested-version source before changing dependencies. Release notes override lagging README examples; 4.17 source links are historical evidence. Route general build migration to `kotlin-gradle`, coroutine scheduling to `kotlin-coroutines`, Android Compose implementation to `android-material3-compose`.
 
 Completion: exact consumer-visible behavior, Android simulation boundary, module/variant and verification command are known.
 

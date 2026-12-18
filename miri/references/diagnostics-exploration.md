@@ -60,6 +60,8 @@ Layout randomization exposes some unspecified-layout dependencies; set `RUSTDOCF
 
 ## Unsupported platform and host access
 
+Missing optional shims can silently select a different path in the consumer. On a nightly that supports it (documented in the [2026-12-18 distribution source](https://github.com/rust-lang/rust/blob/78147363537551730187a46a130ed2bc2b08a8bd/src/tools/miri/README.md)), use `-Zmiri-error-on-unknown-optional-symbols` in a separate diagnostic run. It flags unknown weak symbols, `dlsym` lookups and syscalls; the resulting error is a coverage lead, not a UB verdict. Check whether the fallback actually exercises the intended behavior.
+
 1. Reduce the unsupported system boundary without changing the unsafe core being checked. A deterministic in-memory backend is useful only if it still exercises the relevant ownership/aliasing/concurrency behavior.
 2. Use a narrowly justified `#[cfg_attr(miri, ignore)]` only for genuinely unsupported tests; document why, count the exclusion, and retain native/integration coverage. Never hide a known UB test with `cfg(miri)` or a Miri-only implementation that skips the unsafe algorithm.
 3. Pass only required variables using `-Zmiri-env-forward=NAME` or fixed values using `-Zmiri-env-set=NAME=value`; protect secrets from command logs. This does not grant filesystem/network support.

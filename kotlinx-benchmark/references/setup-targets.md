@@ -2,7 +2,9 @@
 
 Source: [repository README](https://github.com/Kotlin/kotlinx-benchmark) and [JVM setup](https://github.com/Kotlin/kotlinx-benchmark/blob/master/docs/kotlin-jvm-project-setup.md).
 
-Current 0.5.0 requires Kotlin 2.2.0+ and Gradle 8.0+. Align plugin/runtime versions; plugin from Gradle Plugin Portal, runtime from Maven Central. KSP-based analysis runs internally in standalone mode: do not add a consumer KSP plugin solely for benchmark generation.
+Latest non-prerelease 0.5.0 requires Kotlin 2.2.0+; upstream recommends the latest Gradle 8 release or newer (tagged wrapper: 8.14.5). Intersect with the project's KGP requirements. Align plugin/runtime versions; plugin from Gradle Plugin Portal, runtime from Maven Central. KSP analysis runs internally in standalone mode: no additional consumer KSP plugin is needed.
+
+The Plugin Portal can surface [0.6.0-rc2](https://github.com/Kotlin/kotlinx-benchmark/releases/tag/v0.6.0-rc2) as latest, but use it only for an intentional prerelease adoption. The [0.6 RC line](https://github.com/Kotlin/kotlinx-benchmark/releases/tag/v0.6.0-rc) adds class-level `@Threads`/DSL multithreading on JVM/Native with shared state; JS/Wasm remains single-threaded. RC2 fixes benchmark JAR building with configuration cache enabled. Verify smoke output and actual concurrency before comparing results with a baseline.
 
 ## Kotlin Multiplatform
 

@@ -5,11 +5,11 @@ compatibility: "Apple capture requires a physical iOS/iPadOS 26+ device and comp
 metadata:
   category: "testing-quality"
   source: "https://developer.apple.com/documentation/xcode/measuring-your-app-s-power-use-with-power-profiler; https://developer.android.com/studio/profile/power-profiler"
-  sourceVersion: "Apple Xcode 26 and WWDC25 session 226; Android Studio live docs and A/B article 2024-04-17; five requested sources accessed 2026-11-07"
+  sourceVersion: "Apple Xcode 26 Power Profiler and WWDC25 session 226; Xcode 27.3 charging-lane change; Android Studio ODPM guide and A/B article 2024-04-17"
   createdBy: "github-copilot/gpt-6.1-sol"
   createdAt: "2026-11-07T19:45:15+01:00"
-  updatedBy: "github-copilot/gpt-6.1-sol"
-  updatedAt: "2026-11-07T19:45:15+01:00"
+  updatedBy: "github-copilot/gpt-6.2-sol"
+  updatedAt: "2026-12-18T22:08:10+01:00"
 ---
 
 # Mobile power profiling
@@ -30,7 +30,7 @@ DONE: the supported capture route, required signal, units, device/app identity a
 
 1. COPY [assets/experiment.md](assets/experiment.md) and READ [references/comparison.md](references/comparison.md) before a baseline/candidate experiment. Define A/B, one implementation difference, repetitions/order, exclusion criteria and functional/latency guardrails.
 2. Define a complete workload ROI and relevant deferred/radio-tail cost. Match device, builds/instrumentation mode, app/data/cache state, brightness, network, charging/pairing and thermal/background conditions. Treat differing completion durations as a power-versus-energy question, not an excuse to omit unfinished work.
-3. Follow the platform reference for actual recording. On Apple, charging makes reported system power zero and Xcode pairing changes sleep behavior; use detached collection for those real-world conditions. On Android, inspect supported rails and profileable low-overhead collection rather than assuming the selected app owns all rail activity.
+3. Follow the platform reference for recording. On Apple, charging invalidates the battery-drain rate and Xcode pairing changes sleep behavior; use unplugged detached collection when measuring real-world battery drain and sleep. On Android, inspect supported rails and profileable low-overhead collection rather than assuming the selected app owns all rail activity.
 4. Preserve raw traces, start/stop markers and ROI timestamps/clock. Check target lanes/sources, coverage, charging state, loss/missing samples and measurement granularity before reducing readings. File existence or a zero lane is not capture success.
 
 DONE: each usable recording contains the required signal and completed scenario under documented conditions; rejected or unavailable recordings have an explicit reason.
@@ -53,7 +53,7 @@ DONE: a reproducible result is tied to the same metric/device/ROI, individual ca
 
 ## Error Handling
 
-- Apple system lane reads zero while charging -> remove charging under the approved experiment or report the limitation; do not call it a power-free workload.
+- Apple battery-drain rate is unavailable or zero while charging -> exclude that system metric and recapture unplugged, or report the limitation. Neither display means the workload used no energy.
 - Apple app-impact lanes missing -> check app/process selection, monitored-app eligibility, device OS and collection mode; All Processes is system-only.
 - Android rails absent -> inspect physical hardware/source support; gauge data can supply a different device-level observation, not invented app power.
 - Background issue disappears while paired -> use detached recording and preserve the field scenario and connection state.

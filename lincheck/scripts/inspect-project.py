@@ -20,23 +20,26 @@ PATTERNS = {
     "runConcurrentTest": re.compile(r"\bLincheck\.runConcurrentTest\s*(?:\(|\{)"),
     "ModelCheckingOptions": re.compile(r"\bModelCheckingOptions\s*\("),
     "StressOptions": re.compile(r"\bStressOptions\s*\("),
+    "LincheckSettings": re.compile(r"\bLincheckSettings\s*(?:\(|\{)"),
     "Operation": re.compile(r"@Operation\b"),
     "Param": re.compile(r"@Param\b"),
     "Validate": re.compile(r"@Validate\b"),
-    "sequentialSpecification": re.compile(r"\.sequentialSpecification\s*\("),
-    "verifier": re.compile(r"\.verifier\s*\("),
-    "checkObstructionFreedom": re.compile(r"\.checkObstructionFreedom\s*\("),
-    "customScenario": re.compile(r"\.addCustomScenario\s*\{"),
-    "guarantee": re.compile(r"\.addGuarantee\s*\("),
+    "sequentialSpecification": re.compile(r"\bsequentialSpecification\s*[(=]"),
+    "verifier": re.compile(r"\bverifier\s*[(=]"),
+    "checkObstructionFreedom": re.compile(r"\bcheckObstructionFreedom\s*(?:\(|=\s*true\b)"),
+    "customScenario": re.compile(r"\baddCustomScenario\s*\{"),
+    "guarantee": re.compile(r"\baddGuarantee\s*\("),
     "ignoreGuarantee": re.compile(r"\.ignore\s*\("),
-    "stdLibAnalysis": re.compile(r"\.stdLibAnalysisEnabled\s*\("),
-    "minimizationDisabled": re.compile(r"\.minimizeFailedScenario\s*\(\s*false"),
+    "stdLibAnalysis": re.compile(r"\b(?:stdLibAnalysisEnabled\s*\(|analyzeStdLib\s*=)"),
+    "minimizationDisabled": re.compile(r"\bminimizeFailedScenario\s*[(=]\s*false\b"),
     "thread": re.compile(r"\bthread\s*\{"),
     "join": re.compile(r"\.join\s*\("),
 }
 OPTION_NAMES = {
     "actorsAfter", "actorsBefore", "actorsPerThread", "invocationsPerIteration", "iterations",
     "loopBound", "loopIterationsBeforeThreadSwitch", "recursionBound", "threads", "timeoutMs",
+    "invocationTimeoutMs", "invocationsPerScenario", "memoryModel", "operationsAfter",
+    "operationsBefore", "operationsPerThread", "partialOrderReduction", "randomScenarios",
 }
 
 
@@ -202,11 +205,11 @@ def inspect(root: Path) -> dict[str, Any]:
             suspend_without_cancellation.append(rel(path, root))
         if re.search(r"@Validate\s+(?:public\s+|private\s+|internal\s+)?fun\s+\w+\s*\([^)]*[^\s)]", text):
             validate_with_parameters.append(rel(path, root))
-        options = {
-            name: line_numbers(text, re.compile(rf"\.{re.escape(name)}\s*\("))
-            for name in sorted(OPTION_NAMES)
-            if re.search(rf"\.{re.escape(name)}\s*\(", text)
-        }
+        options = {}
+        for name in sorted(OPTION_NAMES):
+            pattern = re.compile(rf"(?:\.{re.escape(name)}\s*\(|\b{re.escape(name)}\s*=)")
+            if lines := line_numbers(text, pattern):
+                options[name] = lines
         source_entries.append({
             "file": rel(path, root), "is_test": is_test, "is_common_test": is_common_test,
             "api": "legacy" if legacy and not current else "current" if current and not legacy else "mixed" if legacy and current else "unqualified",
@@ -225,16 +228,16 @@ def inspect(root: Path) -> dict[str, Any]:
     if dependencies and any("test" not in item["configuration"].lower() for item in dependencies):
         warnings.append("Lincheck dependency appears outside a test-scoped configuration.")
     if current_dependencies and legacy_imports:
-        warnings.append("Lincheck 3.x coordinates are mixed with legacy org.jetbrains.kotlinx.lincheck imports.")
+        warnings.append("Current Lincheck coordinates are mixed with legacy org.jetbrains.kotlinx.lincheck imports.")
     if legacy_dependencies or legacy_imports:
-        warnings.append("Legacy Lincheck 2.x coordinates/packages found; migrate to org.jetbrains.lincheck for 3.x.")
+        warnings.append("Legacy Lincheck 2.x coordinates/packages found; migrate to org.jetbrains.lincheck for 3.x/4.x.")
     if current_imports and legacy_dependencies:
         warnings.append("Current org.jetbrains.lincheck imports are mixed with legacy dependency coordinates.")
     if common_test_sites:
         warnings.append("Lincheck usage appears in commonTest; move execution to a JVM or Android host-test source set.")
     if non_test_sites:
         warnings.append("Lincheck usage appears outside test source sets.")
-    if totals["Operation"] and not (totals["ModelCheckingOptions"] or totals["StressOptions"]):
+    if totals["Operation"] and not (totals["runConcurrentTest"] or totals["ModelCheckingOptions"] or totals["StressOptions"]):
         warnings.append("@Operation methods found without a declarative Lincheck strategy invocation.")
     if totals["runConcurrentTest"] and totals["thread"] > totals["join"]:
         warnings.append("runConcurrentTest creates more threads than visible join calls; inspect thread lifecycle.")
@@ -242,7 +245,7 @@ def inspect(root: Path) -> dict[str, Any]:
         warnings.append("Suspend @Operation lacks cancellableOnSuspension; verify modeled cancellation semantics.")
     if validate_with_parameters:
         warnings.append("@Validate function may declare parameters; validation functions must be argument-free.")
-    if totals["checkObstructionFreedom"] and not totals["ModelCheckingOptions"]:
+    if totals["checkObstructionFreedom"] and not (totals["ModelCheckingOptions"] or totals["LincheckSettings"]):
         warnings.append("Obstruction-freedom checking requires model checking.")
     if totals["ignoreGuarantee"]:
         warnings.append("Ignored library methods found; verify guarantees do not remove relevant switch points.")
@@ -256,7 +259,8 @@ def inspect(root: Path) -> dict[str, Any]:
         "totals": {name: count for name, count in sorted(totals.items()) if count},
         "summary": {
             "current_imports": current_imports, "legacy_imports": legacy_imports,
-            "arbitrary_tests": totals["runConcurrentTest"],
+            "run_concurrent_test_calls": totals["runConcurrentTest"],
+            "settings_blocks": totals["LincheckSettings"],
             "model_checking_tests": totals["ModelCheckingOptions"],
             "stress_tests": totals["StressOptions"], "operations": totals["Operation"],
         },
@@ -269,7 +273,8 @@ def print_human(data: dict[str, Any]) -> None:
     for item in data["dependencies"]:
         print(f"- {item['module']}:{item['version']} ({item['configuration']})")
     summary = data["summary"]
-    print(f"Arbitrary/model/stress tests: {summary['arbitrary_tests']}/{summary['model_checking_tests']}/{summary['stress_tests']}")
+    print(f"runConcurrentTest calls/settings blocks: {summary['run_concurrent_test_calls']}/{summary['settings_blocks']}")
+    print(f"Legacy model/stress options: {summary['model_checking_tests']}/{summary['stress_tests']}")
     print(f"Operations: {summary['operations']}")
     if data["warnings"]:
         print("Warnings:")

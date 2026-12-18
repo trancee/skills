@@ -1,17 +1,17 @@
 # Source build and target toolchains
 
-Current build contract: [v5.15.0 BUILDING.md](https://github.com/aws/aws-lc/blob/v5.15.0/BUILDING.md), [CMakeLists.txt](https://github.com/aws/aws-lc/blob/v5.15.0/CMakeLists.txt), and [INCORPORATING.md](https://github.com/aws/aws-lc/blob/v5.15.0/INCORPORATING.md). Read the chosen revision rather than carrying flags into another release.
+Baseline: [v5.18.0 BUILDING.md](https://github.com/aws/aws-lc/blob/v5.18.0/BUILDING.md), [CMakeLists.txt](https://github.com/aws/aws-lc/blob/v5.18.0/CMakeLists.txt), [INCORPORATING.md](https://github.com/aws/aws-lc/blob/v5.18.0/INCORPORATING.md). Verify flags at the chosen revision.
 
 ## 1. Resolve prerequisites and pin
 
-1. CHECK C/C++ compilers, CMake, Ninja, Perl, and Go. v5.15.0 CMake source requires 3.5 although prose still says 3.0; Go minimum is 1.20. Prefer current supported tools. Windows needs a suitable MSVC developer environment and NASM; prefer Ninja because upstream Visual Studio-generator guidance is inconsistent and not regularly tested. Windows ARM64 assembly with a Visual Studio generator requires ClangCL.
+1. CHECK C/C++ compilers, CMake, Ninja, Perl, and Go. Tagged CMake source requires 3.5 despite prose saying 3.0; Go minimum is 1.20. For MSVC prefer Ninja + NASM; Windows ARM64 assembly with a Visual Studio generator requires ClangCL. MinGW FIPS shared -> `references/fips.md` toolchain gate.
 2. CHECK `cmake --version`, `ninja --version`, `go version`, `perl -v`, and the compiler identity. Specify `GO_EXECUTABLE`, `PERL_EXECUTABLE`, or `CMAKE_ASM_NASM_COMPILER` if detection misses installed tools.
 3. For a new ordinary build, acquire the reviewed pin:
 
 ```bash
-git clone --branch v5.15.0 --depth 1 https://github.com/aws/aws-lc.git aws-lc-src
+git clone --branch v5.18.0 --depth 1 https://github.com/aws/aws-lc.git aws-lc-src
 git -C aws-lc-src rev-parse HEAD
-# Reviewed release: 4378134b6206a0a0fa62f31367d0729ca0780e4c
+# Reviewed release: aab3ef02096e74352532e22ed1664588d65aad90
 ```
 
 Keep existing project pins unless upgrading is requested. Do not select temporary project-specific branches as supported release branches. FIPS deployments choose their policy-matched module revision first, not this mainline example.
@@ -89,4 +89,3 @@ Choose the consumer's actual API level (arm64 requires at least 21); inspect cur
 - Multiple crypto implementations in one process -> inspect symbols and load boundaries. Custom `BORINGSSL_PREFIX` requires a maintained symbol list and generated headers; it cannot combine with symbol versioning. Treat it as an explicit integration project, not an automatic fix.
 - Shared Windows consumer -> define `BORINGSSL_SHARED_LIBRARY` consistently and make the matching DLL available to the process.
 
-Sources: [current build/test/platform flags](https://github.com/aws/aws-lc/blob/v5.15.0/BUILDING.md), [current effective CMake validation](https://github.com/aws/aws-lc/blob/v5.15.0/CMakeLists.txt), [historical Go tool detection evidence](https://github.com/aws/aws-lc/blob/v5.12.0/cmake/go.cmake).

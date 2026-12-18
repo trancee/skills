@@ -4,12 +4,12 @@ description: "Installs, models, executes, and analyzes Maude rewriting-logic spe
 compatibility: "Baseline: Core Maude 3.5.1 with matching prelude/model-checker libraries. Official binaries: Linux x86_64 and macOS x86_64/arm64; Windows via WSL or separately verified build. Batch helper requires Python 3.9+. Full Maude, strategy-aware model checking, SMT and external proof tools require separately verified environments."
 metadata:
   category: "formal-methods"
-  source: "https://maude.lcc.uma.es/maude-manual/"
-  sourceVersion: "Manual 3.5.1 (July 2025); Maude3.5.1@7269fc720072a2cd8b7222736721ba26dd3752b2; inspected 2026-10-14"
+  source: "https://maude.cs.illinois.edu/manual/"
+  sourceVersion: "Manual 3.5.1 (July 2025), Illinois project mirror; Maude3.5.1@7269fc720072a2cd8b7222736721ba26dd3752b2"
   createdBy: "github-copilot/gpt-6.1-sol"
   createdAt: "2026-10-14T15:49:23+02:00"
-  updatedBy: "github-copilot/gpt-6.1-sol"
-  updatedAt: "2026-10-14T19:19:29+02:00"
+  updatedBy: "github-copilot/gpt-6.2-sol"
+  updatedAt: "2026-12-18T22:06:02+01:00"
 ---
 
 # Maude executable specifications and analysis

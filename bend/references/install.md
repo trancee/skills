@@ -1,6 +1,6 @@
 # Installation and version selection
 
-Baseline: [Bend v2.0.40](https://github.com/bendlang/bend/releases/tag/v2.0.40), commit `624dd9f4607cd29b0871a9b96d413bfb11e92f52`. Refresh the [official site](https://bend-lang.com/), [installer](https://bend-lang.com/install.sh), and release notes before selecting a newer version. Keep a project's existing pin unless migration is requested.
+Baseline: [Bend v2.0.41](https://github.com/bendlang/bend/releases/tag/v2.0.41), commit `4196f030447ad669a56a6fefa061203d8d0c1d5b`. Refresh the [official site](https://bend-lang.com/), [installer](https://bend-lang.com/install.sh), and release notes before selecting a newer version. Keep a project's existing pin unless migration is requested.
 
 ## 1. Select the host
 
@@ -38,17 +38,17 @@ The script's embedded hashes verify the downloaded GitHub archive. This is integ
 
 ## 3. Pin without changing the user installation
 
-For the tested Linux x64 baseline:
+For the published Linux x64 baseline:
 
 ```bash
 curl --proto '=https' --tlsv1.2 -fL \
-  https://github.com/bendlang/bend/releases/download/v2.0.40/bend-2.0.40-linux-x64.tar.gz \
-  -o bend-2.0.40-linux-x64.tar.gz
+  https://github.com/bendlang/bend/releases/download/v2.0.41/bend-2.0.41-linux-x64.tar.gz \
+  -o bend-2.0.41-linux-x64.tar.gz
 printf '%s  %s\n' \
-  c9ff8d67bd903fb6ad9a26b43d8a62c01021de82a44d55ce4a3dcd4732113d6b \
-  bend-2.0.40-linux-x64.tar.gz | sha256sum -c -
+  dd76436bd4f9fca944ca3a9afe5c4bfeb1d0049ec82186f174da470ffb73e25b \
+  bend-2.0.41-linux-x64.tar.gz | sha256sum -c -
 # Extract only after checksum success, in a fresh directory.
-tar -xzf bend-2.0.40-linux-x64.tar.gz
+tar -xzf bend-2.0.41-linux-x64.tar.gz
 ./bend/bin/bend version
 ```
 
@@ -58,7 +58,7 @@ The release notes also list Homebrew (`brew install bendlang/bend/bend`) and Nix
 
 ## 4. Enable the BendTT verdict
 
-The 2.0.40 binary bundles `bend2/bendtt.lean`, **not** a ready-built kernel. Its first `--verdict` needs Lean **4.34.0** and `leanc`, even if a newer Lean is installed. With an existing elan installation:
+The release bundles `bend2/bendtt.lean`, **not** a ready-built kernel. Its first `--verdict` needs Lean **4.34.0** and `leanc`, even if a newer Lean is installed. With an existing elan installation:
 
 ```bash
 elan toolchain install leanprover/lean4:v4.34.0
@@ -73,9 +73,9 @@ Lean missing, wrong version, build failure, or timeout is an infrastructure fail
 
 ## 5. Verify and update
 
-1. Run `bend version` (`--version` is rejected in 2.0.40), `bend --help`, `bend guide`, and `bend base --types` from the intended environment.
+1. Run `bend version`, `bend --help`, `bend guide`, and `bend base --types` from the intended environment.
 2. Check the fixture proof, then run/build its IO entry using the selected absolute executable path when multiple installations coexist.
 3. Bend does not automatically upgrade itself. The installed command normally checks once daily for updates, sending its version, OS, and CPU type to bend-lang.com; set `BEND_NO_TELEMETRY=1` to disable that request. This does not disable explicit package imports/downloads/publication.
 4. Upgrade only deliberately: `bend update` invokes the installer, or rerun the reviewed installer. Rebuild custom effects after upgrades; there is no stable foreign ABI.
 
-Sources: [pinned README](https://github.com/bendlang/bend/blob/624dd9f4607cd29b0871a9b96d413bfb11e92f52/README.md), [pinned release installer template](https://github.com/bendlang/bend/blob/624dd9f4607cd29b0871a9b96d413bfb11e92f52/release/install.sh.in), [pinned language guide](https://github.com/bendlang/bend/blob/624dd9f4607cd29b0871a9b96d413bfb11e92f52/guide/GUIDE.md), [CLI compiler selection](https://github.com/bendlang/bend/blob/624dd9f4607cd29b0871a9b96d413bfb11e92f52/bend2/main.ts), and [kernel build/version selection](https://github.com/bendlang/bend/blob/624dd9f4607cd29b0871a9b96d413bfb11e92f52/bend2/safe.ts).
+Sources: [pinned README](https://github.com/bendlang/bend/blob/v2.0.41/README.md), [CLI compiler selection](https://github.com/bendlang/bend/blob/v2.0.41/bend2/main.ts), and [kernel build/version selection](https://github.com/bendlang/bend/blob/v2.0.41/bend2/safe.ts).

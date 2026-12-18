@@ -19,6 +19,10 @@ Direct Xcode integration uses `:<module>:embedAndSignAppleFrameworkForXcode`, re
 
 Direct integration is local and unsuitable when the KMP project has CocoaPods dependencies. Preserve one chosen integration seam: direct, CocoaPods, or SwiftPM. CocoaPods plugin supplies XCFramework publication tasks; SwiftPM distribution requires its own artifact/checksum/version workflow.
 
+## Beta Swift export (Kotlin 2.5+)
+
+Use [Swift export](https://kotlinlang.org/docs/native-swift-export.html) for a Swift-first API, not as a drop-in XCFramework replacement. Check API limitations, host/Xcode, and deployment floors (iOS/tvOS 18, macOS 15, watchOS 11). Migrate `swiftExport {}` to `kotlin { export { swift { ... } } }` and `flattenPackage` to `rootPackage`; declared `api` dependencies are exported automatically. Choose `xcodeIntegration {}` with `embedSwiftExportForXcode` or `swiftPackageIntegration {}` for package generation (unsupported in 2.5.0 when the KMP project also imports Swift packages). Do not link Swift-export and Objective-C framework runtimes into the same Xcode target. Compile and run a Swift consumer against the generated modules.
+
 ## Consumer tests
 
 Compile and run calls for:

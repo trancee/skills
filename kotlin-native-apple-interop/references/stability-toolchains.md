@@ -8,6 +8,8 @@ Third-party headers usually include Xcode system headers, so local Xcode affects
 
 Cross-compiling Apple targets with third-party native imports from non-macOS hosts is unsupported because the Apple/Xcode headers are required.
 
+[Kotlin 2.5.0](https://kotlinlang.org/docs/whatsnew25.html#support-for-xcode-27-and-changes-to-native-target-support) supports Xcode 27.0, requires Apple silicon for macOS hosts, and rejects `macosX64`, `tvosX64`, `watchosX64`, and `watchosArm32` targets. Inventory required slices and CI hosts before moving an existing pin. SwiftPM import is Beta; verify it separately from Swift API export.
+
 ## Strong linking
 
 Referencing an Objective-C class creates a strong external symbol. If that class is absent on the deployment OS, the app can crash at launch even when guarded code never runs. Kotlin availability checks are too late. Hide the symbol behind a Swift/Objective-C wrapper that checks availability without placing the unavailable class in Kotlin-linked API.

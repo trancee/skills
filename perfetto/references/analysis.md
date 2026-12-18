@@ -36,6 +36,8 @@ LIMIT 20;
 
 Read the object's `summary`, include its module, then inspect its exact columns. These discovery tables are version-dependent; if absent, use that version's schema/stdlib docs. Do not repair a query by assuming a similarly named column has the same semantics.
 
+For [v60 upgrades](https://github.com/google/perfetto/releases/tag/v60.0), update sys_stats devfreq queries to `devfreq_<dev>` tracks of type `linux_device_frequency`, and ART `.hprof` heap root filters to `ROOT_`-prefixed `heap_graph_object.root_type` values. If an owned query deliberately attaches a SQLite file, v60 requires `--allow-sql-file-access` (`Config::enable_sql_file_access` when embedded); attachments are read-only and `VACUUM` is unavailable. Leave file access off for ordinary trace queries.
+
 ```sql
 INCLUDE PERFETTO MODULE slices.with_context;
 SELECT id, ts, dur, name, thread_name, process_name, utid, upid
@@ -72,7 +74,7 @@ Use [memory case study](https://perfetto.dev/docs/case-studies/memory) and sourc
 
 - UI: open the local file; search the target, expand thread tracks, select a slice/state, use `F` to fit and W/S/A/D to zoom/pan. Query (SQL) supports Ctrl/Cmd+Enter. Include `id`, `ts`, `dur`, `track_id` when linking query results back to intervals; use current UI controls rather than assuming old screenshots match.
 - Browser-local processing does not authorize Share/upload or enabling remote extension/symbol servers. Large traces -> native local processor/RPC instead of uploading to a third party.
-- Python automation -> install/pin `perfetto` in a project/disposable environment; use `with TraceProcessor(trace=..., config=TraceProcessorConfig(bin_path=...)) as tp:` and consume query rows before closing. `bin_path` should name the native binary. DataFrame conversion needs optional pandas/numpy; row iteration does not. See [Python API](https://perfetto.dev/docs/analysis/trace-processor-python).
+- Python automation -> install/pin `perfetto` in a project/disposable environment; use `with TraceProcessor(trace=..., config=TraceProcessorConfig(bin_path=...)) as tp:` and consume query rows before closing. `bin_path` names the native binary. Row iteration needs no dataframe dependency. In a Python release that exposes `as_arrow_table()`, install optional `pyarrow` for typed Arrow tables or use the Arrow PyCapsule interface with a compatible consumer. See [Python API](https://perfetto.dev/docs/analysis/trace-processor-python).
 - Repeated/fleet metrics -> use tested queries or [Trace Summarization](https://perfetto.dev/docs/analysis/trace-summary) with a versioned spec; pin tool/module/schema semantics. Do not label every duration aggregate a comparable performance metric.
 
 DONE: reproduce the exact finding with SQL, inspect its timeline/interval context, and report observation separately from causal hypothesis and the next distinguishing experiment.

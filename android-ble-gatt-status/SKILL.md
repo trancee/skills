@@ -5,11 +5,11 @@ compatibility: "Targets Android BluetoothGatt through API 37.2 documentation. Cu
 metadata:
   category: "bluetooth"
   source: "https://dev.to/ble_advertiser/demystifying-android-ble-gatt-status-133-common-causes-and-robust-solutions-for-connection-32la"
-  sourceVersion: "supplied article 2026-04-04; Android API 37.2 docs and API 37.1 public SDK stubs verified 2026-08-31"
+  sourceVersion: "supplied article 2026-04-04; Android API 37.1 public SDK stubs and API 37.2 Bluetooth diff/callback reference"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-31T09:54:21+02:00"
-  updatedBy: "github-copilot/gpt-6.1-sol"
-  updatedAt: "2026-10-18T17:55:52+02:00"
+  updatedBy: "github-copilot/gpt-6.2-sol"
+  updatedAt: "2026-12-18T22:08:10+01:00"
 ---
 
 # Android BLE GATT Status Diagnosis
@@ -54,7 +54,7 @@ READ `references/evidence.md`.
 1. LOG a monotonic event timeline: scan observation, connect submission, callback GATT identity/epoch/status/newState, cleanup, scheduled/cancelled retry, discovery submission/callback, and process/lifecycle transitions.
 2. REDACT addresses/names/payloads; use a session-local device pseudonym and object/attempt IDs.
 3. CAPTURE logcat Bluetooth tags, `dumpsys bluetooth_manager`, permission/AppOps/bond state, bugreport, app exit reason, and Bluetooth HCI snoop/peer trace when available.
-4. CORRELATE HCI connection-complete/disconnection/security/controller reason with the app callback by monotonic time. Distinguish absent controller attempt from rejected/timeout/disconnected links.
+4. CORRELATE HCI connection-complete/disconnection/security/controller reason with the app callback by monotonic time. Distinguish absent controller attempt from rejected/timeout/disconnected links. On API 37.2+, log connection-parameter updates separately when they affect the diagnosis.
 5. RECORD missing evidence explicitly. App status alone cannot prove stack, controller, RF, or peripheral cause.
 
 Completion: each causal claim cites app, system, controller/air, or peer evidence and states gaps.

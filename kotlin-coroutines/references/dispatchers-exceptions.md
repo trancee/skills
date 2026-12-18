@@ -6,7 +6,7 @@ Sources: [context/dispatchers](https://kotlinlang.org/docs/coroutine-context-and
 
 - inherit: preserve caller context by default
 - `Dispatchers.Default`: CPU-bound shared pool
-- `Dispatchers.IO`: JVM blocking I/O pool; not a substitute for cancellable APIs
+- `Dispatchers.IO`: shared pool for blocking I/O on JVM and Native; not a substitute for cancellable APIs
 - `Dispatchers.Main`: UI/event-loop module required
 - `limitedParallelism(n)`: bound concurrency without owning threads
 - `Dispatchers.Unconfined`: resumes according to suspending function; narrow expert/test use

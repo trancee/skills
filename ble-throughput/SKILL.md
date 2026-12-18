@@ -5,11 +5,11 @@ compatibility: "Bluetooth Core 6.3; SCI introduced in 6.2 and retained in 6.3. S
 metadata:
   category: "bluetooth"
   source: "https://interrupt.memfault.com/blog/ble-throughput-primer"
-  sourceVersion: "Bluetooth Core 6.3 (current); SCI introduced in Core 6.2, retained in 6.3; supplied sources reviewed 2026-10-06"
+  sourceVersion: "Bluetooth Core 6.3 adopted (SCI from 6.2); Android BluetoothGatt write/MTU and Apple Core Bluetooth flow-control references"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-30T18:55:31+02:00"
-  updatedBy: "github-copilot/gpt-6.1-sol"
-  updatedAt: "2026-10-18T17:55:52+02:00"
+  updatedBy: "github-copilot/gpt-6.2-sol"
+  updatedAt: "2026-12-18T22:08:10+01:00"
 ---
 
 # BLE Throughput
@@ -88,7 +88,7 @@ Completion: the chosen chunk has measured efficiency and correct reassembly at l
 
 READ `references/application-pipeline.md`.
 
-1. USE notifications for server/peripheral-to-client/central streaming and write commands (write without response) for the reverse high-throughput path when their weaker application acknowledgment semantics are acceptable.
+1. USE notifications for server-to-client streaming and write commands (write without response) for client-to-server streaming when weaker application acknowledgment is acceptable. These GATT roles are independent of link role.
 2. USE indications/write requests for control points or sparse operations needing protocol-level confirmation; do not serialize the bulk stream behind one round trip.
 3. KEEP a bounded transmit window fed until platform backpressure closes it; resume only from the documented ready/completion callback.
 4. PROCESS receive data off the Bluetooth callback quickly into a bounded queue; avoid blocking, flash writes, parsing, UI work, or response generation on the callback path.
@@ -103,7 +103,7 @@ READ `references/mobile-platforms.md`.
 1. ON iOS, query `maximumWriteValueLength(for:)`; gate write commands on `canSendWriteWithoutResponse` and resume from `peripheralIsReady(toSendWriteWithoutResponse:)`. For peripheral notifications, stop when `updateValue` returns false and resume from its ready callback.
 2. ON Android 14+, expect the first GATT-client MTU request to request 517 and later requests to be ignored; trust `onMtuChanged`, peer limits, and actual write result. Use API 33+ value-taking write methods.
 3. REQUEST high connection priority/2M PHY only for the transfer window and restore balanced policy afterward where the API supports it.
-4. SERIALIZE Android GATT operations/callback ownership; treat congestion/status/disconnect as state transitions, not retry loops.
+4. SERIALIZE Android GATT submissions through `android-ble-gatt-queue`; distinguish immediate rejection from `onCharacteristicWrite` completion, even for write commands. Do not assume an iOS-style readiness callback on Android.
 5. TEST foreground/background, screen state, Wi-Fi/audio coexistence, thermal/battery policy, and representative vendors/OS versions.
 
 Completion: platform flow-control APIs drive the queue and the device matrix records effective—not assumed—parameters.
@@ -124,7 +124,7 @@ Completion: the target is met across the declared matrix or the first immutable 
 - Calculator rejects interval below 7.5 ms -> add `--shorter-connection-intervals` only when both peers/controllers/hosts negotiate Core 6.2 SCI (retained in Core 6.3); otherwise use baseline intervals.
 - MTU increases but throughput does not -> inspect DLE, LL fragmentation, aligned payload size, packets/event, queue starvation, and operation type.
 - One-byte size increase causes regression -> it crossed an LL-fragment boundary; select the previous aligned size after application overhead.
-- Write without response fails/stalls -> stop enqueueing at platform backpressure and resume only from the ready callback; never busy-loop.
+- Write without response fails/stalls -> on iOS wait for the readiness callback; on Android inspect submission/completion and queue state. Do not wait for a completion on a rejected submission or busy-loop on congestion.
 - Notifications disappear under load -> inspect receiver callback latency, host/controller buffers, sequence gaps, and bounded application recovery.
 - 2M performs worse -> compare RSSI/CRC retries/event termination against 1M in the same RF condition.
 - Mobile results vary -> stratify by device, OS, foreground/background, radio coexistence, and effective parameters; do not average incompatible runs.

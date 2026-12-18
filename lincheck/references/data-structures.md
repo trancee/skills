@@ -13,7 +13,7 @@ class StackTest {
     fun pop(): Int? = stack.pop()
 
     @Test
-    fun modelChecking() = ModelCheckingOptions().check(this::class)
+    fun checkSchedules() = Lincheck.runConcurrentTest(LincheckSettings { modelChecking() }, this::class)
 }
 ```
 
@@ -38,4 +38,4 @@ Use class/parameter `@Param` with built-in or custom generators. Small collision
 
 ## Custom scenarios
 
-Use `addCustomScenario` with `initial`, `parallel/thread`, and `post` actors to preserve a known regression. Keep random scenarios too; one custom history cannot cover the algorithm.
+Use `scenarioGeneration { addCustomScenario { ... } }` with `initial`, `parallel/thread`, and `post` actors to preserve a known regression. Keep random scenarios too; one custom history cannot cover the algorithm.

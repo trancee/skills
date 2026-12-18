@@ -15,9 +15,9 @@ ADB 37 changes:
 - adb 37.0.0 and Android 17 introduce Wi-Fi 2.0 automatic trusted-network reconnection
 - 37.0.1 removes the openscreen mDNS backend; `ADB_MDNS_OPENSCREEN` no longer has effect and `LIBADBMDNS` is the only backend
 - `ADB_TRACE` accepts per-category log levels in 37.0.1, for example `usb:v, services:w`
-- 37.0.1 Linux USB hotplug uses udev netlink events instead of kernel events; investigate udev access and event delivery before assuming the newer Canary polling backend is installed
-- 37.0.1 Windows replaces libusb with libadbusb; `ADB_USB_LEGACY=1` disables libadbusb
-- 37.0.1 macOS defaults to the legacy USB backend; `ADB_LIBUSB=1` opts into libusb. Scope backend experiments to diagnosis and restore the original environment afterward
-- [Platform-Tools release notes](https://developer.android.com/tools/releases/platform-tools) mark 37.0.3 as Canary, not a stable default. Its QR pairing, fastdeploy deprecation, extra sync partitions, and Linux/macOS libadbusb changes must not be assumed for stable installations
+- 37.0.1 Linux uses udev netlink for hotplug; 37.0.1 Windows defaults to libadbusb, and 37.0.1 macOS defaults to legacy USB (`ADB_LIBUSB=1` opts into libusb there)
+- 37.0.3 stable introduces libadbusb on Linux/macOS. On Linux it polls the USB bus (default 1000 ms, see `ADB_USB_LINUX_POLL_INTERVAL_MS`) rather than relying on netlink hotplug. `ADB_USB_LEGACY=1` selects the legacy backend; scope diagnostic overrides to the affected server and restore them afterward
+- 37.0.3 stable supports terminal QR pairing and deprecates `adb install --fastdeploy`; use ordinary `adb install` or evaluate `android install` instead of depending on `--deprecated-fastdeploy`
+- [Platform-Tools release notes](https://developer.android.com/tools/releases/platform-tools) list 37.0.4 wireless reconnection and Linux transfer fixes as Canary; do not assume them on stable or offer them as an unrequested upgrade
 
 The main ADB guide still contains older openscreen recovery text. Prefer the current Platform-Tools release note for the installed version.

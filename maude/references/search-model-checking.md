@@ -6,7 +6,7 @@ Choose one top-level state sort/kind and initial term. Preserve equations/axioms
 
 Finite reachable state space is the termination precondition for exhaustive ground exploration/model checking. Bounded natural-number syntax, a finite state datatype, or a quotient is not enough by itself: check that rules, unbounded collections, IO/environment components, and data growth cannot create infinitely many states. Record proof obligations instead of inferring finiteness from a short trace.
 
-Sources: [admissibility/coherence §5.3](https://maude.lcc.uma.es/maude-manual/maude-manualch5.html#x40-670005.3), [invariant analysis Ch. 11](https://maude.lcc.uma.es/maude-manual/maude-manualch11.html), [Kripke structures §12.2](https://maude.lcc.uma.es/maude-manual/maude-manualch12.html#x84-18100012.2).
+Sources: [admissibility/coherence §5.3](https://maude.cs.illinois.edu/manual/maude-manualch5.html#x40-670005.3), [invariant analysis Ch. 11](https://maude.cs.illinois.edu/manual/maude-manualch11.html), [Kripke structures §12.2](https://maude.cs.illinois.edu/manual/maude-manualch12.html#x84-18100012.2).
 
 ## Search and witness paths
 
@@ -34,7 +34,7 @@ The fixture's q2 solution is state 2 with advance-0/advance-1 labels. For anothe
 
 A sample `rewrite`/`frewrite` result is one run. Position/rule fairness of an execution command is not an assumption that automatically removes unfair paths from exhaustive search or LTL.
 
-Sources: [search §5.4.3](https://maude.lcc.uma.es/maude-manual/maude-manualch5.html#x40-710005.4.3), [Appendix A search/continue](https://maude.lcc.uma.es/maude-manual/maude-manualap1.html).
+Sources: [search §5.4.3](https://maude.cs.illinois.edu/manual/maude-manualch5.html#x40-710005.4.3), [Appendix A search/continue](https://maude.cs.illinois.edu/manual/maude-manualap1.html).
 
 ## Invariants as negative reachability
 
@@ -81,7 +81,7 @@ The built-in modelCheck quantifies over **all** paths of the Kripke structure. D
 
 `true` supports the property only for the exact model/initial state and assumptions. A counterexample is `counterexample(Prefix, Loop)`: a finite prefix followed by an infinitely repeated cycle. Each `{State, RuleName}` records a state and outgoing transition; rule labels are quoted identifiers, `nil` is an empty prefix, and deadlock/unlabeled transitions have special names. Replay the listed states/rules/predicates. `show path N` is a **search graph** command, not a direct modelCheck-lasso printer; construct a corresponding search/replay when needed.
 
-Sources: [LTL §12.1](https://maude.lcc.uma.es/maude-manual/maude-manualch12.html#x84-18000012.1), [modelCheck §12.3](https://maude.lcc.uma.es/maude-manual/maude-manualch12.html#x84-18200012.3).
+Sources: [LTL §12.1](https://maude.cs.illinois.edu/manual/maude-manualch12.html#x84-18000012.1), [modelCheck §12.3](https://maude.cs.illinois.edu/manual/maude-manualch12.html#x84-18200012.3).
 
 ## LTL+ existential witnesses in 3.5.1
 
@@ -100,7 +100,7 @@ reduce in COUNTER-WITNESS : modelCheck+(q0, A ([] safe)) .
 
 Observed: witness lasso through q2, then true. Parenthesize the inner formula: released 3.5.1 does not parse the unparenthesized `E <> p` / `A [] p` forms. An existential witness demonstrates one path, not universal liveness.
 
-Sources: [LTL+ §12.6](https://maude.lcc.uma.es/maude-manual/maude-manualch12.html#x84-18500012.6), [released implementation](https://github.com/maude-lang/Maude/tree/7269fc720072a2cd8b7222736721ba26dd3752b2).
+Sources: [LTL+ §12.6](https://maude.cs.illinois.edu/manual/maude-manualch12.html#x84-18500012.6), [released implementation](https://github.com/maude-lang/Maude/tree/7269fc720072a2cd8b7222736721ba26dd3752b2).
 
 ## Infinite-state abstraction obligations
 
@@ -108,4 +108,4 @@ A finite equational quotient can support an infinite-state safety claim only wit
 
 Under the manual's invariant-preserving quotient obligations, a proved safety invariant on the abstraction transfers to the concrete model; an abstract counterexample may be spurious and must be concretized/refined. This safety transfer does not automatically preserve arbitrary LTL/fairness/next properties. Keep external termination/confluence/sufficient-completeness checker assumptions and tool versions explicit; these tools are not implied by installing Core Maude.
 
-Source: [abstractions §11.4](https://maude.lcc.uma.es/maude-manual/maude-manualch11.html#x81-17800011.4).
+Source: [abstractions §11.4](https://maude.cs.illinois.edu/manual/maude-manualch11.html#x81-17800011.4).

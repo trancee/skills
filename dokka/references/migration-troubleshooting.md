@@ -30,5 +30,6 @@ For 2.3.0, K1 analysis has been removed. Remove `org.jetbrains.dokka.experimenta
 - duplicate page/key: conflicting module paths/names or analysis issue; minimize by module/source set before suppression
 - OOM/metaspace: set `dokkaGeneratorIsolation = ProcessIsolation { maxHeapSize = "4g" }`, or test `ClassLoaderIsolation()` to share Gradle memory; measure both
 - Android variants/flavors: 2.3.0 detects and handles intersected source roots in multi-variant projects; reproduce on the current release and confirm selected sources before adding manual roots
+- mixed Java/Kotlin unresolved classpath types, constructor-parameter KDoc links, external top-level callable links, or broken `@inheritDoc`: check for [2.3.1 fixes](https://github.com/Kotlin/dokka/releases/tag/v2.3.1) before changing source roots or comment syntax; recheck rendered links and inherited text. The same patch also updates Jackson to address CVE-2026-110879
 
 Migration helpers preventing compilation errors are diagnostic scaffolding, not completion.

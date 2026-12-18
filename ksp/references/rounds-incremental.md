@@ -25,6 +25,6 @@ KSP2 runs in the Gradle daemon. Heap/debug flags belong to Gradle (`org.gradle.j
 
 For KMP shared metadata compilations, `ksp.experimental.metadata.own.sources.only=true` restricts processing to the compilation's own source sets. Upstream source sets remain resolvable through klibs but disappear from `Resolver.getAllFiles()`, avoiding regeneration of common output in intermediate source sets. It defaults to false; verify generated ownership and clean/incremental equivalence before opting in.
 
-`ksp.classloader.cache.processors=true` reuses processor classloaders across modules within one build. It defaults to false because it extends static-state lifetime; processors must not rely on classloader disposal for per-compilation isolation. Test multi-module state isolation before enabling it.
+`ksp.classloader.cache.processors` reuses processor classloaders across modules within one build; enabled by default in 2.3.16. Verify static state cannot cross module boundaries. `-Pksp.classloader.cache.processors=false` isolates a regression while moving compilation state into processor instances. In 2.3.16, changed top-level library functions, properties, and `const val`s trigger affected-file reprocessing; include those edits when testing classpath invalidation. A corrupt incremental classpath snapshot can trigger a full rebuild by design.
 
-Source: [released property reference](https://github.com/google/ksp/blob/2.3.14/README.md#ksp-gradle-properties-reference).
+Sources: [2.3.16 changes](https://github.com/google/ksp/releases/tag/2.3.16) and [released property reference](https://github.com/google/ksp/blob/2.3.16/README.md#ksp-gradle-properties-reference).

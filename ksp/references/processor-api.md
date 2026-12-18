@@ -41,7 +41,7 @@ Historical KSP 2.3.12 opt-in required both steps simultaneously (neither alone w
 
 Sources: [KSP 2.3.12 release](https://github.com/google/ksp/releases/tag/2.3.12), [registration API](https://github.com/google/ksp/blob/a3c38590913b863cc6b73b41d54ff8afa625f642/api/src/main/kotlin/com/google/devtools/ksp/processing/SymbolProcessorEnvironment.kt), [visitor contract](https://github.com/google/ksp/blob/a3c38590913b863cc6b73b41d54ff8afa625f642/api/src/main/kotlin/com/google/devtools/ksp/visitor/KSTopDownVisitor.kt).
 
-## Current KSP 2.3.14 API features and visitors
+## API features and visitors (KSP 2.3.14+)
 
 Override `SymbolProcessor.apiFeatures` with one immutable value initialized when the provider creates the processor. Defaults disable both features. Enable only features the processor handles; to handle both:
 
@@ -62,5 +62,7 @@ Pass that same processor `apiFeatures` object to every KSP-provided visitor used
 Override `visitBackingField` and `visitContextParameter` when their semantics matter, and call the corresponding `super` method when preserving recursive traversal. `KSTopDownVisitor` traverses property backing fields and function/property context parameters only under their respective flags; calling those visit methods with the feature disabled throws. Its context-parameter visit traverses the parameter's type. The released deprecation text describes moving direct `KSVisitorNext` implementations back to `KSVisitor` as upcoming work, not an already completed removal; do not discard the historical compatibility path prematurely.
 
 Read `KSFunctionDeclaration.contextParameters` and `KSPropertyDeclaration.contextParameters` as `List<KSContextParameter>`, distinct from function value parameters and extension receivers. A `KSContextParameter` is `KSAnnotated`, has nullable `name: KSName?`, and a non-null `type: KSTypeReference`; support unnamed parameters and resolve/check their types under the usual error-type policy. Keep the backing-field annotation/modifier ownership rules above when that feature is enabled.
+
+For origin-sensitive processors, [2.3.16](https://github.com/google/ksp/releases/tag/2.3.16) corrects compiled Java library files and PSI annotations to `Origin.JAVA_LIB`. Where source and library Java differ by design, use those separate origins and compile-test both; a filter matching only `Origin.JAVA` must not silently drop supported library inputs.
 
 Sources: [processor property](https://github.com/google/ksp/blob/2.3.14/api/src/main/kotlin/com/google/devtools/ksp/processing/SymbolProcessor.kt), [feature lifetime](https://github.com/google/ksp/blob/2.3.14/api/src/main/kotlin/com/google/devtools/ksp/ApiFeatures.kt), [builder](https://github.com/google/ksp/blob/2.3.14/api/src/main/kotlin/com/google/devtools/ksp/ApiFeaturesBuilder.kt), [visitor](https://github.com/google/ksp/blob/2.3.14/api/src/main/kotlin/com/google/devtools/ksp/visitor/KSTopDownVisitor.kt), [context parameter](https://github.com/google/ksp/blob/2.3.14/api/src/main/kotlin/com/google/devtools/ksp/symbol/KSContextParameter.kt), [function](https://github.com/google/ksp/blob/2.3.14/api/src/main/kotlin/com/google/devtools/ksp/symbol/KSFunctionDeclaration.kt), [property](https://github.com/google/ksp/blob/2.3.14/api/src/main/kotlin/com/google/devtools/ksp/symbol/KSPropertyDeclaration.kt).

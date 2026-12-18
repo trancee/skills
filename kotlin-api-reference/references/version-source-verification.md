@@ -10,6 +10,8 @@
 
 Current portal content alone cannot prove older-version availability.
 
+For example, the [Kotlin 2.5 `KCallable.container` declaration](https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.reflect/-k-callable/container.html) says `Since Kotlin 2.5`. Reject it for 2.4.x consumers even if the IDE can display the current docs, and verify portability from the declaration's platform badges rather than assuming all JVM reflection features are shared.
+
 ## Read portal metadata
 
 Capture module, package, signature, platform badges, Since, annotations, deprecation, samples, and source URL. Inspect the source URL ref:

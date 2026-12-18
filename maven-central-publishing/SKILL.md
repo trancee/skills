@@ -1,15 +1,15 @@
 ---
 name: maven-central-publishing
 description: "Registers, configures, validates, publishes, and troubleshoots releases through the Sonatype Central Portal. Use when creating accounts or namespaces, verifying groupId ownership, generating user tokens, signing artifacts, configuring Maven or Gradle publication, building upload bundles, using the Portal API, migrating from OSSRH, publishing snapshots, or diagnosing deployment failures. Don't use for dependency consumption, private Nexus repositories, Gradle Plugin Portal, npm or PyPI, or treating an upload as legal or certification approval."
-compatibility: "Targets the Sonatype Central Portal workflow documented 2026-09-06. Portal UI, APIs, supported plugins, terms, namespace rules, and snapshot behavior can change; refresh official documentation before onboarding or release. Inspector supports Maven/Gradle/JReleaser text configuration and requires Python 3.11+."
+compatibility: "Targets the Sonatype Central Portal. Refresh official documentation before onboarding or release: terms, publishing limits, APIs, plugins, namespace rules and snapshot behavior can change. Inspector supports Maven/Gradle/JReleaser text configuration and requires Python 3.11+."
 metadata:
   category: "build-delivery"
   source: "https://central.sonatype.org/register/central-portal/"
-  sourceVersion: "Central Portal registration, namespace, requirements, publishing, tokens, OSSRH migration, and snapshots inspected 2026-09-06; Central Publishing Maven Plugin 0.12.0 documentation and Publisher API authentication/deployment lifecycle inspected 2026-11-17"
+  sourceVersion: "Central Publishing Maven Plugin 0.12.0; Sonatype OSSRH Sunset and Publishing Limits documentation checked 2026-12-18; Publisher API authentication/deployment lifecycle checked 2026-11-17"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-09-06T13:28:03+02:00"
-  updatedBy: "github-copilot/gpt-6.1-sol"
-  updatedAt: "2026-11-17T21:25:29+01:00"
+  updatedBy: "github-copilot/gpt-6.2-sol"
+  updatedAt: "2026-12-18T22:06:02+01:00"
 ---
 
 # Maven Central Publishing
@@ -18,7 +18,7 @@ metadata:
 
 1. CLASSIFY account onboarding | namespace verification | first release | existing release | snapshot | OSSRH migration | CI automation | failed deployment.
 2. IDENTIFY owner, exact `groupId:artifactId:version` set, packaging, modules, release versus snapshot, build tool, signing owner, publication route, staging policy, target account/organization, and whether the action stops before external publication.
-3. READ the current [Central registration guide](https://central.sonatype.org/register/central-portal/), [Publisher Terms](https://central.sonatype.org/publish/producer-terms/), and applicable linked documentation before account, namespace, credential, or publish actions.
+3. READ the current [Central registration guide](https://central.sonatype.org/register/central-portal/), [Publisher Terms](https://central.sonatype.org/publish/producer-terms/), and applicable linked documentation before account, namespace, credential, or publish actions. For commercial-nature artifacts, usage warnings or high-volume releases, read the publishing limits branch in `references/publishing-routes.md` before promising a release path.
 4. TREAT a Central release as irreversible: published coordinates cannot be modified, replaced, or deleted; corrections require a new version.
 5. REQUIRE the user to review applicable terms. Never accept terms, create an account/namespace/token, disclose credentials, or publish on the user's behalf without explicit authorization for that exact action.
 6. ROUTE KMP artifact topology to `kotlin-multiplatform`, Gradle/toolchain mechanics to `kotlin-gradle`, API docs/Javadoc artifacts to `dokka`, and non-Central repositories to their own workflow.
@@ -43,7 +43,7 @@ Completion: every publication and credential input has one owner, all produced c
 READ `references/account-namespace.md`.
 
 1. IF no account exists, prepare the chosen Google, GitHub, or local-login path and a valid accessible email. RECORD that the Central username cannot be renamed.
-2. IF a namespace already exists, identify its current Central Portal/legacy OSSRH ownership and organization administrators before creating anything.
+2. IF a namespace already exists, identify its Central Portal organization and administrators before creating anything; check legacy ownership records only to recover access to a migrated namespace.
 3. SELECT the narrowest namespace matching the intended top-level `groupId`: auto-provisioned GitHub namespace, exact reversed owned domain, or supported hosted-personal namespace.
 4. PREPARE the exact DNS TXT record or temporary public repository challenge. Verify the record/repository exists publicly before requesting verification; account for DNS NXDOMAIN caching.
 5. STOP immediately before account creation, terms acceptance, namespace creation, verification submission, or organization invitation. Show exact account/provider, namespace, proof target/value, and side effect; obtain explicit user confirmation.
@@ -81,7 +81,7 @@ READ `references/publishing-routes.md`.
 1. FOR Maven, prefer the current official Central Publishing Maven Plugin and configure its documented Central Portal flow.
 2. FOR Gradle, select one maintained community Central Portal integration or JReleaser because Sonatype does not provide an official Gradle plugin; document ownership/version and avoid parallel publishers.
 3. FOR direct integration, follow the Publisher API's documented `Authorization` header: its scheme is `Bearer` and its value Base64-encodes the Portal token's `username:password`; construct it in memory and preserve the returned deployment UUID.
-4. FOR a legacy OSSRH migration, inventory namespace ownership, repository URLs, credentials, close/release semantics, and plugin behavior; one namespace cannot be active in incompatible legacy and Portal workflows simultaneously.
+4. FOR a pipeline still targeting retired OSSRH endpoints, confirm the migrated namespace in Central Portal, then replace the endpoints, credentials and close/release flow using the migration reference.
 5. FOR snapshots, use only the current snapshot endpoint after namespace enablement; isolate `-SNAPSHOT` routing from releases and accept mutable retention behavior.
 6. DEFAULT release staging to `USER_MANAGED`; avoid `AUTOMATIC` until a proven CI policy intentionally accepts irreversible publication immediately after validation.
 
@@ -112,7 +112,7 @@ Completion: only explicitly confirmed coordinates are published, Central reports
 
 - Namespace verification fails -> confirm exact reversed domain or hosted-service challenge, public proof value, and DNS/repository visibility before retrying.
 - DNS challenge returns NXDOMAIN -> wait for negative-cache expiry after publishing the exact TXT record; do not churn verification values.
-- Namespace exists in OSSRH -> follow the documented migration path; never create competing ownership/workflows.
+- Migrated OSSRH namespace missing from Central Portal -> verify the account and organization, then follow Sonatype's recovery instructions; do not create a lookalike namespace.
 - 401/403 -> verify Portal token username/password, expiry, account/namespace role, Base64 construction, and secret injection without logging values.
 - Missing sources/Javadoc/signatures/POM fields -> fix publication generation and rebuild; never patch an uploaded bundle by hand.
 - Deployment is `FAILED` -> retrieve validation errors by deployment UUID, correct source configuration, and create a new deployment.

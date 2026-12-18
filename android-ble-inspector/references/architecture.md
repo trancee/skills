@@ -1,7 +1,7 @@
 # Inspector architecture
 
 Modules:
-- `ScannerOwner`: permission/adapter-bound `callbackFlow` session, transient observations
+- `ScannerOwner`: one permission/adapter-bound session and cold [`callbackFlow`](https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines.flow/callback-flow.html) collection, many readers of derived state. A new collector of the raw flow starts another scan; Compose lifecycle collection is for the derived state, not radio ownership.
 - `ConnectionOwner`: selected device, connection generation, discovery, teardown
 - `GattOperationOwner`: strict client queue from `android-ble-gatt-queue`
 - `LocalServerOwner`: optional `android-ble-gatt-server` database plus advertiser session

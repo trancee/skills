@@ -4,7 +4,7 @@ Sources: [Testing strategies](https://kotlinlang.org/docs/lincheck-testing-strat
 
 ## Model checking
 
-Controls scheduling by instrumenting shared-memory and synchronization points. Produces reproducible detailed traces and minimizes failures. Assumes sequential consistency; misses reordering/cache effects under the relaxed Java Memory Model and may not model some standard-library behavior such as weak references.
+Controls scheduling by instrumenting shared-memory and synchronization points. Produces reproducible detailed traces and minimizes failures. On 4.0, select `LincheckSettings.MemoryModel.RelaxedJava` for memory-order risks such as unsafe publication or store buffering; older model checking and 4.0's sequentially consistent mode miss such behaviors. Relaxed Java mode enables dynamic partial-order reduction automatically; in sequentially consistent mode, opt in with `modelChecking { partialOrderReduction = true }`. Model coverage is not full JVM behavior.
 
 ## Stress
 
@@ -14,18 +14,10 @@ Use both for load-bearing primitives when model-check determinism and stress rea
 
 ## Scenario options
 
-Defaults in current docs:
-- iterations 100
-- invocations per iteration 10,000
-- threads 2
-- actors before/per thread/after 5/5/5
-- timeout 3000 ms
-- model loop bound 50
-- recursion bound 20
-- loop iterations before switch 10 (must be below loop bound)
+4.0 defaults: `scenarioGeneration {}` uses `randomScenarios = 100`, `invocationsPerScenario = 10_000`, `threads = 2`, and `operationsBefore`/`operationsPerThread`/`operationsAfter` = 5/5/5. `LincheckSettings.invocationTimeoutMs` defaults to 30,000. `modelChecking { loopDetection {} }` defaults to loop bound 50, recursion bound 20, and 10 loop iterations before a thread switch (keep the switch threshold below the loop bound).
 
 Start defaults. Constrain arguments first; then tune the dimension matching the bug. Excess threads/actors can explode state space and reduce useful depth.
 
 Failed-scenario minimization removes irrelevant actors. Disable only temporarily to inspect context.
 
-`stdLibAnalysisEnabled` defaults false; standard-library operations are treated thread-safe. `addGuarantee(...treatAsAtomic|ignore)` can reduce instrumentation. Each guarantee is a trusted assumption: scope class/method predicates narrowly and verify it cannot hide subject behavior.
+4.0's `modelChecking { analyzeStdLib = true }` default analyzes standard-library concurrent collections. `addGuarantee(...treatAsAtomic|ignore)` can reduce instrumentation. Each guarantee is a trusted assumption: scope predicates narrowly and verify they cannot hide subject behavior.

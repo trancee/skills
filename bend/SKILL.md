@@ -1,15 +1,15 @@
 ---
 name: bend
 description: "Installs, writes, checks, proves, and compiles Bend 2 programs from bend-lang.com. Use for .bend modules, affine dependent types, LAWS.bend/PROOF.bend, proof diagnostics, CPU/GPU parallel calls, native or JavaScript builds, and C/JS FFI. Don't use for legacy HVM-based Bend syntax, BendDAO, Lean-only proofs, or claims that checked laws eliminate every bug."
-compatibility: "Baseline: Bend 2.0.40 on Linux/glibc or macOS, arm64/x64; Windows through WSL. Native builds need clang 14+ (LLVM 19+ for GPU; Apple clang 17+), CUDA 12/13 on Linux or Metal on macOS. JavaScript effects may require Bun. BendTT verdict needs Lean 4.34.0 or a trusted built kernel. Proof-gate helper: Python 3.9+."
+compatibility: "Baseline: Bend 2.0.41 on Linux/glibc or macOS, arm64/x64; Windows through WSL. Native builds need clang 14+ (LLVM 19+ for GPU; Apple clang 17+), CUDA 12/13 on Linux or Metal on macOS. JavaScript effects may require Bun. BendTT verdict needs Lean 4.34.0 or a trusted built kernel. Proof-gate helper: Python 3.9+."
 metadata:
   category: "formal-methods"
   source: "https://bend-lang.com/"
-  sourceVersion: "bendlang/bend v2.0.40@624dd9f4607cd29b0871a9b96d413bfb11e92f52; installer and official site inspected 2026-11-17"
+  sourceVersion: "bendlang/bend v2.0.41@4196f030447ad669a56a6fefa061203d8d0c1d5b; pinned v2.0.40 guide and fixture evidence retained"
   createdBy: "github-copilot/gpt-6.1-sol"
   createdAt: "2026-11-17T20:59:14+01:00"
-  updatedBy: "github-copilot/gpt-6.1-sol"
-  updatedAt: "2026-11-17T20:59:14+01:00"
+  updatedBy: "github-copilot/gpt-6.2-sol"
+  updatedAt: "2026-12-18T22:06:02+01:00"
 ---
 
 # Bend 2 development and proofs
@@ -18,7 +18,7 @@ Resolve bundled resources from the skill root; run Bend from the consumer's proj
 
 ## Step 1: Establish the version, task, and trust boundary
 
-1. Inspect project instructions, imports, existing laws, and toolchain pins. Record `bend version` and `bend --help`; `--version` is not the 2.0.40 version command. Preserve an existing pin unless migration is requested.
+1. Inspect project instructions, imports, existing laws, and toolchain pins. Record `bend version` and `bend --help`; use the `version` subcommand, not `--version`. Preserve an existing pin unless migration is requested.
 2. Select installation, programming, proof, native/GPU execution, or host interop. Bend 1/HVM programs require an explicit migration, not syntax patches to this workflow.
 3. For proof work, identify the exact proposition, definitions, hypotheses, and human intent. Treat existing `LAWS.bend` as the contract: implement code and `PROOF.bend` against it. Draft laws only when requested, then make the proposed contract explicit before treating it as authoritative.
 4. Review executable code and imports before running them. `--check-only` prevents running `main`; it is not an OS sandbox or a guarantee of no network fetches. Keep untrusted projects away from secrets and privileged resources.
@@ -66,7 +66,7 @@ Gate: all requested laws close, relevant runtime cases pass, and the report dist
 ## Error Handling
 
 - Missing Base/guide or wrong Bend -> check PATH and the complete release layout; use the installation reference before upgrading or moving just the executable.
-- Used-twice/type error -> inspect quantities and kinds; add `+` only to Data values that really need copying. Move reusable behavior to a top-level def or closed template.
+- Used-twice/type error -> start at the CLI file, line and column (reported in 2.0.41). A `(shadowed)` context row is not the active binder. Inspect quantities and kinds; add `+` only to Data values that really need copying. Move reusable behavior to a top-level def or closed template.
 - Termination/match error -> put the shrinking parameter first, preserve earlier recursive arguments, and match parameters in binder order. Split a computed scrutinee into a helper; keep `@unsafe` an explicit loss of proof coverage, not a proof fix.
 - Open/false law, `?TODO`, or failed verdict -> inspect the first goal and its dependency chain; follow the proof reference without changing the claim or hiding the failure.
 - Missing clang/CUDA/Metal or native sidecar -> follow the target prerequisites; a JS or CPU fallback is not evidence that the requested GPU path worked.
