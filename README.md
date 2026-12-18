@@ -34,6 +34,7 @@ The repository uses the Agent Skills layout understood by Oh My Pi and compatibl
 | [`lean`](lean/) | 8,803 | Install and use Lean 4, manage elan/Lake projects, write programs and proofs, integrate Mathlib, and validate theorem axioms and trust boundaries. |
 | [`maude`](maude/) | 10,183 | Install, model, execute, and analyze Maude rewriting-logic specifications with search, LTL checking, strategies, symbolic narrowing, reflection, and SMT prerequisites. |
 | [`tamarin-prover`](tamarin-prover/) | 4,525 | Install and use Tamarin Prover to model, prove, inspect, and troubleshoot symbolic security protocol properties. |
+| [`verus`](verus/) | 4,220 | Verify Rust with Verus contracts, invariants, and Cargo; use Vermilion for Lean proofs or Charon/Aeneas for functional translation. |
 
 ### Android & Compose
 
