@@ -243,3 +243,17 @@ Skill packages are instructions for AI agents, not human tutorials. Use terse im
 11. Use [Conventional Commits](https://www.conventionalcommits.org/) for repository history.
 
 A useful contribution leaves no ambiguity about when the skill applies, what the agent must do, or how completion is verified.
+
+### Check a skill with SkillEvaluator
+
+[SkillEvaluator 1.5.0](https://github.com/NVIDIA/SkillEvaluator/releases/tag/v1.5.0) supplements the checks above. From the repository root, use `uvx` to check a skill's package, quality, and compatibility with the tool's supported harness profiles. Replace `terminal-diagrams` with the skill you changed:
+
+```bash
+uvx --python 3.13 --from skillevaluator==1.5.0 skillevaluator \
+  validate ./terminal-diagrams --tiers 1 --no-llm --checks schema,quality,harness \
+  -r cli,json,html -o "$(mktemp -d)"
+```
+
+This local check needs no model key or external scanners. It does not run security scans or verify actual skill activation in Oh My Pi.
+
+The [Skill checks workflow](.github/workflows/skill-checks.yml) runs scanner-backed Tier 1 without a model key. It checks changed skills on pull requests and the full catalog on pushes to `main`, manual runs, and CI setup changes. Open `index.html` from the `skill-evaluator-tier1-attempt-*` artifact. Policy findings and reported partial scans are advisory; scanner failures without usable reports still fail the job. An incomplete scan is not a pass. Review findings rather than rewriting skills to raise a score.
