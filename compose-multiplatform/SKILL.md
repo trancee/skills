@@ -1,18 +1,32 @@
 ---
 name: compose-multiplatform
-description: "Designs, implements, tests, and ships shared Compose Multiplatform UI. Use when configuring Compose and compiler plugins; choosing Android, iOS, desktop, JS, or Wasm UI sharing; structuring common composables and platform entry points; managing state, lifecycle, ViewModel, navigation, resources, localization, accessibility, previews, or native-view interop; testing UI semantics; packaging apps; and diagnosing recomposition or platform-specific behavior. Don't use for non-Compose Kotlin Multiplatform architecture, Android Views or XML-only UI, SwiftUI-only apps, raw Skia rendering, or Gradle and toolchain work unrelated to Compose."
+description: "Shared Compose UI. Use for Android/iOS/desktop/web setup, state, lifecycle, navigation, resources, native views, accessibility, tests, previews or packaging. Not for non-UI KMP or SwiftUI-only apps."
 compatibility: "Compose Multiplatform 1.13.0; Android minSdk 24 and compileSdk 37.1, iOS 14+, macOS 13 arm64, Windows 10/Ubuntu 20.04 x86-64 or arm64, WasmGC browsers. Kotlin 2.4.0+ for Native, 2.4.20+ for JS/Wasm; Compose compiler matches Kotlin/KMP. Desktop JDK 11+; native packaging JDK 17+. Python 3.11+ helper."
 metadata:
   category: "android-compose"
+  author: "Philipp Grosswiler"
+  tags: "compose-ui"
   source: "https://kotlinlang.org/docs/multiplatform/compose-multiplatform.html"
   sourceVersion: "Compose Multiplatform v1.13.0@194f46f6e01532c2508ac4c48ce15ea421997dee; Kotlin v2.5.0@9e595e8c8769c928d75875e38cf9daa27f10105e"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-30T18:15:26+02:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-18T22:05:54+01:00"
+  updatedAt: "2026-12-22T18:48:56+01:00"
 ---
 
 # Compose Multiplatform
+
+## Purpose
+
+Design, migrate, diagnose, or ship shared Compose UI with explicit platform entry points, runtime behavior, and distribution proof.
+
+## Prerequisites
+
+Check Kotlin/Compose/compiler plugin compatibility for every target. Arrange capable hosts and runners: macOS/Xcode for iOS, target browsers for JS/Wasm, and JDK 17+ for desktop native packaging. The project inspector needs Python 3.11+.
+
+## Limitations
+
+Android Views/XML-only UI, SwiftUI-only apps, raw Skia, non-Compose KMP architecture, and unrelated Gradle work are out of scope. Use JVM-only Hot Reload and previews for iteration; verify final behavior on each actual target rather than extrapolating from desktop.
 
 ## Step 1: Define the shared UI contract
 
@@ -26,12 +40,7 @@ Completion: target/host matrix, shared UI boundary, platform shells, state/navig
 
 ## Step 2: Inspect the project and version tuple
 
-RUN from the activated skill package; `--root` points to the target repository:
-```bash
-python3 scripts/inspect-project.py --root path/to/target-project --json
-```
-
-CONFIRM KMP/Compose/compiler plugin versions and owners, targets/environments, source sets, Compose dependencies, resources, composables, platform entry points, state/effect APIs, ViewModel/lifecycle/navigation, UI tests, previews, interop, desktop packaging, web compatibility, and platform imports in common code.
+RUN the [project inspector](#available-scripts). Confirm KMP/Compose/compiler plugin versions and owners, targets/environments, source sets, Compose dependencies, resources, composables, platform entry points, state/effect APIs, ViewModel/lifecycle/navigation, UI tests, previews, interop, desktop packaging, web compatibility, and platform imports in common code.
 
 READ `references/setup-targets.md`. APPLY `org.jetbrains.compose` and `org.jetbrains.kotlin.plugin.compose` to every Compose module; align the compiler plugin exactly with Kotlin/KMP, version Compose Multiplatform independently, and use the release table's direct dependency coordinates.
 
@@ -112,7 +121,7 @@ Completion: every changed shared contract and platform divergence has determinis
 
 READ `references/packaging-migration.md`.
 
-1. RUN the actual Android/iOS/desktop/web surface; use JVM-only Hot Reload/previews for iteration, never final cross-platform proof.
+1. RUN the actual Android/iOS/desktop/web surface.
 2. BUILD release artifacts with target packaging/signing/minification/resources and smoke-install/serve them.
 3. FOR web compatibility, build both JS and Wasm through `composeCompatibilityBrowserDistribution` when older-browser fallback is required.
 4. MIGRATE Compose, Kotlin/compiler plugin, lifecycle/navigation/resources, and deprecated APIs as one tested compatibility tuple; delete stale compiler coordinates/options.
@@ -120,7 +129,19 @@ READ `references/packaging-migration.md`.
 
 Completion: real target surfaces and release artifacts satisfy the UI contract, with unavailable hosts explicitly unverified.
 
-## Error Handling
+## Available Scripts
+
+Run from the skill package; `--root` points to the target repository.
+
+| Script | When to run | Command |
+| --- | --- | --- |
+| `scripts/inspect-project.py` | Inventory Compose plugin wiring, entry points, resources, tests, and packaging before changing them. | `python3 scripts/inspect-project.py --root path/to/target-project --json` |
+
+## Examples
+
+For a shared checkout form in an iOS shell and desktop window, leave and reopen the same draft. Expect the saved draft to restore on both targets, with keyboard focus and back/close behavior checked in each shell. A shared semantics test of field validation covers the form contract, not those shell interactions.
+
+## Troubleshooting
 
 - Compose compiler/plugin mismatch -> set `org.jetbrains.kotlin.plugin.compose` to the exact Kotlin/KMP version in every Compose module.
 - Compose APIs unresolved in common code -> use `org.jetbrains.compose`/supported multiplatform artifacts in the correct source set; move platform-only APIs down.

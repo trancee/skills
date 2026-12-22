@@ -1,37 +1,45 @@
 ---
 name: ksp
-description: "Configures, authors, tests, migrates, and troubleshoots Kotlin Symbol Processing. Use when applying com.google.devtools.ksp, consuming processors on JVM, Android, or Multiplatform targets, implementing SymbolProcessorProvider or SymbolProcessor, traversing KS declarations, types, and annotations, generating Kotlin, Java, or resources, handling multi-round deferral, declaring isolating or aggregating dependencies, preserving incremental and build-cache behavior, migrating kapt or KSP1, or diagnosing generated-source, task, and provider failures. Don't use for compiler plugins that change semantics, expression or statement analysis, source rewriting, runtime reflection, Java-only processors without KSP support, or generic Gradle tuning."
+description: "Use for KSP plugin wiring (JVM/Android/KMP), processors, generated sources, rounds, incrementality, kapt/KSP1 migration or task/provider failures. Not for compiler plugins or source rewriting."
 compatibility: "KSP 2.3.16 is KSP2-only, versioned independently of Kotlin, and enforces KGP 2.2.10+ and Gradle 8.13+. Android requires AGP 8.12.0+; built-in Kotlin needs AGP 9.0.0-alpha14+. Intersect these floors with the project's KGP/AGP/Gradle/JDK support. Helper requires Python 3.11+."
 metadata:
   category: "kotlin-multiplatform"
+  author: "Philipp Grosswiler"
+  tags: "kotlin-codegen"
   source: "https://kotlinlang.org/docs/ksp-overview.html"
   sourceVersion: "KSP 2.3.16@e05a7d250c6d7765e49f060cf534a9a24d3f3f95"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-30T22:40:37+02:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-18T22:05:54+01:00"
+  updatedAt: "2026-12-22T18:48:56+01:00"
 ---
 
 # Kotlin Symbol Processing
+
+## Purpose
+
+Configure, author, migrate, or debug KSP processors that read Kotlin/Java declarations and emit Kotlin, Java, or resource files. Prove provider wiring, generated consumer behavior, and clean/incremental equivalence.
+
+## Prerequisites
+
+Check the selected KSP2 release against KGP, Gradle, JDK, and AGP for Android. Identify the JVM-hosted processor, each consuming compilation, and capable hosts for target verification. The project inspector needs Python 3.11+.
+
+## Limitations
+
+KSP reads declarations, types and annotations, and generates separate files without modifying source inputs or language semantics. For expression/statement internals use compiler tooling. Java-only processors need explicit KSP support to migrate; runtime reflection and generic Gradle tuning are separate work.
 
 ## Step 1: Define the processing contract
 
 1. DEFINE consume processor | author processor | generated API change | incremental defect | multi-round dependency | JVM/Android/KMP target | kapt/KSP1 migration | task/provider failure.
 2. IDENTIFY annotation/input symbols, generated files and package/names, owning modules, target compilations/variants, processor options, public API/ABI impact, downstream consumers, Kotlin/KSP/KGP/AGP/Gradle versions, and clean/incremental test matrix.
 3. READ the current [KSP overview](https://kotlinlang.org/docs/ksp-overview.html), [latest release](https://github.com/google/ksp/releases/latest), and relevant branch reference before changing setup/API.
-4. KEEP the boundary explicit: KSP reads declarations/types/annotations and generates files; it cannot inspect expression/statement bodies, modify source, or change language semantics.
-5. ROUTE general Kotlin source to `kotlin-development`, build/toolchain ownership to `kotlin-gradle`, KMP hierarchy/targets to `kotlin-multiplatform`, and exact external API lookup to `kotlin-api-reference`.
+4. ROUTE general Kotlin source to `kotlin-development`, build/toolchain ownership to `kotlin-gradle`, KMP hierarchy/targets to `kotlin-multiplatform`, and exact external API lookup to `kotlin-api-reference`.
 
 Completion: inputs, outputs, processor/consumer owners, target configurations, round/incremental behavior, and verification artifacts are explicit.
 
 ## Step 2: Inspect current KSP wiring
 
-RUN from the activated skill package; `--root` points to the target repository:
-```bash
-python3 scripts/inspect-project.py --root path/to/target-project --json
-```
-
-CONFIRM applied plugin/version/aliases, KSP2/KSP1 properties, processor API dependencies, `ksp*` configurations, KMP/Android targets/variants, `ksp { arg(...) }` options, processor/provider/service registrations, generated outputs, dependency declarations, validation/deferral, resolution entry points, incremental settings/logs, kapt coexistence, and manual generated-source wiring.
+RUN the [project inspector](#available-scripts). Confirm applied plugin/version/aliases, KSP2/KSP1 properties, processor API dependencies, `ksp*` configurations, KMP/Android targets/variants, `ksp { arg(...) }` options, processor/provider/service registrations, generated outputs, dependency declarations, validation/deferral, resolution entry points, incremental settings/logs, kapt coexistence, and manual generated-source wiring.
 
 Completion: every processor dependency maps to one intended compilation/task and every provider maps to one service entry.
 
@@ -128,7 +136,19 @@ READ `references/testing-migration.md`.
 
 Completion: clean/incremental/consumer tests pass, obsolete KSP/kapt/manual-generated-source paths are removed, and generated API changes are accounted for.
 
-## Error Handling
+## Available Scripts
+
+Run from the skill package; `--root` points to the target repository.
+
+| Script | When to run | Command |
+| --- | --- | --- |
+| `scripts/inspect-project.py` | Identify KSP plugin/compilation wiring, providers, generated output, and round or incremental risk sites. | `python3 scripts/inspect-project.py --root path/to/target-project --json` |
+
+## Examples
+
+With annotated inputs `A.kt` and `B.kt`, mark each generated adapter isolating and the registry listing both adapters aggregating. After removing `B.kt`, an incremental build must remove its adapter and regenerate the registry without `B`. Compare generated paths and bytes to a clean build of the reduced input, then compile the consumer.
+
+## Troubleshooting
 
 - `ksp-… is too old for kotlin-…` -> select a current KSP2 release compatible with the Kotlin/KGP tuple; do not suppress the compatibility check.
 - Processor never runs -> verify plugin application, exact `ksp*` configuration, processor artifact, provider service file path/content, and task dependencies.

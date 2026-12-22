@@ -1,18 +1,32 @@
 ---
 name: android-debug-bridge
-description: "Installs, configures, uses, and troubleshoots Android Debug Bridge (adb). Use when selecting USB, emulator, or Wi-Fi devices; pairing wireless debugging; running shell, package, and activity commands; installing APKs; copying files; forwarding ports; collecting logcat, dumpsys, bugreports, screenshots, or recordings; scripting device checks; or diagnosing unauthorized, offline, mDNS, server, and USB failures. Don't use for fastboot flashing or bootloader unlocks, Android app implementation, production device management, bypassing device authorization, destructive factory resets without explicit approval, or non-Android remote shells."
+description: "Use for Android adb setup, USB/emulator/Wi-Fi targets, pairing, shell, APKs, files, ports, logcat, and transport diagnosis. Not for fastboot, fleet management, or non-Android shells."
 compatibility: "Uses Android SDK Platform-Tools 37.0.3 stable documentation. Platform-Tools are intended to remain backward compatible. Wireless pairing requires Android 11+ phones or Android 13+ TV/Wear; ADB Wi-Fi 2.0 requires Android 17+ and adb 37+. Inspector requires Python 3.11+."
 metadata:
   category: "android-compose"
+  author: "Philipp Grosswiler"
+  tags: "android-device-tools"
   source: "https://developer.android.com/tools/adb"
   sourceVersion: "Platform-Tools 37.0.3 stable (November 2026); 37.0.4 Canary; AOSP adb shell/reconnect command handling"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-31T10:08:58+02:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-18T22:08:10+01:00"
+  updatedAt: "2026-12-22T18:48:56+01:00"
 ---
 
 # Android Debug Bridge
+
+## Purpose
+
+Use adb to select an authorized device, script readiness checks, run shell/package/activity commands, manage apps/files/ports, or gather bounded logcat, dumpsys, bugreport, and screen evidence.
+
+## Prerequisites
+
+Identify one authoritative Android SDK Platform-Tools installation; the stable baseline is 37.0.3. The inspector needs Python 3.11+. Secure wireless pairing needs Android 11+ on phones or Android 13+ on TV/Wear; ADB Wi-Fi 2.0 needs Android 17+ and adb 37+. Establish transport trust with the device owner before running device commands.
+
+## Limitations
+
+ADB cannot bypass device authorization. Route bootloader unlock/flashing to a fastboot-specific workflow, app code changes to the relevant Android skill, and production fleet/device policy to Android Enterprise tooling.
 
 ## Step 1: Define the target and effect
 
@@ -20,20 +34,12 @@ metadata:
 2. IDENTIFY host OS, authoritative SDK/adb path and version, target kind, exact serial/transport ID, Android/build/user/profile, boot/unlock/authorization state, package/component, local/remote paths/ports, required privilege, expected mutation, output destination/redaction, timeout, and cleanup.
 3. CLASSIFY the command before execution: read-only | reversible session mutation | app/data mutation | device-wide/destructive. Ask explicit approval for destructive/device-wide effects not already requested.
 4. READ the current [ADB guide](https://developer.android.com/tools/adb), installed `adb --help`, and `references/safety-troubleshooting.md` before using root/remount/reboot/sideload/testharness, package clear/uninstall, force-stop, permission changes, or device-global settings.
-5. ROUTE bootloader unlock/flashing to a fastboot-specific workflow, app code changes to the relevant Android skill, and production fleet/device policy to Android Enterprise tooling.
 
 Completion: one target, adb executable, command/effect class, expected output, timeout, and rollback/cleanup are explicit.
 
 ## Step 2: Inspect host and device state
 
-Resolve `scripts/inspect-adb.py` from the skill package:
-```bash
-python3 scripts/inspect-adb.py --json
-```
-
-USE `--adb path/to/adb` when the project pins another Platform-Tools installation; use `--mdns` only while diagnosing wireless discovery. Serial values are hashed unless `--show-serials` is explicitly requested.
-
-CONFIRM executable/version/path, server status, USB/mDNS backend, devices/transports/states, duplicates, unauthorized/offline targets, and wireless services. Resolve warnings before mutating a device.
+Use the [inspector](#available-scripts) to confirm executable/version/path, server status, USB/mDNS backend, devices/transports/states, duplicates, unauthorized/offline targets, and wireless services. Resolve warnings before mutating a device.
 
 Completion: the selected adb installation and unambiguous ready device are evidenced.
 
@@ -111,7 +117,7 @@ READ `references/diagnostics.md`.
 
 Completion: diagnostics are bounded, reproducible, minimally sensitive, and tied to the observed behavior.
 
-## Step 9: Troubleshoot by layer
+## Troubleshooting
 
 1. IF adb is missing/wrong version, fix PATH/Platform-Tools before touching devices.
 2. IF no USB device appears, check cable/data mode/port, Developer options, host USB driver or Linux udev access, then `adb devices -l`; inspect host USB enumeration separately.
@@ -121,9 +127,16 @@ Completion: diagnostics are bounded, reproducible, minimally sensitive, and tied
 6. FOR adb 37.0.1+, use `LIBADBMDNS`; release notes removed the openscreen backend and `ADB_MDNS_OPENSCREEN` no longer has effect, despite stale text in the main guide.
 7. ENABLE scoped `ADB_TRACE` only for reproduction, capture the server log path from `server-status`, then remove the trace environment/restart if required.
 
+- `adb: more than one device/emulator` -> list devices and rerun with exact `-s`/`-t`; never guess.
+- `device` but command fails -> verify boot completion and user/unlock/package/service readiness.
+- `adb shell` splits words/metacharacters -> fix remote quoting even when using a host argument vector.
+- Binary output is corrupt -> use `exec-out` without PTY and write bytes directly.
+- Install fails -> inspect the exact package-manager result and ABI/signature/version/user/storage/test-only constraints; do not loop `-r -d -g` blindly.
+- A command changes device-wide or app-data state (`testharness`, root, remount, reboot, sideload, data clear, uninstall) -> stop unless the effect is explicitly authorized.
+
 Completion: executable, host server, USB/network transport, authorization, device boot/adbd, and command layers are isolated before reset/restart.
 
-## Step 10: Clean up and report
+## Step 9: Clean up and report
 
 1. TERMINATE streaming shell/logcat/mdns trackers and owned interactive sessions.
 2. REMOVE exact forward/reverse mappings, temporary device files, test packages/data only when requested, and wireless connections/pairings no longer trusted.
@@ -133,15 +146,22 @@ Completion: executable, host server, USB/network transport, authorization, devic
 
 Completion: no unowned sessions/mappings/temp state remain and the exact evidence/side effects are recorded.
 
-## Error Handling
+## Available Scripts
 
-- `adb: more than one device/emulator` -> list devices and rerun with exact `-s`/`-t`; never guess.
-- `unauthorized` -> unlock and approve the displayed RSA fingerprint; verify cable/host identity and do not bypass trust.
-- `offline` -> distinguish booting, USB, Wi-Fi, and stale transport; reconnect the specific link before server-wide recovery.
-- `device` but command fails -> verify boot completion, user/unlock/package/service readiness; device state only means adbd transport connected.
-- Wireless pair succeeds but device absent -> use the connect port/mDNS service, not the pairing port; inspect network isolation/firewall.
-- `adb shell` splits words/metacharacters -> fix remote quoting even when using a host argument vector.
-- Binary output is corrupt -> use `exec-out` without PTY and write bytes directly.
-- Install fails -> inspect exact package-manager result, ABI/signature/version/user/storage/test-only constraints; do not loop `-r -d -g` blindly.
-- `kill-server` disrupts other work -> restart once, re-enumerate, and reselect exact device; treat host server as shared.
-- Command requests `testharness`, root, remount, reboot, sideload, data clear, or uninstall -> stop unless the device-wide/app-data effect is explicitly authorized.
+Run from the skill package. ADB probes may start the host server; they do not mutate a device.
+
+| Script | When to run | Command |
+| --- | --- | --- |
+| `scripts/inspect-adb.py` | Inspect the local SDK executable, host server, and attached transports with a per-command timeout. | `python3 scripts/inspect-adb.py --timeout 5` |
+
+Use `--adb path/to/adb` for a pinned SDK; use `--mdns` for wireless discovery. Text output hashes device serials by default; don't use `--show-serials` unless explicitly requested. `--json` includes raw command output even when structured serials are hashed; keep it private and redact device identifiers, paths, and endpoints before sharing.
+
+## Examples
+
+For an already authorized emulator selected in `adb devices -l`, distinguish an adbd connection from Android completing boot:
+
+```bash
+adb -s emulator-5554 shell -T getprop sys.boot_completed
+```
+
+`1` confirms boot completion, not the readiness of a particular app, service, or locked user profile.

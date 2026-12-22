@@ -1,24 +1,38 @@
 ---
 name: remote-xcode-signing
-description: "Builds, archives, exports, and diagnoses signed iOS apps on remote Macs over SSH. Use when configuring Xcode CI keychains, certificate trust and private-key access, provisioning profiles, xcodebuild signing, or SSH-connected Xcode MCP servers. Don't use for notarizing macOS apps, App Store uploads, Linux cross-compilation with xtool, unrelated SSH administration, or bypassing macOS security approvals."
+description: "Use for remote iOS signing over SSH: Xcode archives/exports, CI keychains, certificate trust, profiles, or Xcode MCP. Don't use for notarization, App Store upload, or Linux cross-builds."
 compatibility: "Build/sign execution requires a remote macOS account, full compatible Xcode, authorized signing assets, and SSH access. Apple MCP currently documents Settings consent and an open Xcode project; historical Xcode 27 headless preview is not a stable guarantee. MobileBuildMCP 2.7.1 is separate. Settings inspector requires Python 3.11+."
 metadata:
   category: "build-delivery"
+  author: "Philipp Grosswiler"
+  tags: "ios-delivery"
   source: "https://developer.apple.com/documentation/technotes/tn3161-inside-code-signing-certificates"
   sourceVersion: "Apple signing threads 690923/253761477; Xcode 27.3 stable release notes and external-agent guide; historical Xcode 27 headless preview; MobileBuildMCP 2.7.1@d13ff0c707b0681769cf31da0eb42c4f94ceafff"
   createdBy: "github-copilot/gpt-6.1-sol"
   createdAt: "2026-10-07T12:13:08+02:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-22T16:11:05+01:00"
+  updatedAt: "2026-12-22T18:48:56+01:00"
 ---
 
 # Remote Xcode signing
+
+## Purpose
+
+Build, archive, locally export, and verify a signed iOS app in the actual remote Xcode/SSH context, with optional MCP orchestration.
+
+## Prerequisites
+
+Require a dedicated non-admin macOS account, SSH access with an independently verified host key, compatible full Xcode with administrator-completed first launch/license, and authorized signing assets. The captured-settings inspector needs Python 3.11+.
+
+## Limitations
+
+MCP is not a signing prerequisite or credential manager. Apple's documented bridge requires consent in Xcode and an open project; historical headless preview behavior is not a stable contract. Static inspection cannot prove key use, macOS signing, or device installability. Notarization, App Store upload, and Linux cross-builds are out of scope.
 
 ## 1. Contract and transport
 
 1. RECORD remote SSH alias/account, repository revision/path, full Xcode path/version, project or workspace, shared scheme, configuration, app/extensions, Team ID, bundle IDs, distribution method, and manual/automatic signing policy.
 2. USE the same dedicated non-admin account for keychain provisioning, SSH build, and any Xcode/MCP session. Verify the host key independently with the Mac operator before pinning it; require strict host-key checking, batch authentication and `ForwardAgent=no`. On a mismatch, stop and have the operator verify the intended Mac and any key rotation.
-3. SELECT direct `xcodebuild` for reproducible archive/export. MCP is optional agent orchestration, not a signing prerequisite or credential manager.
+3. SELECT direct `xcodebuild` for reproducible archive/export.
 4. READ `references/source-evidence.md` when reconciling the supplied guides, trust errors, or claims about headless MCP.
 5. REQUIRE explicit authorization before importing private keys, changing certificate trust/search lists, enabling MCP permissions, registering devices, or contacting Apple's provisioning service. Keep publishing/upload outside this workflow.
 
@@ -30,10 +44,7 @@ READ `references/archive-export.md`. Pin `DEVELOPER_DIR` per process instead of 
 
 1. CHECK `id -un`, `sw_vers`, `xcodebuild -version`, SDKs, installed `xcodebuild -help`, and first-launch/license completion. Initial Xcode installation/license acceptance is an administrator prerequisite, not a silent build-step repair.
 2. DISCOVER schemes and effective target settings; capture `xcodebuild -showBuildSettings -json` using the intended project/workspace, scheme, configuration, and device destination.
-3. Resolve this package's `scripts/` locally; inspect the captured JSON:
-   ```bash
-   python3 scripts/inspect-signing-settings.py remote-settings.json --json
-   ```
+3. Use the [inspector](#available-scripts) on the captured JSON. Keep raw settings private; build settings can contain environment or project secrets.
 4. REVIEW per-target device platform, team, bundle ID, signing enabled/style, and manual profile selection. Inspector findings are configuration evidence, not certificate trust/private-key-use proof.
 
 Gate: selected Xcode and scheme resolve; effective device signing settings match every app/extension.
@@ -82,7 +93,19 @@ Gate: authenticated SSH stdio works; server capabilities/permissions explicit; s
 2. COPY `assets/remote-build-report.md`; fill source revision, host/toolchain, settings, signing probe, archive/export, signature/profile verification, MCP branch, cleanup, and limits without credential values.
 3. NO accessible Mac, signing assets, or device -> finish configuration/source checks and identify exactly which execution evidence remains unavailable. Linux checks cannot establish macOS signing success.
 
-## Error Handling
+## Available Scripts
+
+Run from the skill package with the path to private captured settings. The helper reads JSON locally and emits allowlisted fields; review identifiers before sharing the report. Add repeatable `--target` only for intentional subsets, `--team-id` to assert the known team, and `--strict` to fail on warnings.
+
+| Script | When to run | Command |
+| --- | --- | --- |
+| `scripts/inspect-signing-settings.py` | Inspect every executable bundle target without connecting to the Mac or modifying credentials. | `python3 scripts/inspect-signing-settings.py /path/to/remote-settings.json --json` |
+
+## Examples
+
+If `security find-identity` lists the expected identity but the disposable Mach-O probe returns `User interaction is not allowed`, identity discovery passed but noninteractive private-key use did not. Follow the private-key-use branch in [signing trust](references/keychains-trust.md); obtain approval for any access change before retrying.
+
+## Troubleshooting
 
 - Chain warning / `CSSMERR_TP_NOT_TRUSTED` -> issuer/intermediate availability and System Default trust in SSH; partition ACL changes do not repair a missing chain.
 - `errSecInternalComponent` -> inspect preceding diagnostics; distinguish chain, unlock, and private-key permission failures before changing state.

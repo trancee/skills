@@ -1,18 +1,32 @@
 ---
 name: libacvp-json-kotlin
-description: "Models, parses, validates, and tests libacvp and ACVP JSON artifacts in Kotlin. Use when mapping protocol envelopes, offline bundles, session files, registrations, vector sets, test groups, test cases, responses, or algorithm-specific fields to kotlinx.serialization models. Don't use for operating ACVP sessions, implementing cryptographic algorithms, parsing legacy CAVP response files, generic JSON tutorials, or claiming algorithm validation."
+description: "Maps libacvp and ACVP JSON to Kotlin. Use for envelopes, bundles, session or registration artifacts, vectors and responses. Not for ACVP session operation or legacy CAVP."
 compatibility: "libacvp v2.3.3; ACVP protocol 1.0. Algorithm revisions are separate dispatch keys. Kotlin examples use kotlinx.serialization JSON; inspector requires Python 3.11+."
 metadata:
   category: "cryptography"
+  author: "Philipp Grosswiler"
+  tags: "crypto-test-vectors"
   source: "https://github.com/cisco/libacvp"
   sourceVersion: "cisco/libacvp v2.3.3 @ 349511978d064473c27c0a34ce69946da4e44ab1; ACVP protocol 1.0"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-09-05T19:01:40+02:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-22T16:05:23+01:00"
+  updatedAt: "2026-12-22T18:48:56+01:00"
 ---
 
 # libacvp JSON in Kotlin
+
+## Purpose
+
+Build strict Kotlin models for envelopes and offline ACVP artifacts, preserve correlation IDs and report schema differences without exposing secrets.
+
+## Prerequisites
+
+Require local samples, the producer revision and matching NIST protocol/algorithm specifications. Use kotlinx.serialization JSON in the consumer and Python 3.11+ for the inspector. Establish redaction rules before looking at session metadata.
+
+## Limitations
+
+The inspector reports structure, not algorithm correctness. An offline parse is not an ACVP session or validation claim. Historical fixtures establish only their producer contract.
 
 ## Step 1: Identify the artifact contract
 
@@ -24,12 +38,15 @@ metadata:
 
 Completion: one artifact kind, producer revision, algorithm tuple, direction, trust boundary, and secret-handling policy are explicit.
 
-## Step 2: Inspect representative files without exposing values
+## Available Scripts
 
-RUN the inspector from the skill package on local artifact samples:
+From the skill package, summarize only the selected artifact's structure under the approved redaction policy:
+
 ```bash
 python3 scripts/inspect-acvp-json.py path/to/file.json --json
 ```
+
+## Step 2: Inspect representative files without exposing values
 
 1. INSPECT every distinct artifact kind and every supported `(algorithm, mode, revision, testType)` tuple.
 2. COMPARE field/type fingerprints. Log and report only policy-approved structural metadata; apply the sensitive-field policy in `references/testing-security.md` before formatting any diagnostic or report.
@@ -110,7 +127,7 @@ READ `references/testing-security.md`.
 
 Completion: tests prove shape classification, strict dispatch, lossless scalar handling, response conformance, bounded rejection, and redaction.
 
-## Error Handling
+## Troubleshooting
 
 - Root is an object -> accept only a validated bare vector set or named metadata/disposition shape; otherwise report unsupported root.
 - Root is an array -> classify each leading header/metadata object before treating later objects as vector sets.

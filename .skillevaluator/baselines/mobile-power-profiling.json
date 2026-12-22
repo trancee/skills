@@ -4,9 +4,9 @@
   "rules": [],
   "fingerprints": [
     {
-      "hash": "sha256:d235e02ff890515df8c7394fadc8ddaeeeb02810c7b7f55ead334bd0c899dbc2",
+      "hash": "sha256:cf506d592da56ff0e736790b37d31703546a3be3a980bf654c9252b765155b44",
       "rule_id": "AR3",
-      "file": "references/ios.md",
+      "file": "references/ios-power-profiler.md",
       "reason": "Developer Mode is a platform setup prerequisite; the device owner must complete and confirm it before profiling."
     }
   ]

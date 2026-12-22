@@ -1,18 +1,41 @@
 ---
 name: android-ble-gatt-server
-description: "Implements, reviews, tests, and troubleshoots Android BluetoothGattServer applications. Use when publishing local services, characteristics, and descriptors; handling characteristic or descriptor reads and writes, prepared-write transactions, CCCD subscriptions, per-central MTU and state, notification or indication flow control, service-add sequencing, and GATT server shutdown. Don't use for remote GATT client operation queues, scanning or advertising lifecycle, RFCOMM or LE CoC sockets, platform-independent schema design, throughput tuning, pairing cryptography, or non-Android stacks."
+description: "Builds local Android BluetoothGattServer apps. Use for service publication, ATT requests, prepared writes, per-central CCCD/MTU and notification flow. Don't use for client queues or advertising."
 compatibility: "Targets Android BluetoothGattServer from API 18 through API 37.2. Prefer API 33+ value-taking notifyCharacteristicChanged. The public server onConnectionUpdated callback requires the 37.2 SDK and is absent on 37.0/37.1. Inspector requires Python 3.11+ and defusedxml 0.7.1."
 metadata:
   category: "bluetooth"
+  author: "Philipp Grosswiler"
+  tags: "ble-gatt"
   source: "https://developer.android.com/reference/android/bluetooth/BluetoothGattServer"
   sourceVersion: "Android BluetoothGattServer/BluetoothGattServerCallback and 37.2 Bluetooth API diff; Bluetooth Core 6.3 Vol 3 Part G §3.3.3.3 CCCD requirements"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-31T09:30:06+02:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-22T15:53:46+01:00"
+  updatedAt: "2026-12-22T18:48:56+01:00"
 ---
 
 # Android BLE GATT Server
+
+## Purpose
+
+Publish a local Android GATT database, respond to characteristic and descriptor requests, commit prepared writes atomically, and own subscriptions, notification/indication pacing, and teardown per central or server generation.
+
+## Prerequisites
+
+- Bring the logical schema and access policy; identify the Android SDK and peer matrix. Verify the API 33 notification path and compile against 37.2 before using the public server `onConnectionUpdated` callback.
+- Use authorized physical Android server devices and test clients. Use `uv` for the optional inspector, or Python 3.11+ with `defusedxml==0.7.1` installed.
+
+## Limitations
+
+`BluetoothGattServer` cannot enumerate connected devices through its own profile query methods; retain callback-owned server state. Source and callback-state tests do not prove peer/OEM behavior, and notification completion does not prove the peer application consumed the data.
+
+## Available Scripts
+
+Run from the skill root; `--root` points to the consumer app. Omit `--json` for a text summary.
+
+| Script | Use | Command |
+| --- | --- | --- |
+| `scripts/inspect-project.py` | Find service publication, request/response, subscription, notification, and teardown candidates. | `uv run --script scripts/inspect-project.py --root path/to/android-project --json` |
 
 ## Step 1: Define the local GATT server contract
 
@@ -26,12 +49,7 @@ Completion: database, every ATT callback/response, per-central state, transactio
 
 ## Step 2: Inspect the Android project
 
-Resolve `scripts/inspect-project.py` from the skill package; pass the Android project via `--root`:
-```bash
-uv run --script scripts/inspect-project.py --root path/to/android-project --json
-```
-
-CONFIRM manifest/SDK, `openGattServer`, retained/closed server ownership, service-add callback sequencing, characteristic/descriptor properties and permissions, request offset/length/status/response handling, prepared-write staging/execute, per-device CCCD state, API 33 notifications, `onNotificationSent` serialization, unsupported server profile calls, callback confinement, and teardown.
+Run the project inspector, then CONFIRM manifest/SDK, `openGattServer`, retained/closed server ownership, service-add callback sequencing, characteristic/descriptor properties and permissions, request offset/length/status/response handling, prepared-write staging/execute, per-device CCCD state, API 33 notifications, `onNotificationSent` serialization, unsupported server profile calls, callback confinement, and teardown.
 
 Completion: every warning is fixed or retained with a source-backed rationale and a real-client test.
 
@@ -132,7 +150,11 @@ READ `references/lifecycle-testing.md`.
 
 Completion: static audit, deterministic tests, compilation, and real-client traces prove every database/request/notification/teardown invariant.
 
-## Error Handling
+## Examples
+
+- Central A writes CCCD bytes `01 00` to enable notifications; unbonded central B never subscribes. A reads back `01 00`, B reads `00 00`, and only A receives updates. After an unbonded A reconnects, it reads `00 00` until it subscribes again.
+
+## Troubleshooting
 
 - `openGattServer` fails/null -> verify adapter/support/permission/process state; do not construct a half-ready database owner.
 - Second `addService` fails/races -> submit only after matching `onServiceAdded(GATT_SUCCESS)` for the first.

@@ -4,12 +4,14 @@ description: "Verifies Kotlin ecosystem API signatures, platform availability, o
 compatibility: "Requires access to official Kotlin API portals or versioned source. API portals may document current releases and link moving master branches; verify against the project's exact dependency version. Helper requires Python 3.11+ and defusedxml; run with uv."
 metadata:
   category: "kotlin-multiplatform"
+  author: "Philipp Grosswiler"
+  tags: "kotlin-tooling"
   source: "https://kotlinlang.org/docs/api-references.html"
   sourceVersion: "Kotlin API references; Kotlin v2.5.0@9e595e8c8769c928d75875e38cf9daa27f10105e"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-30T14:52:35+02:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-22T18:37:00+01:00"
+  updatedAt: "2026-12-22T18:48:56+01:00"
 ---
 
 # Kotlin API reference

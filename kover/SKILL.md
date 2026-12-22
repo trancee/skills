@@ -1,40 +1,54 @@
 ---
 name: kover
-description: "Configures, verifies, and troubleshoots Kotlinx Kover coverage for JVM, Android, and Kotlin Multiplatform projects. Use when adding Gradle or Maven Kover, aggregating multi-module coverage, filtering reports, enforcing line, branch, or instruction thresholds, choosing the IntelliJ or JaCoCo engine, merging binary reports, or diagnosing instrumentation gaps. Don't use for JavaScript or Native coverage, Android device tests, non-JVM coverage, or generic test writing without Kover."
+description: "Measures JVM/Android unit-test coverage. Use for Kover Gradle/Maven setup, aggregation, filters, thresholds, JaCoCo, binary reports, or instrumentation. Not for device tests or non-JVM targets."
 compatibility: "Measures JVM bytecode. Gradle path requires Gradle 6.8.3+; Android requires AGP 7+; Maven path requires Maven 3+ and Java 8+. Helper requires Python 3.11+. Verify live requirements before version changes."
 metadata:
   category: "testing-quality"
+  author: "Philipp Grosswiler"
+  tags: "gradle-tooling"
   source: "https://kotlin.github.io/kotlinx-kover/"
   sourceVersion: "Kover 0.9.11 (Kotlin/kotlinx-kover@39fcc803490dbeecdcbc8d5535a165b1d472aaf9)"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-30T13:45:53+02:00"
-  updatedBy: "github-copilot/gpt-6.1-sol"
-  updatedAt: "2026-11-17T21:25:29+01:00"
+  updatedBy: "github-copilot/gpt-6.2-sol"
+  updatedAt: "2026-12-22T18:48:56+01:00"
 ---
 
 # Kover
 
-## 1. Scope+version
+## Purpose
 
-1. DEFINE Gradle | Maven | JVM agent | CLI/offline; single/multi-module; JVM/Android/KMP; report/threshold/instrumentation problem.
-2. IDENTIFY test tasks, JVM classes, report variant, merging module, CI consumer, current Kover/Kotlin/Gradle/AGP/JDK versions, engine.
-3. READ current [home](https://kotlin.github.io/kotlinx-kover/), selected integration page, and [latest release](https://github.com/Kotlin/kotlinx-kover/releases/latest). Published docs may lag release; use one verified version across plugin/artifacts/agent/CLI.
-4. Kover measures JVM bytecode only: JVM tests and Android local unit tests. KMP JS/Native tests and Android device instrumentation tests are outside coverage.
+Configure, aggregate, or verify Kover coverage on JVM, Android, and KMP projects. Select the IntelliJ or JaCoCo engine, set filters and line/branch/instruction bounds, merge reports, or diagnose instrumentation. Generic test authoring without Kover is out of scope.
+
+## Prerequisites
+
+Identify test tasks, JVM classes, report variant, merging module, CI consumer, engine, and Kover/Kotlin/build tool/AGP/JDK versions. Read the [Kover guide](https://kotlin.github.io/kotlinx-kover/), selected integration page, and [latest release](https://github.com/Kotlin/kotlinx-kover/releases/latest). Published docs may lag; use one verified version across the plugin/artifacts/agent/CLI.
+
+## Limitations
+
+Kover measures JVM bytecode executed by JVM tests, including Android local unit tests; do not count KMP JS/Native or Android device instrumentation tests. Coverage shows execution, not test quality; do not add low-value calls solely to increase a percentage.
+
+## Available Scripts
+
+Run from the skill package; pass the target project as `--root`.
+
+| Script | When to run | Command |
+| --- | --- | --- |
+| [inspect-project.py](scripts/inspect-project.py) | Inventory declared integrations, report settings, and verification bounds before changing coverage. | `python3 scripts/inspect-project.py --root /path/to/target-project --json` |
+
+## 1. Select the integration and scope
+
+DEFINE Gradle | Maven | JVM agent | CLI/offline; single/multi-module; JVM/Android/KMP; report/threshold/instrumentation problem.
 
 ## 2. Inspect
 
-RUN from the skill package, with `--root` pointing to the target project:
-```bash
-python3 scripts/inspect-project.py --root /path/to/target/project
-```
-CONFIRM plugin/version/modules, project types, `kover(project(...))`, engine, variants, filters, verification bounds, disabled test tasks/source sets, Maven goals, report paths. Discover wrapper tasks; use full task paths.
+Use the [inspector](#available-scripts) to locate plugin/version/modules, project types, `kover(project(...))`, engine, variants, filters, verification bounds, disabled test tasks/source sets, Maven goals, and report paths. Confirm effective settings with the build tool; discover wrapper tasks and use full paths.
 
 ## 3. Establish coverage contract
 
 1. RUN existing tests without Kover; preserve result.
 2. DEFINE measured production classes, contributing test tasks/modules/variants, excluded generated/infrastructure code, metric (`LINE|INSTRUCTION|BRANCH`), aggregation (`COVERED|MISSED` count/percentage), grouping (`APPLICATION|CLASS|PACKAGE`), bound, report format/path.
-3. Treat coverage as execution evidence, not test-quality proof. Never add low-value calls solely to increase percentage.
-4. Start threshold from measured intentional scope; raise deliberately. Never weaken filter/bound or disable verification to pass unchanged code.
+3. Start threshold from measured intentional scope; raise deliberately. Never weaken filter/bound or disable verification to pass unchanged code.
 
 ## 4. Configure integration
 
@@ -90,7 +104,7 @@ Offline instrumentation: preserve original class files for report generation; in
 6. KMP/Android report names only supported JVM/local-unit coverage; mark other targets unmeasured.
 7. OUT copy `assets/integration-report.md`; exact version/engine/modules/variants/tasks/filters/rules/metrics/results/artifacts/limits.
 
-## Fail
+## Troubleshooting
 
 - docs version != latest release => inspect release changelog/source; keep coordinates consistent
 - empty/0% report => verify tests ran, merger dependencies, variant, filters, original class files

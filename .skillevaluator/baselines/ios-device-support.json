@@ -22,7 +22,7 @@
       "reason": "Selects the parsed ref argument for one of two fixed public inventory sources; dispatches no dynamic code."
     },
     {
-      "hash": "sha256:fc0259de9602cef91e81c86e8f98dc21300feeb6f7421409f4072e4fcea81838",
+      "hash": "sha256:3ff60aeca674a43cff85f162a100a70cdb23a01530a051960193296c8ddab460",
       "rule_id": "LP3",
       "file": "SKILL.md",
       "reason": "Local device metadata and public inventory are explicit inputs; normal tool approvals still apply."
@@ -40,25 +40,7 @@
       "reason": "Requests public GitHub inventory only. The HTTPS host is fixed and local device metadata is not sent."
     },
     {
-      "hash": "sha256:05e40defad15c2a675d8bbbe81617650b599eb4b944460865af0d31e52585b67",
-      "rule_id": "RA2",
-      "file": "SKILL.md",
-      "reason": "The plist is device identity data read for compatibility, not startup configuration."
-    },
-    {
-      "hash": "sha256:80c4027f8943cde5dd50427c109bc057d3a0f5b75219b2421e8f758861c01dc5",
-      "rule_id": "RA2",
-      "file": "SKILL.md",
-      "reason": "The plist is device identity data read for compatibility, not startup configuration."
-    },
-    {
-      "hash": "sha256:6416fc6d51c77026d118a1344e66bd4af85304f953bcf15df519677f57aae94b",
-      "rule_id": "RA2",
-      "file": "SKILL.md",
-      "reason": "The plist is device identity data read for compatibility, not startup configuration."
-    },
-    {
-      "hash": "sha256:5c795812ea51dc51bfe928a8266f2ba8f1416f01d25d8a1e959990c4a51506bd",
+      "hash": "sha256:4e8b9d0c4c2c08c42f77d89d5dc4ee34ca8cab38d31227f4c27141571be96ae5",
       "rule_id": "RA2",
       "file": "SKILL.md",
       "reason": "The plist is device identity data read for compatibility, not startup configuration."

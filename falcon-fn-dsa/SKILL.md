@@ -1,18 +1,32 @@
 ---
 name: falcon-fn-dsa
-description: "Implements, integrates, tests, audits, and migrates Falcon lattice-based signatures and the upcoming Falcon-based FN-DSA standard. Use when handling Falcon-512/1024 or provisional FN-DSA keys, signing, verification, encodings, official vectors, samplers, randomness, side channels, interoperability, or migration planning. Don't use for ML-DSA, SLH-DSA, generic post-quantum migration, unrelated NTRU schemes, certification claims, or unsupported custom signature variants."
+description: "Use for Falcon-512/1024 or provisional FN-DSA signing, verification, encodings, vectors, sampler and RNG correctness, interoperability and migration. Not for ML-DSA or SLH-DSA."
 compatibility: "Covers Falcon v1.2 and provisional pornin/c-fn-dsa at pinned revisions. FIPS 206 remains in development as of 2026-09-06; c-fn-dsa is a best-guess implementation with no compatibility promise before version 1.0 after final FIPS 206. PQClean is archived. Inspector requires Python 3.11+."
 metadata:
   category: "cryptography"
+  author: "Philipp Grosswiler"
+  tags: "crypto-integration"
   source: "https://github.com/pornin/c-fn-dsa"
   sourceVersion: "pornin/c-fn-dsa@1b858880dcac091b5e5f84f0e4d8617c35ba1392; Falcon v1.2; NIST FIPS 206 status and PQClean retirement checked 2026-10-06"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-09-05T15:32:36+02:00"
-  updatedBy: "github-copilot/gpt-6.1-sol"
-  updatedAt: "2026-10-06T15:47:14+02:00"
+  updatedBy: "github-copilot/gpt-6.2-sol"
+  updatedAt: "2026-12-22T18:48:56+01:00"
 ---
 
 # Falcon and FN-DSA
+
+## Purpose
+
+Integrate or maintain a pinned Falcon or provisional FN-DSA implementation. Check the algorithm contract, randomized signing, encoding and interoperability.
+
+## Prerequisites
+
+Pin the library, scheme and parameter set, signature format, peer contract and target build. Require a reviewed, failure-reporting randomness source for signing. The local inspector needs Python 3.11+.
+
+## Limitations
+
+Falcon v1.2 and provisional c-fn-dsa are not final FN-DSA or mutually interoperable formats. Do not infer FIPS conformance or module validation from vectors. Keep custom variants, cryptanalysis and broad PQ migration out of scope.
 
 ## Step 1: Fix the algorithm contract
 
@@ -26,12 +40,15 @@ metadata:
 
 Completion: every serialized key/signature and signing request binds one exact scheme, version, parameter set, format, and message-processing mode.
 
-## Step 2: Inspect the implementation boundary
+## Available Scripts
 
-RUN from the skill package, with `--root` pointing to the target project:
+From the skill package, inventory algorithm identifiers, API usage and source pins in the target checkout:
+
 ```bash
 python3 scripts/inspect-project.py --root /path/to/target/project --json
 ```
+
+## Step 2: Inspect the implementation boundary
 
 1. CONFIRM library/version provenance, Falcon/FN-DSA identifiers, parameter sets, formats, sign/verify paths, RNG calls, streaming pairs, custom FFT/sampler code, expanded-key handling, secret export/logging, and tests.
 2. TREAT findings as review leads; inspect every reported callsite before concluding safety or defect.
@@ -99,7 +116,7 @@ Completion: vectors, negative tests, interoperability, target execution, and sid
 
 Completion: every security or standards claim is traceable to a normative source and exact tested artifact.
 
-## Error Handling
+## Troubleshooting
 
 - FIPS 206 is absent or still draft -> use c-fn-dsa only for explicitly provisional work pinned to a commit; never invent or claim final FN-DSA encodings.
 - c-fn-dsa revision changes -> treat keys/signatures/vectors as potentially incompatible, rerun the complete contract, and migrate stored artifacts explicitly.

@@ -1,38 +1,46 @@
 ---
 name: maven-central-publishing
-description: "Registers, configures, validates, publishes, and troubleshoots releases through the Sonatype Central Portal. Use when creating accounts or namespaces, verifying groupId ownership, generating user tokens, signing artifacts, configuring Maven or Gradle publication, building upload bundles, using the Portal API, migrating from OSSRH, publishing snapshots, or diagnosing deployment failures. Don't use for dependency consumption, private Nexus repositories, Gradle Plugin Portal, npm or PyPI, or treating an upload as legal or certification approval."
+description: "Use for Sonatype Central Portal accounts, namespaces, tokens, signed Maven/Gradle releases and snapshots, OSSRH migration, or deployment failures. Don't use for private Nexus or dependency setup."
 compatibility: "Targets the Sonatype Central Portal. Refresh official documentation before onboarding or release: terms, publishing limits, APIs, plugins, namespace rules and snapshot behavior can change. Inspector supports Maven/Gradle/JReleaser text configuration and requires Python 3.11+."
 metadata:
   category: "build-delivery"
+  author: "Philipp Grosswiler"
+  tags: "maven-publication"
   source: "https://central.sonatype.org/register/central-portal/"
   sourceVersion: "Central Publishing Maven Plugin 0.12.0; Sonatype OSSRH Sunset and Publishing Limits documentation checked 2026-12-18; Publisher API authentication/deployment lifecycle checked 2026-11-17"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-09-06T13:28:03+02:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-22T16:06:10+01:00"
+  updatedAt: "2026-12-22T18:48:56+01:00"
 ---
 
 # Maven Central Publishing
+
+## Purpose
+
+Onboard a verified namespace or prepare, validate, and publish signed Maven Central components using the correct Maven, Gradle, or Publisher API route.
+
+## Prerequisites
+
+Identify the intended Central Portal account/organization and publication build tool. Before uploading, require a verified namespace covering every `groupId`, a Portal token supplied through an approved secret store, and the authorized signing identity. The local project inspector needs Python 3.11+.
+
+## Limitations
+
+Published release coordinates cannot be modified, replaced, or deleted; corrections require a new version. Snapshots have separate routing and mutable retention. A successful upload is not publication, legal approval, or certification. Dependency consumption and non-Central repositories are out of scope.
 
 ## Step 1: Define the release contract
 
 1. CLASSIFY account onboarding | namespace verification | first release | existing release | snapshot | OSSRH migration | CI automation | failed deployment.
 2. IDENTIFY owner, exact `groupId:artifactId:version` set, packaging, modules, release versus snapshot, build tool, signing owner, publication route, staging policy, target account/organization, and whether the action stops before external publication.
 3. READ the current [Central registration guide](https://central.sonatype.org/register/central-portal/), [Publisher Terms](https://central.sonatype.org/publish/producer-terms/), and applicable linked documentation before account, namespace, credential, or publish actions. For commercial-nature artifacts, usage warnings or high-volume releases, read the publishing limits branch in `references/publishing-routes.md` before promising a release path.
-4. TREAT a Central release as irreversible: published coordinates cannot be modified, replaced, or deleted; corrections require a new version.
-5. REQUIRE the user to review applicable terms. Never accept terms, create an account/namespace/token, disclose credentials, or publish on the user's behalf without explicit authorization for that exact action.
-6. ROUTE KMP artifact topology to `kotlin-multiplatform`, Gradle/toolchain mechanics to `kotlin-gradle`, API docs/Javadoc artifacts to `dokka`, and non-Central repositories to their own workflow.
+4. REQUIRE the user to review applicable terms. Never accept terms, create an account/namespace/token, disclose credentials, or publish on the user's behalf without explicit authorization for that exact action.
+5. ROUTE KMP artifact topology to `kotlin-multiplatform`, Gradle/toolchain mechanics to `kotlin-gradle`, and API docs/Javadoc artifacts to `dokka`.
 
 Completion: owner, coordinates, version, artifacts, route, staging mode, credentials boundary, and maximum authorized external action are explicit.
 
 ## Step 2: Inspect the publication project
 
-RUN from the skill package, with `--root` pointing to the target project:
-```bash
-python3 scripts/inspect-project.py --root /path/to/target/project --json
-```
-
-1. CONFIRM publication plugins, coordinates, release/snapshot version, POM metadata, binary/sources/Javadoc artifacts, signing, checksums/bundle tasks, current/legacy endpoints, token indirection, automatic publication, and CI workflows. The inspector reads regular UTF-8 project config up to 2 MB, skips symlinks and generated directories, and reports paths, not credential values.
+1. Use the [inspector](#available-scripts) to locate publication plugins, coordinates, release/snapshot version, POM metadata, binary/sources/Javadoc artifacts, signing, checksums/bundle tasks, current/legacy endpoints, token indirection, automatic publication, and CI workflows.
 2. TREAT every finding as a lead; inspect the effective Maven publication/POM and generated repository layout before concluding compliance.
 3. READ `references/artifacts-signing.md` before modifying artifact composition or signing. READ `references/publishing-routes.md` before selecting endpoints/plugins/API calls.
 
@@ -108,7 +116,28 @@ Completion: a clean immutable build is locally proven and, when authorized, Cent
 
 Completion: only explicitly confirmed coordinates are published, Central reports `PUBLISHED`, consumer resolution succeeds, and evidence contains no secrets.
 
-## Error Handling
+## Available Scripts
+
+Run from the skill package; `--root` points to the consumer repository. The inspector reads regular UTF-8 config up to 2 MB, skips symlinks and generated directories, and reports paths, not credential values. It neither runs the build nor contacts Central.
+
+| Script | When to run | Command |
+| --- | --- | --- |
+| `scripts/inspect-project.py` | Locate Maven, Gradle, or JReleaser publication signals and flag warnings with a nonzero exit. | `python3 scripts/inspect-project.py --root /path/to/target/project --strict --json` |
+
+## Examples
+
+For the illustrative JAR coordinates `com.example:demo:1.2.3`, a local bundle has the following entries before signatures and checksums are added:
+
+```text
+com/example/demo/1.2.3/demo-1.2.3.pom
+com/example/demo/1.2.3/demo-1.2.3.jar
+com/example/demo/1.2.3/demo-1.2.3-sources.jar
+com/example/demo/1.2.3/demo-1.2.3-javadoc.jar
+```
+
+Use a namespace the publisher actually controls; sign and checksum the exact final files and verify the bundle has no enclosing directory.
+
+## Troubleshooting
 
 - Namespace verification fails -> confirm exact reversed domain or hosted-service challenge, public proof value, and DNS/repository visibility before retrying.
 - DNS challenge returns NXDOMAIN -> wait for negative-cache expiry after publishing the exact TXT record; do not churn verification values.

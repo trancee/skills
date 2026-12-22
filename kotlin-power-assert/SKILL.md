@@ -1,15 +1,17 @@
 ---
 name: kotlin-power-assert
-description: "Instruments Kotlin assertions with Power-assert: Gradle/Maven, KMP compilations, missing diagrams, runtime intrinsics, @PowerAssert APIs, soft assertions, and CallExplanation. Not for test design."
+description: "Instruments Kotlin assertions. Use for Power-assert Gradle/Maven setup, KMP selection, missing diagrams, runtime intrinsics, @PowerAssert, soft assertions, and CallExplanation. Not for test design."
 compatibility: "Gradle or Maven with compiler, Power-assert plugin, and runtime on one Kotlin version. The inspector uses uv, Python 3.11+, and inline defusedxml dependencies."
 metadata:
   category: "testing-quality"
+  author: "Philipp Grosswiler"
+  tags: "test-design"
   source: "https://kotlinlang.org/docs/power-assert.html"
   sourceVersion: "Kotlin 2.4.21@9180ce6a7a7d3627f88b424717583f28ddca052d (2026-10-08)"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-30T17:43:53+02:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-22T18:33:23+01:00"
+  updatedAt: "2026-12-22T18:48:56+01:00"
 ---
 
 # Kotlin Power-assert
@@ -67,6 +69,15 @@ Completion: each intended call is selected once and each unintended compilation 
 3. RETAIN meaningful custom messages; Power-assert appends expression context rather than replacing domain intent.
 4. USE `require`/`check` when a precondition or invariant must be enforced unconditionally, rather than relying on `kotlin.assert`.
 5. VERIFY null, short-circuit, property getter, collection, string, and multiline rendering cases relevant to the assertion.
+
+Example: temporarily put this in a test compiled with `kotlin.test.assertTrue` selected:
+
+```kotlin
+val items = listOf("red", "blue")
+kotlin.test.assertTrue(items.size == 3, "Expected three items")
+```
+
+Expect an assertion failure retaining the custom message and showing `items.size` as `2`. A failure with only the message does not demonstrate call-site transformation.
 
 Completion: a deliberate failure shows the failing expression and the values needed to identify its cause without changing assertion semantics.
 

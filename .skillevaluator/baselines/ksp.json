@@ -4,7 +4,7 @@
   "rules": [],
   "fingerprints": [
     {
-      "hash": "sha256:93742214abd4a2e4c1b2d1139e854a3d826380bcdc10e8846def935b3a9ec74a",
+      "hash": "sha256:7e39b958c7f4328150242582c37deb9e488aba43ee680752b403ddb09bc1f463",
       "rule_id": "LP3",
       "file": "SKILL.md",
       "reason": "The inspector reads local Gradle configuration; normal tool approvals still apply."

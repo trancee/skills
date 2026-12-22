@@ -1,15 +1,17 @@
 ---
 name: kotlinx-serialization
-description: "Configures kotlinx.serialization: compiler plugin, @Serializable, Json and KMP formats, custom/contextual serializers, polymorphism, schema evolution, and decoder failures. Not for ORM."
+description: "Use for kotlinx.serialization plugin and @Serializable, JSON/KMP formats, custom/contextual serializers, polymorphism, schema evolution or decode failures. Not for ORM or Java Serializable."
 compatibility: "Matching Kotlin compiler and serialization plugin, plus a compatible independently versioned runtime/format. The inspector uses uv, Python 3.11+, and inline defusedxml dependencies."
 metadata:
   category: "kotlin-multiplatform"
+  author: "Philipp Grosswiler"
+  tags: "kotlin-serialization"
   source: "https://kotlinlang.org/docs/serialization.html"
   sourceVersion: "kotlinx.serialization v1.13.0; v1.12.0@4c28c3e33c145da536f1f4a671f70e5eb5b62b9c; Kotlin v2.5.0@9e595e8c8769c928d75875e38cf9daa27f10105e"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-30T15:10:58+02:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-22T18:33:23+01:00"
+  updatedAt: "2026-12-22T18:48:56+01:00"
 ---
 
 # kotlinx.serialization
@@ -32,7 +34,7 @@ READ the [serialization guide](https://kotlinlang.org/docs/serialization.html), 
 
 ## Step 2: Inspect configuration and serialization sites
 
-Use the [inspector](#scripts) to locate compiler/runtime versions and scopes, target declarations, format options, serializers, and shrinker risks. Treat text matches as candidates; inspect the actual enclosing model and format instance before drawing conclusions.
+Use the [inspector](#available-scripts) to locate compiler/runtime versions and scopes, target declarations, format options, serializers, and shrinker risks. Treat text matches as candidates; inspect the actual enclosing model and format instance before drawing conclusions.
 
 Completion: every changed encoder/decoder and model maps to one effective format instance and dependency set.
 
@@ -114,13 +116,33 @@ Completion: tests fail on plausible wire breakage and prove supported compatibil
 3. INSPECT descriptor names/elements and exact encoded form.
 4. COPY `assets/serialization-report.md`; fill versions, format instance/options, schema table, compatibility matrix, serializers/modules, payload fixtures, commands/results, security/privacy controls, and limitations.
 
-## Scripts
+## Available Scripts
 
 Run from the skill package; `--root` points to the target repository.
 
 | Script | When to run | Command |
 | --- | --- | --- |
 | `scripts/inspect-project.py` | Find serializer plugin/runtime setup and candidate wire call sites before diagnosis or migration. | `uv run --script scripts/inspect-project.py --root path/to/target-project --json` |
+
+## Examples
+
+Keep the wire key `name` when renaming the Kotlin property and decode a stored fixture without the new `locale` field:
+
+```kotlin
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+
+@Serializable
+data class Profile(@SerialName("name") val displayName: String, val locale: String = "en")
+
+fun verifyOldFixture() {
+    val oldPayload = """{"name":"Ada"}"""
+    check(Json.decodeFromString(Profile.serializer(), oldPayload) == Profile("Ada", "en"))
+}
+```
+
+Also feed an independently encoded new payload containing `"locale":"fr"` to the old reader. If that reader rejects unknown keys, an added default proves only new-reader/old-writer compatibility.
 
 ## Troubleshooting
 

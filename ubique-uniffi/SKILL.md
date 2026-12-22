@@ -1,25 +1,38 @@
 ---
 name: ubique-uniffi
-description: "Integrates Rust with Kotlin Multiplatform using OxiKT (formerly Ubique UniFFI). Use when configuring dev.oxikt.gradle.plugin and dev.oxikt:runtime, generating bindings with uniffi-bindgen-kotlin-multiplatform, sharing Rust objects across modules, selecting Android/JVM/Native builds, or migrating ch.ubique.uniffi and legacy Trixnity integrations. Don't use for Gobley plugins, stock UniFFI Swift/Python generators, Kotlin-to-Swift framework export, or JS/Wasm interop."
+description: "Use for OxiKT/Ubique UniFFI Gradle, runtime and bindgen, shared Rust objects on Android/JVM/Native, or legacy Ubique/Trixnity migration. Don't use for Gobley, Swift/Python bindings, or JS/Wasm."
 compatibility: "OxiKT 1.5.0 requires UniFFI exactly 0.32.0; Rust >=1.91, Gradle >=9.6.1, Kotlin >=2.4.0, JDK >=17. Android requires AGP 9 Android-KMP plugin and NDK; Apple execution requires macOS/Xcode. Native requires cinterop commonization. Lockfile helper requires Python 3.11+. Keep Gradle within the selected KGP's validated range."
 metadata:
   category: "kotlin-multiplatform"
+  author: "Philipp Grosswiler"
+  tags: "native-interop"
   source: "https://github.com/UbiqueInnovation/oxikt"
   sourceVersion: "OxiKT v1.5.0@a98174816d5cd3b71f89c5c87b140e1887563387; UniFFI 0.32.0; Kotlin example pin 2.4.21"
   createdBy: "github-copilot/gpt-6.1-sol"
   createdAt: "2026-10-08T13:30:08+02:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-22T16:05:23+01:00"
+  updatedAt: "2026-12-22T18:48:56+01:00"
 ---
 
 # OxiKT (Ubique UniFFI)
+
+## Purpose
+
+Generate, package, and verify Rust bindings for Kotlin Multiplatform with OxiKT, including runtime identity and ownership across modules. Migrate legacy `ch.ubique.uniffi` or Trixnity integrations as one coordinated version change.
+
+## Prerequisites
+
+OxiKT 1.5.0 requires UniFFI exactly 0.32.0, Rust ≥1.91, Gradle ≥9.6.1 within the selected KGP's validated range, Kotlin ≥2.4.0, and JDK ≥17. Android needs AGP 9's Android-KMP plugin and NDK; Apple execution needs macOS/Xcode. Native needs cinterop commonization. The lockfile helper needs Python 3.11+.
+
+## Limitations
+
+Use only supported Android, JVM, and Native targets on capable hosts; JS/Wasm is not working interop. Native lacks the runtime checks available on JVM/Android. Keep one fork per integration: route Gobley to `gobley` and framework-to-Swift export to `kotlin-native-apple-interop`.
 
 ## Step 1: Select the fork and version contract
 
 1. Record owning Gradle modules, Cargo packages/workspace, Rust library names, Kotlin packages, shared types, target/host matrix, release/publication scope, and installed toolchain tuple.
 2. Read `references/versions-generation.md`. Pin the **OxiKT** plugin, shared runtime, and generator together; pin UniFFI separately to the exact supported version. Use the migration branch for existing `ch.ubique.uniffi` builds.
-3. Route Gobley `dev.gobley.*` integration to `gobley`; preserve a single fork per integration. Route general toolchain/hierarchy work to `kotlin-gradle` / `kotlin-multiplatform` and framework-to-Swift export to `kotlin-native-apple-interop`.
-4. Treat unsupported Kotlin targets as configuration failures, not working stubs. Specify only shipped targets on capable hosts.
+3. Route general toolchain/hierarchy work to `kotlin-gradle` / `kotlin-multiplatform`; specify only shipped targets in the build.
 
 Gate: fork, module/crate ownership, exact version tuple, and executable target matrix are explicit.
 
@@ -27,11 +40,8 @@ Gate: fork, module/crate ownership, exact version tuple, and executable target m
 
 1. Read `references/runtime-api.md` before sharing objects, buffers, callbacks, or types across modules.
 2. Use Rust's default allocator throughout the participating crates and dependencies so a receiving crate can free buffers allocated by the shared runtime. Inspect sources and enabled features for `#[global_allocator]` overrides; use the lockfile only to identify resolved dependencies.
-3. Resolve Cargo dependencies and check each relevant lockfile from this skill package:
-   ```bash
-   python3 scripts/check-uniffi-lock.py --lock path/to/Cargo.lock --expected 0.32.0 --json
-   ```
-4. Repeat `--lock` for independent workspaces. Treat helper output as resolved-version evidence only; also verify actual loaded binaries, plugin/runtime/generator revision, and shared-crate versions.
+3. Resolve Cargo dependencies and run the [lockfile checker](#available-scripts) for each relevant workspace.
+4. Treat checker output as resolved-version evidence only; also verify actual loaded binaries, plugin/runtime/generator revision, and shared-crate versions.
 5. New crate -> copy `assets/Cargo.toml` and `assets/lib.rs` to the owning module, placing Rust at `src/lib.rs`. Use `lib` for Rust dependents, `cdylib` for JVM/Android, and `staticlib` for Native. Existing crate -> preserve feature/source ownership.
 
 Gate: version graph and default-allocator/shared-crate invariants hold before crossing the FFI.
@@ -45,7 +55,7 @@ Gate: version graph and default-allocator/shared-crate invariants hold before cr
 5. Set package ownership with `packageName` in the generation block or root-level `package_name` in `uniffi.toml`; Gradle takes precedence for the owning crate.
 6. Keep automatic runtime/dependencies unless all replacements are explicitly owned. Runtime version must match the generator/plugin across modules.
 7. Any Native target -> set `kotlin.mpp.enableCInteropCommonization=true`. Use the 1.3.1 published-runtime commonizer fix rather than cloning the runtime into the app or suppressing Native diagnostics.
-8. New host-JVM proof -> copy settings/build assets and `assets/Smoke.kt` to `src/jvmMain/kotlin/Smoke.kt`; run `./gradlew interopSmoke` using a compatible wrapper. Existing project -> merge required configuration only.
+8. New host-JVM proof -> use the [bundled example](#examples). Existing project -> merge required configuration only.
 
 Gate: Gradle generates current bindings and compiles them against the intended shared runtime.
 
@@ -56,7 +66,7 @@ Gate: Gradle generates current bindings and compiles them against the intended s
 3. Multi-module -> assign one Gradle module per Cargo crate, a unique Kotlin package per crate, and matching Cargo plus Kotlin project dependencies. Use `api` when shared types cross the public API.
 4. Keep `generateBindingsForExternalCrates=false` for owned multi-module crates; enabling it duplicates shared Kotlin types. Enable only for a third-party UniFFI crate without its own Kotlin module.
 5. Build all modules against the same shared-crate version. Do not pass a Kotlin foreign-trait implementation from its defining crate into another crate's functions on the documented unsupported path; it can abort the process.
-6. Map expected Rust failures to typed exported errors; keep panics distinct. Retain JVM/Android API checksums and the independent contract-version check; Native has neither runtime check, and none detects every shared-crate layout mismatch.
+6. Map expected Rust failures to typed exported errors; keep panics distinct. Retain JVM/Android API checksums and the independent contract-version check; neither detects every shared-crate layout mismatch.
 
 Gate: real cross-boundary calls preserve type identity, values, errors, ownership, and any async/callback contract.
 
@@ -78,7 +88,25 @@ Gate: each claimed target executes generated calls through its delivered binarie
 4. Copy `assets/interop-report.md`; record source pins, allocator review, module graph, target/host matrix, commands/artifacts, observed behavior, and unavailable evidence.
 5. Keep unsupported/unavailable paths explicitly unverified. Generation alone is not Android/Native/device execution proof.
 
-## Error Handling
+## Available Scripts
+
+Run from the skill package. Repeat `--lock` for independent workspaces and set `--expected` from the selected OxiKT release. The checker reads resolved versions without running Cargo.
+
+| Script | When to run | Command |
+| --- | --- | --- |
+| `scripts/check-uniffi-lock.py` | Check one workspace for the exact UniFFI version required by OxiKT 1.5.0. | `python3 scripts/check-uniffi-lock.py --lock path/to/Cargo.lock --expected 0.32.0 --json` |
+
+## Examples
+
+For a new host-JVM proof, copy `assets/Cargo.toml`, `assets/settings.gradle.kts`, and `assets/build.gradle.kts` to the project root, `assets/lib.rs` to `src/lib.rs`, and `assets/Smoke.kt` to `src/jvmMain/kotlin/Smoke.kt`. Use the example's Java 21 toolchain and a compatible wrapper:
+
+```bash
+./gradlew interopSmoke
+```
+
+Expect checked integer and error behavior, a Unicode buffer round trip, and explicit object destruction through the generated bindings. This proves only the host and variant exercised.
+
+## Troubleshooting
 
 - Missing generation mode / wrong Kotlin plugin -> select one generation mode and apply KMP in the owning module.
 - Contract/API mismatch -> align exact UniFFI, generator/runtime/plugin and loaded crate; regenerate/repackage instead of disabling checks.

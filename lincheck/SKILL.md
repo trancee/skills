@@ -1,37 +1,52 @@
 ---
 name: lincheck
-description: "Designs, runs, interprets, and troubleshoots Lincheck concurrency tests on the JVM. Use when exploring thread interleavings, testing arbitrary concurrent code, declaring concurrent data-structure operations, checking linearizability or other sequential specifications, comparing model checking with stress testing, validating obstruction freedom, or reproducing deadlocks and races. Don't use for performance benchmarking, non-JVM execution, distributed consistency, production race detection without a Lincheck model, or formal proof beyond configured executions."
+description: "Tests JVM concurrency with Lincheck. Use for interleavings, linearizability, model checking, stress, races, deadlocks, or obstruction freedom. Not for benchmarks or non-JVM tests."
 compatibility: "Lincheck 4.0 uses org.jetbrains.lincheck:lincheck and LincheckSettings for lambda and data-structure tests. Lincheck executes only on JVM; use JVM or Android host-test source sets in KMP. Helper requires Python 3.11+ and defusedxml; run with uv."
 metadata:
   category: "testing-quality"
+  author: "Philipp Grosswiler"
+  tags: "concurrency"
   source: "https://kotlinlang.org/docs/lincheck-guide.html"
   sourceVersion: "Lincheck 4.0@0c6982dbd1fe1ae481992c57e188385e5c6dd5e0"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-30T15:18:42+02:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-22T15:53:50+01:00"
+  updatedAt: "2026-12-22T18:48:56+01:00"
 ---
 
 # Lincheck
 
+## Purpose
+
+Explore arbitrary concurrent code or generated data-structure histories on the JVM. Check operations against a sequential specification, investigate races/deadlocks, or test a progress claim. Route coroutine lifecycle/Flow design to `kotlin-coroutines` and performance measurement to `kotlinx-benchmark`. Distributed consistency and production race detection without a Lincheck model are out of scope.
+
+## Prerequisites
+
+Identify the current Lincheck API/version and owning JVM or Android host-test source set. Read the [Lincheck guide](https://kotlinlang.org/docs/lincheck-guide.html), relevant topic page, and [latest release](https://github.com/JetBrains/lincheck/releases/latest) before API/version changes.
+
+## Limitations
+
+Only JVM executions are supported. A counterexample is evidence within the configured scenario, memory model, instrumentation, and bounds; passing runs are not formal proofs. A stress failure is not a deterministic model-checking trace.
+
+## Available Scripts
+
+Run from the skill package; pass the target project as `--root`.
+
+| Script | When to run | Command |
+| --- | --- | --- |
+| [inspect-project.py](scripts/inspect-project.py) | Locate declared dependencies, API generation, operation metadata, and strategy settings before migration or diagnosis. | `uv run --script scripts/inspect-project.py --root /path/to/target-project --json` |
+
 ## Step 1: Define the concurrency property
 
 1. DEFINE arbitrary-code interleaving | concurrent data structure | deadlock/stall | linearizability | serializability | quiescent consistency | obstruction freedom | migration.
-2. IDENTIFY shared state, operations, threads/coroutines, initialization/post phase, expected sequential behavior, blocking operations, progress guarantee, JVM test source set, and current Lincheck API/version.
-3. READ the current [Lincheck guide](https://kotlinlang.org/docs/lincheck-guide.html), relevant topic page, and [latest release](https://github.com/JetBrains/lincheck/releases/latest) before API/version changes.
-4. STATE the property and bounded exploration configuration. Lincheck finds counterexamples within configured executions; a passing run is not a formal proof.
-5. ROUTE coroutine lifecycle/Flow design to `kotlin-coroutines` and performance measurement to `kotlinx-benchmark`.
+2. IDENTIFY shared state, operations, threads/coroutines, initialization/post phase, expected sequential behavior, blocking operations, and progress guarantee.
+3. STATE the property and bounded exploration configuration.
 
 Completion: shared state, operation boundaries, oracle/property, strategy, bounds, and platform are explicit.
 
 ## Step 2: Inspect project and tests
 
-RUN from the activated skill package; `--root` points to the target repository:
-```bash
-uv run --script scripts/inspect-project.py --root path/to/target-project --json
-```
-
-CONFIRM current/legacy coordinates/imports, Lincheck version/test scope, JVM test source set, arbitrary/declarative entry points, operations/parameters/validation, strategies/verifier/specification, scenario bounds, suspension/blocking flags, and progress checks. Treat source findings as candidates; inspect enclosing test classes before claims.
+Use the [inspector](#available-scripts) to locate current/legacy coordinates/imports, version/test scope, JVM test source set, arbitrary/declarative entry points, operations/parameters/validation, strategies/verifier/specification, scenario bounds, suspension/blocking flags, and progress checks. Treat source findings as candidates; inspect enclosing test classes before claims.
 
 Completion: dependency, API generation, test source set, and every Lincheck entry point are identified.
 
@@ -105,7 +120,15 @@ Completion: verifier and progress model match the advertised data-structure cont
 4. KEEP a compact custom scenario when random generation might stop reaching the regression.
 5. REVIEW guarantees/ignored library methods because overbroad atomic/ignore assumptions can erase switch points.
 
-Completion: the original trace is impossible under the corrected protocol and broad scenarios still pass.
+Example: for a `jvm` target in `:collections`, isolate the owning test class:
+
+```bash
+./gradlew :collections:jvmTest --tests 'example.ConcurrentMapTest'
+```
+
+Capture the violating history before the fix and replay the same scenario with unchanged strategy and bounds after it.
+
+Completion: the fix addresses the violating transition; the original counterexample no longer reproduces, and broader configured scenarios pass.
 
 ## Step 10: Verify and report
 
@@ -114,7 +137,7 @@ Completion: the original trace is impossible under the corrected protocol and br
 3. INSPECT pass/fail trace, scenario, verifier, bounds, JVM/toolchain, and duration.
 4. COPY `assets/lincheck-report.md`; fill property, subject/oracle, API style, strategy/options, red trace, fix, green proof, limitations, and unmodeled memory/platform behavior.
 
-## Error Handling
+## Troubleshooting
 
 - Imports/artifact unresolved -> match the installed release's packages and coordinates; migrate v2 packages to `org.jetbrains.lincheck` consistently on 3.x/4.x.
 - Test passes before fix -> narrow values, add custom scenario, expose operation results/final invariant, increase relevant bounds, or use the complementary strategy.

@@ -1,25 +1,38 @@
 ---
 name: robolectric
-description: "Configures, writes, runs, and troubleshoots Robolectric Android JVM tests. Use for Gradle setup, Android resources and lifecycle, PAUSED loopers, SDK and qualifier matrices, AndroidX integration, custom shadows, and CI dependency resolution. Don't use for pure JVM logic tests, device instrumentation, real Bluetooth or hardware validation, or general Gradle migrations."
+description: "Runs Robolectric Android JVM tests. Use for Gradle/CI setup, resources, lifecycle, PAUSED loopers, SDK/qualifier matrices, AndroidX and custom shadows. Don't use for device or hardware validation."
 compatibility: "Android JVM test module with compatible Gradle/AGP/JDK and Android SDK. Baseline Robolectric 4.18.1/JUnit 4; supported runtime SDKs 24–37. APIs 34–35 require worker Java 17+, APIs 36–37 Java 21+. Runtime framework jars need network access or explicit offline provisioning; native features have host constraints."
 metadata:
   category: "testing-quality"
+  author: "Philipp Grosswiler"
+  tags: "test-design"
   source: "https://robolectric.org/"
   sourceVersion: "Robolectric 4.18.1@5e21663ebd93d360805c8007d18242166efa525a; 4.18.1 and 4.18 release notes; 4.17 source/docs and smoke evidence retained"
   createdBy: "github-copilot/gpt-6.1-sol"
   createdAt: "2026-10-31T14:54:05+01:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-18T22:06:02+01:00"
+  updatedAt: "2026-12-22T18:48:56+01:00"
 ---
 
 # Robolectric
+
+## Purpose
+
+Exercise Android framework-dependent behavior on a host JVM, with observable assertions and explicit runtime SDK coverage.
+
+## Prerequisites
+
+Use an Android module with compatible Gradle, AGP, Android SDK and a JUnit 4-capable test engine. Robolectric 4.18.1 supports runtime SDKs 24–37: APIs 34–35 need worker Java 17+, and APIs 36–37 need Java 21+. Provide network access or provision the exact runtime framework jars offline. Native modes need supported host libraries.
+
+## Limitations
+
+Keep pure Kotlin/Java logic in ordinary unit tests. Use device/emulator tests for actual permissions, system services, Bluetooth/radio, GPU, OEM or cross-app behavior. A shadow recording a request is not proof the OS executed it; a legacy graphics fallback cannot prove rendered pixels.
 
 ## Step 1: Establish the Android test boundary
 
 1. DEFINE setup | behavior test | lifecycle/resources | scheduling | SDK/qualifier coverage | AndroidX/Compose | custom shadow | CI/download failure | upgrade.
 2. IDENTIFY the owning Android module, variant, source sets, Gradle wrapper, AGP, test engine, test-worker JDK, compileSdk/targetSdk/minSdk, AndroidX/Compose version ownership, and required Android behavior.
-3. USE Robolectric for Android framework behavior on a host JVM. Keep pure Kotlin/Java logic in ordinary unit tests; use device/emulator instrumentation for actual permissions/system services, Bluetooth/radio, OEM, GPU, or cross-app behavior. A shadow's recorded request is not proof the real OS executed it.
-4. READ the current [setup docs](https://robolectric.org/getting-started/), [stable release](https://github.com/robolectric/robolectric/releases/latest), and requested-version source before changing dependencies. Release notes override lagging README examples; 4.17 source links are historical evidence. Route general build migration to `kotlin-gradle`, coroutine scheduling to `kotlin-coroutines`, Android Compose implementation to `android-material3-compose`.
+3. READ the current [setup docs](https://robolectric.org/getting-started/), [stable release](https://github.com/robolectric/robolectric/releases/latest), and requested-version source before changing dependencies. Release notes override lagging README examples; 4.17 source links are historical evidence. Route general build migration to `kotlin-gradle`, coroutine scheduling to `kotlin-coroutines`, Android Compose implementation to `android-material3-compose`.
 
 Completion: exact consumer-visible behavior, Android simulation boundary, module/variant and verification command are known.
 
@@ -49,7 +62,7 @@ Completion: the test reaches the actual app path and asserts its requested obser
 2. KEEP Android Looper time, coroutine scheduler, Compose test clock, injected application clock and executor completion separate. Advance/await the actual owner and cancel test-owned jobs/components at teardown.
 3. CHOOSE SDKs at behavior boundaries with `@Config(sdk = {33, 34})`; choose qualifiers for the actual locale/orientation/density/night contract. Prefer a focused explicit matrix over ALL_SDKS unless exhaustive coverage is requested.
 4. CONFIRM the worker's enabledSdks intersection does not remove intended variants. A green build with zero/missing test cases is not SDK coverage.
-5. For native drawing, select NATIVE graphics and verify its host library works; a legacy graphics fallback cannot prove pixels. Keep real-device fidelity claims out of host-only results.
+5. For native drawing, select NATIVE graphics and verify its host library works.
 
 Completion: deadlines, async completion, lifecycle cleanup and every requested SDK/qualifier/native case have observable evidence.
 
@@ -73,9 +86,9 @@ Completion: focused and full affected-module commands pass with intended cases e
 
 REPORT versions/module/task, executed SDK and qualifier cases, observed behavior, async/lifecycle cleanup, runtime download/offline state and unverified hardware/native fidelity using the fields in the example reference. Separate simulated Android evidence from device evidence; do not claim blanket Android compatibility from one host SDK.
 
-## Error handling
+## Troubleshooting
 
-- Pure app logic only -> ordinary JVM tests; retain Robolectric only where Android execution is required.
+- Zero executed tests -> check Gradle filters and `robolectric.enabledSdks`; then check JUnit 4 discovery and Vintage if the task uses JUnit Platform.
 - Unsupported SDK/worker -> align released Robolectric/runtime/JDK tuple; do not lower requested coverage silently.
 - Main-loop queue warning -> inspect the required completion deadline and disposal; do not drain unrelated recurring work to suppress it.
 - Stale tutorial fields -> inspect released Config/source and current AGP resource contract before copying configuration.

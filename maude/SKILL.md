@@ -1,15 +1,17 @@
 ---
 name: maude
-description: "Installs Maude and analyzes rewriting-logic models: equations, rules, reachability, LTL, strategies, reflection and symbolic narrowing. Do not use for FDA MAUDE or Tamarin protocols."
+description: "Installs and models with Maude. Use for rewriting equations and rules, reachability, LTL, strategies, reflection, and symbolic narrowing. Don't use for FDA MAUDE or Tamarin protocols."
 compatibility: "Baseline: Core Maude 3.5.1 with matching libraries. Official binaries: Linux x86_64 and macOS x86_64/arm64; Windows via WSL or separately verified build. Batch helper requires Python 3.9+."
 metadata:
   category: "formal-methods"
+  author: "Philipp Grosswiler"
+  tags: "formal-modeling"
   source: "https://maude.cs.illinois.edu/manual/"
   sourceVersion: "Manual 3.5.1 (July 2025), Illinois project mirror; Maude3.5.1@7269fc720072a2cd8b7222736721ba26dd3752b2"
   createdBy: "github-copilot/gpt-6.1-sol"
   createdAt: "2026-10-14T15:49:23+02:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-22T18:32:34+01:00"
+  updatedAt: "2026-12-22T18:48:56+01:00"
 ---
 
 # Maude executable specifications and analysis
@@ -27,11 +29,18 @@ Build and debug Maude functional or system modules and choose the analysis that 
 
 A successful load, `true`, `No solution.`, or a matching transcript does not by itself establish a proof. Core Maude does not check equation termination, confluence, sort-decreasingness, or rule coherence merely by loading a module. A bounded or interrupted search cannot rule out witnesses outside the explored scope. For infinite-state systems, justify a sound abstraction or use a suitable external proof technique for unbounded claims. Running a strategy does not make ordinary `modelCheck` strategy-aware.
 
-## Scripts
+## Available Scripts
 
-| Script | Run when | Command from the skill root |
-| --- | --- | --- |
-| `scripts/run-maude.py` | Check ordered results, required witness text and diagnostics from a trusted command file. | `python3 scripts/run-maude.py --help`; see the smoke command below for a complete invocation. |
+Use `scripts/run-maude.py` for ordered results, witness text, and diagnostics from a trusted command file. For example, copy [finite-state.maude](assets/finite-state.maude) and [smoke.maude](assets/smoke.maude) into one disposable directory. From the skill root, pass the copied command file and the real executable:
+
+```bash
+python3 scripts/run-maude.py /path/to/smoke.maude --maude /path/to/maude \
+  --expect-result Bool=true --expect-result CounterState=q1 \
+  --expect-result Bool=true --expect-result CounterState=q2 \
+  --expect-result Bool=true --counterexamples 1 --require 'No solution.' --json
+```
+
+Inspect the printed reachability path as well as result values and the expected liveness counterexample.
 
 The helper defaults cwd to the command file's parent; set `--cwd` only when imports require a different load root. Use `--timeout` to cap wall-clock time and `--json` to keep parsed evidence and the full transcript. It checks transcript evidence, not formal validity.
 
@@ -46,14 +55,7 @@ Gate: the model semantics, analysis mode, scope, assumptions, and executable tru
 
 1. Install a deliberately selected release using the installation branch in `references/install-model-execute.md`; verify archive/source identity and run `maude --version` / `maude --help`.
 2. Preserve the matching distribution libraries. Set MAUDE_LIB when needed and verify `prelude.maude` and `model-checker.maude` resolution from the actual cwd; a lone binary or stale prelude is not a valid setup.
-3. New environment -> copy `assets/finite-state.maude` and `assets/smoke.maude` into one disposable directory. Run the helper from the skill root, passing the copied command file and the real executable:
-   ```bash
-   python3 scripts/run-maude.py path/to/smoke.maude --maude path/to/maude \
-     --expect-result Bool=true --expect-result CounterState=q1 \
-     --expect-result Bool=true --expect-result CounterState=q2 \
-     --expect-result Bool=true --counterexamples 1 --require 'No solution.' --json
-   ```
-   Inspect the printed reachability path as well as result values and the expected liveness counterexample.
+3. New environment -> run the smoke fixture under [Available Scripts](#available-scripts).
 
 Gate: the real interpreter loads matching libraries and executes reductions, rules, search, strategy, reflection, and both LTL verdict branches without diagnostics.
 

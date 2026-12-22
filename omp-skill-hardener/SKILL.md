@@ -5,12 +5,14 @@ license: MIT
 compatibility: "OMP persisted JSONL v3; local POSIX environment with Python 3 and fcntl. Behavioral replay requires OMP CLI and a configured model."
 metadata:
   category: "agent-tooling"
+  author: "Philipp Grosswiler"
+  tags: "skill-governance"
   source: "https://github.com/eristoddle/agent-skills/tree/main/skills/skill-hardener"
   sourceVersion: "eristoddle/agent-skills@0bb8bd82e0db30ac955938914f78685338112c82"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-29T18:07:51+02:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-22T18:37:00+01:00"
+  updatedAt: "2026-12-22T18:48:56+01:00"
 ---
 
 # OMP skill hardener

@@ -1,18 +1,32 @@
 ---
 name: kotlin-multiplatform
-description: "Designs, configures, migrates, tests, and publishes Kotlin Multiplatform projects. Use when choosing targets and source sets, applying hierarchy templates, sharing dependencies, introducing expect/actual or platform interfaces, configuring Android, JVM, JS, Wasm or Native compilations, running target tests, publishing root and target variants, or diagnosing source-set and variant-resolution failures. Don't use for single-platform Kotlin, Compose UI implementation, Apple framework or Objective-C interop, Gradle-only compiler and cache tuning, or platform application code unrelated to sharing."
+description: "Use for KMP targets (Android/JVM/JS/Wasm/Native), source-set hierarchies, expect/actual, dependencies, target tests, publishing or variant failures. Not for Compose UI or Apple framework interop."
 compatibility: "Kotlin Multiplatform plugin 2.5.0 fully supports Gradle 8.14–9.8.1, AGP 8.8.2–9.4.1, and Xcode 27.0. Target build/test support depends on host. Helper requires Python 3.11+."
 metadata:
   category: "kotlin-multiplatform"
+  author: "Philipp Grosswiler"
+  tags: "kotlin-tooling"
   source: "https://kotlinlang.org/docs/multiplatform/get-started.html"
   sourceVersion: "Kotlin 2.5.0@9e595e8c8769c928d75875e38cf9daa27f10105e"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-30T15:40:43+02:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-18T22:05:54+01:00"
+  updatedAt: "2026-12-22T18:48:56+01:00"
 ---
 
 # Kotlin Multiplatform
+
+## Purpose
+
+Design, configure, migrate, and publish Kotlin Multiplatform modules with explicit sharing boundaries and verified target variants.
+
+## Prerequisites
+
+Identify the Kotlin/Gradle/AGP/Xcode tuple, the available hosts for each target build and test, and real consumer targets if publishing. The project inspector needs Python 3.11+.
+
+## Limitations
+
+Single-platform Kotlin, Compose UI, Apple framework/Objective-C interop, and unrelated app or Gradle work are out of scope. Common metadata compilation or JVM resolution cannot verify Native, JS, or Wasm variants.
 
 ## Step 1: Define the sharing contract
 
@@ -26,12 +40,7 @@ Completion: target matrix, host matrix, shared boundary, module owners, publicat
 
 ## Step 2: Inspect project structure
 
-RUN the helper from the skill package, with the target project as `--root`:
-```bash
-python3 scripts/inspect-project.py --root <target-project> --json
-```
-
-CONFIRM KMP plugin/version, wrapper/AGP, targets/environments, source-set directories, hierarchy/dependsOn edges, dependencies, expect/actual declarations, platform imports in shared code, tests, publications, and host-disabled targets. Then run `./gradlew projects` and `./gradlew tasks --all`.
+RUN the [project inspector](#available-scripts). Confirm KMP plugin/version, wrapper/AGP, targets/environments, source-set directories, hierarchy/dependsOn edges, dependencies, expect/actual declarations, platform imports in shared code, tests, publications, and host-disabled targets. Then run `./gradlew projects` and `./gradlew tasks --all`.
 
 Completion: every source set maps to target compilations, dependencies, tests, and publication variants.
 
@@ -123,7 +132,19 @@ Completion: original failure is removed at its structural cause across all affec
 4. BUILD/publish target artifacts and resolve local consumers when publication changes.
 5. COPY `assets/multiplatform-report.md`; fill versions, modules, target/host matrix, hierarchy, expect/actual, dependencies, tests, publications, migration, and limitations.
 
-## Error Handling
+## Available Scripts
+
+Run from the skill package; `--root` points to the target repository.
+
+| Script | When to run | Command |
+| --- | --- | --- |
+| `scripts/inspect-project.py` | Map declared targets, hierarchy, dependencies, tests, and publications before checking effective Gradle variants. | `python3 scripts/inspect-project.py --root path/to/target-project --json` |
+
+## Examples
+
+When adding JS to a JVM library that reads configuration through `java.nio.file.Path`, keep shared parsing in `commonMain` and pass it configuration text. Read the file in `jvmMain` and obtain text through the browser's input path in `jsMain`. Run the same parser cases on both targets and verify each input path separately.
+
+## Troubleshooting
 
 - Platform API in common source -> move to matching source set or introduce common interface plus platform implementation.
 - Missing actual -> add compatible actual in each leaf or suitable intermediate source set; do not suppress expect/actual diagnostics.

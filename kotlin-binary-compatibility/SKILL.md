@@ -1,15 +1,17 @@
 ---
 name: kotlin-binary-compatibility
-description: "Checks Kotlin ABI dumps and published artifacts: checkKotlinAbi, updateKotlinAbi, apiCheck, apiDump, API filters, KMP target coverage, and legacy migration. Not for source compatibility."
+description: "Validates Kotlin ABI. Use for checkKotlinAbi, updateKotlinAbi, apiCheck, apiDump, API filters, KMP target coverage, published artifacts, and migration. Not for source or runtime compatibility."
 compatibility: "Kotlin library with a supported Gradle/Kotlin/JDK tuple for the chosen validator; Python 3.11+ for the inspector."
 metadata:
   category: "testing-quality"
+  author: "Philipp Grosswiler"
+  tags: "gradle-tooling"
   source: "https://kotlinlang.org/docs/gradle-binary-compatibility-validation.html"
   sourceVersion: "Kotlin 2.5.0@9e595e8c8769c928d75875e38cf9daa27f10105e; binary-compatibility-validator 0.18.2@534b4eb256fdf5625ab1047d3091670308c84f04 (2026-09-02)"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-30T14:24:21+02:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-22T18:33:23+01:00"
+  updatedAt: "2026-12-22T18:48:56+01:00"
 ---
 
 # Kotlin binary compatibility
@@ -77,6 +79,15 @@ Completion: checked-in dumps represent the intentionally supported binary API an
 4. FIX unintended breakage in source. For intentional incompatible change, require the repository's version/deprecation/migration approval before baseline update.
 5. For a compatible addition, still review exposure and opt-in status before accepting the dump.
 6. RUN the update/dump task only after classification; inspect the resulting diff again.
+
+Example: changing a JVM method `fun parse(id: Int): String` to take `Long` replaces its descriptor:
+
+```diff
+- parse(I)Ljava/lang/String;
++ parse(J)Ljava/lang/String;
+```
+
+An existing caller still links to the old descriptor; recompiling a source call with an integer literal can succeed without proving binary compatibility.
 
 Completion: every dump line is expected, classified, and tied to an approved source/API decision.
 

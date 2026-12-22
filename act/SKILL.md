@@ -4,12 +4,14 @@ description: "Runs GitHub Actions locally with nektos act. Use for events, jobs,
 compatibility: "Baseline: act 0.2.99. Container execution requires a reachable Docker Engine API; host execution requires the actual OS/toolchains and is not isolated. Podman is experimental, not a supported-equivalence guarantee. Event helper requires Python 3.9+; downloads and uncached actions/images require network access."
 metadata:
   category: "build-delivery"
+  author: "Philipp Grosswiler"
+  tags: "github-actions"
   source: "https://github.com/nektos/act"
   sourceVersion: "v0.2.99@9ae6f10002ba61c3af7112d2a2df1458e22d872a; current usage guide unversioned; historical act-docs@35cab6107d2afb3269a61dc5de5c15c151a4574f and v0.2.89 behavioral evidence retained"
   createdBy: "github-copilot/gpt-6.1-sol"
   createdAt: "2026-10-09T11:18:41+02:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-22T18:32:49+01:00"
+  updatedAt: "2026-12-22T18:48:56+01:00"
 ---
 
 # act: local GitHub Actions

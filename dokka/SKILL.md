@@ -1,15 +1,17 @@
 ---
 name: dokka
-description: "Generates Dokka API docs via Gradle, Maven, or CLI: source sets, KDoc links/samples, HTML/Javadoc, aggregation, publishing, plugins, and DGP migration. Not for Java javadoc alone."
+description: "Generates Dokka API docs via Gradle, Maven, or CLI. Use for source sets, KDoc links/samples, HTML/Javadoc, aggregation, publishing, plugins, and DGP migration. Not for standalone Java javadoc."
 compatibility: "Gradle, Maven, or CLI with a compatible Java runtime. The inspector uses uv, Python 3.11+, and inline defusedxml dependencies."
 metadata:
   category: "documentation"
+  author: "Philipp Grosswiler"
+  tags: "gradle-tooling"
   source: "https://kotlinlang.org/docs/dokka-introduction.html"
   sourceVersion: "Dokka v2.3.1@f2ceafb1da6e79027e8dd5504b1fa9ed44a50057"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-30T14:08:32+02:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-22T18:33:23+01:00"
+  updatedAt: "2026-12-22T18:48:56+01:00"
 ---
 
 # Dokka

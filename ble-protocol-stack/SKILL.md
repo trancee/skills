@@ -1,18 +1,41 @@
 ---
 name: ble-protocol-stack
-description: "Designs, implements, validates, and troubleshoots Bluetooth Low Energy GAP, GATT, ATT, and L2CAP interactions. Use when defining advertising, scanning, and connection roles; modeling GATT services, characteristics, descriptors, properties, permissions, and values; implementing ATT reads, writes, subscriptions, notifications, indications, long values, and caching; configuring L2CAP fixed, credit-based, or enhanced ATT bearers; or diagnosing discovery, UUID, MTU, CCCD, and cross-platform interoperability failures. Don't use for Bluetooth Classic, LE Audio or ISO streams, RF and PHY tuning, throughput optimization, pairing cryptography, platform UI, or generic network protocols."
+description: "Designs BLE interoperability. Use for GAP roles/discovery, GATT schemas/cache/CCCDs, ATT procedures/MTU, EATT or L2CAP CoC. Don't use for Bluetooth Classic, LE Audio, PHY tuning or platform UI."
 compatibility: "Bluetooth Core 6.3; 6.2 GAP/GATT/ATT/L2CAP baseline retained. Platform/controller APIs expose subsets and may synthesize attributes. Verify mandatory updates, assigned numbers, profiles, and platform behavior for the claimed version. Schema validator requires Python 3.11+."
 metadata:
   category: "bluetooth"
+  author: "Philipp Grosswiler"
+  tags: "ble-gatt"
   source: "https://argenox.com/blog/understanding-ble-gap-gatt-and-l2cap"
   sourceVersion: "Bluetooth Core 6.3 adopted; Vol 3 Part F §§3.3.2 and 3.4.6; 6.2 retained as a supported baseline"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-30T22:55:25+02:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-18T22:08:10+01:00"
+  updatedAt: "2026-12-22T18:48:56+01:00"
 ---
 
 # BLE Protocol Stack
+
+## Purpose
+
+Define and validate the cross-platform BLE contract: GAP discovery and roles, GATT schema and cache, ATT procedures and security, and fixed/EATT bearers or L2CAP credit-based channels. Diagnose the layer that owns an interoperability failure rather than treating a platform callback as the wire contract.
+
+## Prerequisites
+
+- Identify peer, host, controller, profile and Core versions; start with adopted Bluetooth Core 6.3 and the retained 6.2 baseline. Check mandatory updates and assigned numbers for the claimed profile.
+- Use Python 3.11+ for the schema validator and authorized physical peers for interoperability claims. Capture host or air evidence when API callbacks cannot establish the wire outcome.
+
+## Limitations
+
+A logical schema pass does not validate encoded advertisements or negotiated runtime capabilities. Platforms expose subsets of Core features, may generate descriptors, and may not expose EATT bearer scheduling, raw ATT errors, or CoC credits directly.
+
+## Available Scripts
+
+Run from the skill root and point to the schema file. Omit `--json` for a text summary. Exit `0` means valid, `1` means schema violations, and `2` means input could not be read or parsed (or arguments were invalid).
+
+| Script | Use | Command |
+| --- | --- | --- |
+| `scripts/validate-schema.py` | Check the logical roles, advertising declarations, GATT database and optional L2CAP channels. | `python3 scripts/validate-schema.py path/to/gatt-schema.json --json` |
 
 ## Step 1: Define the protocol contract
 
@@ -30,10 +53,7 @@ Completion: roles, discovery/connection flow, logical schema, wire procedures, s
 2. ASSIGN stable logical IDs distinct from runtime attribute handles; handles are server-instance bindings discovered by clients.
 3. USE 16-bit UUIDs only for Bluetooth SIG-assigned definitions and 128-bit UUIDs for vendor definitions. Verify every SIG UUID/profile against [Assigned Numbers](https://www.bluetooth.com/specifications/assigned-numbers) and its profile specification.
 4. DEFINE each value's byte length, encoding, byte order, units/scaling/range/sentinel/version, properties, permissions, subscription security, and error behavior.
-5. RUN from the activated skill package root (`scripts/` lives in the skill package, not the consumer project):
-```bash
-python3 scripts/validate-schema.py path/to/gatt-schema.json --json
-```
+5. RUN the schema validator on the adapted schema, then verify actual encoded advertisements and platform attribute publication independently.
 
 READ `references/gatt-schema.md`.
 
@@ -121,7 +141,11 @@ READ `references/platform-testing.md`.
 
 Completion: every contract path passes on the declared matrix or is tied to one evidenced platform/controller limitation.
 
-## Error Handling
+## Examples
+
+- Starting from `assets/gatt-schema.json`, set `measurement.subscription.cccd` to `explicit` while keeping the descriptor list empty. The validator rejects it with `explicit subscription requires descriptor 0x2902` and exit `1`. Add that descriptor for an explicit database, or keep `stack-managed` if the platform creates it.
+
+## Troubleshooting
 
 - Central assumed to be GATT client -> remap GAP and GATT roles per procedure; preserve connection role separately.
 - Device discovered inconsistently -> inspect encoded AD structures, scan mode/filter/duplicate policy, legacy versus extended support, permissions, and background limits.

@@ -1,15 +1,17 @@
 ---
 name: detekt
-description: "Runs detekt via Gradle or CLI: Kotlin rules, baselines, suppressions, type resolution, CI reports, auto-correction, custom rules, and 1.x to 2.x migration. Not for standalone ktlint or Android Lint."
+description: "Runs detekt via Gradle or CLI. Use for rules, baselines, suppressions, type resolution, CI reports, auto-correction, custom rules, and 1.x/2.x migration. Not for standalone ktlint or Android Lint."
 compatibility: "detekt Gradle plugin or CLI with a release-compatible JDK/build tuple; Python 3.11+ for the inspector."
 metadata:
   category: "testing-quality"
+  author: "Philipp Grosswiler"
+  tags: "gradle-tooling"
   source: "https://detekt.dev/docs/intro"
   sourceVersion: "detekt 2.0.0-alpha.8@38bd4887eb8c143e8d4aa149014e52e613fbff5f; stable 1.23.8@046263730eb5368cb344489ac36543294e8e87bd"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-30T13:27:09+02:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-22T18:33:23+01:00"
+  updatedAt: "2026-12-22T18:48:56+01:00"
 ---
 
 # detekt
@@ -74,6 +76,14 @@ READ `references/type-resolution-ci.md`.
 
 - Gradle: use `detektMain`/`detektTest` for JVM, the discovered variant task for Android, or the JVM/Android compilation task for KMP.
 - CLI: supply the correct classpath, JVM target, and language/API/JDK options for full analysis.
+
+Example: with `AvoidReferentialEquality` enabled, add this temporary probe to the JVM main sources:
+
+```kotlin
+fun same(left: String, right: String): Boolean = left === right
+```
+
+Expect the rule ID in `./gradlew :library:detektMain` findings; a clean light-mode `:library:detekt` does not verify that rule. Remove the probe after verification.
 
 ## 7. Extensions/migration
 

@@ -1,21 +1,31 @@
 ---
 name: diataxis
-description: "Creates/audits/restructures technical docs via Diátaxis. Use for tutorials, how-to, reference, explanation, doc architecture, classification, or quality. Don't use for prose-only edits without a documentation need, API implementation, or product design."
+description: "Shapes technical docs with Diátaxis. Use for tutorials, how-to, reference, explanation, classification, audits, or doc architecture. Don't use for copyediting alone, API work, or product design."
 metadata:
   category: "documentation"
+  author: "Philipp Grosswiler"
+  tags: "technical-documentation"
   source: "https://diataxis.fr/"
   sourceVersion: "evildmp/diataxis-documentation-framework@957c09ca40b4a1edc23874f713e01937d50d54d5"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-28T19:26:56+02:00"
-  updatedBy: "github-copilot/gpt-6.1-sol"
-  updatedAt: "2026-10-06T15:15:21+02:00"
+  updatedBy: "github-copilot/gpt-6.2-sol"
+  updatedAt: "2026-12-22T18:48:56+01:00"
 ---
 
 # Diátaxis
 
+## Purpose
+
+Choose the documentation form that serves an immediate practitioner need. Create, revise, audit, or restructure pages by that need, then verify the result against the real product and the reader's journey.
+
+## Prerequisites
+
+Inspect the product, commands, APIs, config, examples, and repository doc conventions. Product behavior wins. Use the repository's documentation toolchain and Python 3 for the local link checker; keep bundled resources in the activated package.
+
 ## 1. Scope
 
-CLASSIFY create | revise | audit | restructure. RECORD product/craft, practitioner+competence, immediate situation, outcome, bounded pages/dir/journey. INSPECT live product/commands/API/config/examples + repo doc conventions; product behavior wins.
+CLASSIFY create | revise | audit | restructure. RECORD product/craft, practitioner+competence, immediate situation, outcome, bounded pages/dir/journey.
 
 ## 2. Compass
 
@@ -65,17 +75,26 @@ Then judge fit, flow, anticipation, coherence, usability. Classification alone !
 ## 8. Validate
 
 1. RUN repo doc formatter/linter/build.
-2. RUN:
-   ```bash
-   python3 <skill-directory>/scripts/check-links.py path/to/docs
-   ```
-   `<skill-directory>` = activated package path; `path/to/docs` = target docs. No script copy into the target repository.
-3. READ required external links; checker is local-only.
-4. RERUN affected examples/journeys; record exact evidence.
-5. CONFIRM titles/nav/cross-links expose need without Diátaxis terminology.
-6. OUT complete docs or audit + evidence + unresolved facts.
+2. CHECK relative links with the script below; open required external links and use the doc toolchain for rendered routes or anchors the script cannot resolve.
+3. RERUN affected examples/journeys; record exact evidence.
+4. CONFIRM titles/nav/cross-links expose need without Diátaxis terminology.
+5. OUT complete docs or audit + evidence + unresolved facts.
 
-## Fail
+## Examples
+
+A page titled “Configuration” walks a newcomer through their first working setup, then lists every setting and default. Keep the guided setup as a tutorial with a visible success check. Move the settings and defaults to reference and link to it where the tutorial first edits the config.
+
+## Available Scripts
+
+| Script | Command from the skill root | Result |
+| --- | --- | --- |
+| `scripts/check-links.py` | `python3 scripts/check-links.py /path/to/repository/docs` | Checks local targets and Markdown heading fragments in `.md`/`.mdx` files; pass files instead of a directory to narrow the check. Reports the source and broken target and exits nonzero on errors. |
+
+## Limitations
+
+The compass classifies needs; it does not prove accuracy, usability, or completeness. The script checks source-relative links using its own anchor rules, skips external and site-root links, and does not replace the site's rendered-link or navigation checks.
+
+## Troubleshooting
 
 - ambiguous compass -> choose form for immediate situation; split only sustained competing needs
 - unverifiable fact -> mark unresolved; finish reachable work

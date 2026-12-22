@@ -1,18 +1,32 @@
 ---
 name: kotlin-coroutines
-description: "Designs, implements, tests, and troubleshoots Kotlin coroutines and Flow with structured concurrency. Use when choosing CoroutineScope, Job, dispatchers, launch or async composition, handling cancellation, timeouts or exceptions, building Flow pipelines, coordinating channels or shared state, using virtual-time coroutine tests, or diagnosing leaks, deadlocks and hangs. Don't use for threads or executors without coroutines, Reactive Streams without coroutine interop, UI lifecycle work unrelated to coroutine ownership, or generic Kotlin code with no suspension or concurrency."
+description: "Use for Kotlin coroutines: scope/dispatchers, cancellation/failure, Flow, channels, shared state, virtual-time tests or hang/leak diagnosis. Not for raw threads or Reactive Streams without coroutines."
 compatibility: "Current kotlinx.coroutines 1.11.0 is built with Kotlin 2.2.20 and supports JVM, JS/Wasm web, and Native variants as published. Platform integrations require matching modules. Helper requires Python 3.11+ and defusedxml; run with uv."
 metadata:
   category: "kotlin-multiplatform"
+  author: "Philipp Grosswiler"
+  tags: "concurrency"
   source: "https://kotlinlang.org/docs/coroutines-guide.html"
   sourceVersion: "kotlinx.coroutines 1.11.0@8564f65764d3d05893cec026c6e94250e2b23874"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-30T15:00:36+02:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-22T15:53:50+01:00"
+  updatedAt: "2026-12-22T18:48:56+01:00"
 ---
 
 # Kotlin coroutines
+
+## Purpose
+
+Implement or diagnose structured coroutine and Flow behavior. Route dependency/toolchain-only changes to `kotlin-gradle` and generic Kotlin behavior to `kotlin-development`.
+
+## Prerequisites
+
+Identify the owning scope and Kotlin target; check that core, test, and platform integration modules resolve at the selected coroutines version. The inspector uses `uv`, Python 3.11+, and its declared `defusedxml` dependency.
+
+## Limitations
+
+Threads, executors, Reactive Streams, and UI lifecycle work without coroutine interop are out of scope. Virtual time advances delays only on dispatchers sharing the test scheduler; it does not make blocking I/O cancellable or exercise a real platform Main dispatcher.
 
 ## Step 1: Establish the concurrency contract
 
@@ -20,18 +34,12 @@ metadata:
 2. IDENTIFY owner scope, parent Job, children, lifetime/end signal, dispatcher requirements, blocking calls, result/error consumer, backpressure/state semantics, platform, and dependency versions.
 3. READ the current [coroutines guide](https://kotlinlang.org/docs/coroutines-guide.html), exact API reference, and [release notes](https://github.com/Kotlin/kotlinx.coroutines/releases/latest) before version/API changes.
 4. PRESERVE structured concurrency: every coroutine must have an owner that awaits or cancels it. Use `GlobalScope` only for a deliberate process-lifetime root with explicit opt-in and failure policy.
-5. ROUTE build-only dependency/toolchain work to `kotlin-gradle`; route generic Kotlin behavior to `kotlin-development`.
 
 Completion: scope owner, lifetime, success result, cancellation path, failure propagation, dispatcher, and platform are explicit.
 
 ## Step 2: Inspect dependencies and risk sites
 
-RUN the helper from the skill package, with the target project as `--root`:
-```bash
-uv run --script scripts/inspect-project.py --root path/to/target-project --json
-```
-
-CONFIRM coroutines modules/versions, core/test/platform integrations, Kotlin targets, scope/builders, dispatchers, Flow/channel/shared-state constructs, blocking calls, broad catches, `GlobalScope`, detached `Job`, and test scheduler usage. Treat reported sites as candidates; inspect enclosing functions/classes before claims.
+RUN the [project inspector](#available-scripts). Confirm coroutines modules/versions, core/test/platform integrations, Kotlin targets, scope/builders, dispatchers, Flow/channel/shared-state constructs, blocking calls, broad catches, `GlobalScope`, detached `Job`, and test scheduler usage. Treat reported sites as candidates; inspect enclosing functions/classes before claims.
 
 Completion: every changed coroutine and dependency has an identified owner, caller, and test seam.
 
@@ -116,7 +124,19 @@ Completion: original scenario no longer hangs/leaks/races and lifecycle terminat
 3. VERIFY dependency modules/versions and platform-specific Main/reactive/future integration.
 4. COPY `assets/coroutine-report.md`; fill ownership tree, dispatchers, result/failure/cancellation, stream/state semantics, dependency versions, tests/runtime evidence, debug evidence, and limitations.
 
-## Error Handling
+## Available Scripts
+
+Run from the skill package; `--root` points to the target repository.
+
+| Script | When to run | Command |
+| --- | --- | --- |
+| `scripts/inspect-project.py` | Find dependency/dispatcher setup and candidate ownership, cancellation, and test-scheduler risks. | `uv run --script scripts/inspect-project.py --root path/to/target-project --json` |
+
+## Examples
+
+For a search with a 300 ms debounce, submit `cat`, advance 299 ms, and submit `cats`. Advance 300 ms and call `runCurrent()` to execute work scheduled at the boundary. Expect no request for `cat` and one for `cats`. Inject a dispatcher using the test's scheduler so the test never waits on wall time.
+
+## Troubleshooting
 
 - Test hangs -> inspect active children/scheduler/backgroundScope/foreign dispatcher; no larger timeout first.
 - Cancellation is swallowed -> isolate broad catch and rethrow `CancellationException` before error mapping/retry.

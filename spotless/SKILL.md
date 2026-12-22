@@ -4,12 +4,14 @@ description: "Configures Spotless for Gradle and Maven: formatter steps, targets
 compatibility: "Gradle plugin 8.12.0 requires JRE 17+ and Gradle 8.1+; Maven plugin 3.12.0 requires JRE 17+ and Maven 3.1+. Older runtimes require the documented legacy plugin line. Helper requires Python 3.11+ and defusedxml; run with uv."
 metadata:
   category: "testing-quality"
+  author: "Philipp Grosswiler"
+  tags: "gradle-tooling"
   source: "https://github.com/diffplug/spotless"
   sourceVersion: "Gradle plugin 8.12.0@e5df788483d5a8cd81070a9c023c14792f8bc6b9; Maven plugin 3.12.0@f267ef57e58525b9b998117e684e8cc1031f3a8d"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-30T13:56:22+02:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-22T18:33:13+01:00"
+  updatedAt: "2026-12-22T18:48:56+01:00"
 ---
 
 # Spotless
@@ -93,6 +95,14 @@ Completion: the rollout preserves reviewable diffs and CI can resolve every ratc
 2. Run apply once; inspect the source diff for intended targets and semantic preservation. Run it again and require no new diff. A second change means the step composition is not idempotent.
 3. Run check again and require success. Verify an excluded or generated file stays unchanged and cannot cause check failure.
 4. For lint-only steps, seed a matching violation; require the expected lint code and path, then fix it without broad suppression.
+
+Example: for the `java` format in `:library`, check one configured format without rewriting source:
+
+```bash
+./gradlew :library:spotlessJavaCheck
+```
+
+Expect failure naming a deliberately misformatted Java file. After the approved formatting change, rerun the same task and require success.
 
 Completion: check catches the probe, apply is idempotent, check passes after the fix, and exclusions hold.
 

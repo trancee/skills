@@ -1,20 +1,39 @@
 ---
 name: agent-skills-standard
-description: "Audits Agent Skills packages/commits, counts GPT-5.6 context tokens, and implements client support. Use for skill create/update gates, token deltas, package/spec/portability audits, catalog migration, or client discovery/activation/resource loading. Don't use for third-party install/update, AGENTS.md rules, or session-friction mining."
+description: "Audits Agent Skills packages and commits. Use for GPT-5.6 token deltas, catalog migration, or client discovery, activation and resources. Not for third-party skill installation."
 compatibility: "Python 3.11+; PyYAML for audit-package.py; tiktoken>=0.14 for count-context.py."
 metadata:
   category: "agent-tooling"
+  author: "Philipp Grosswiler"
+  tags: "skill-governance"
   source: "https://agentskills.io/home"
   sourceVersion: "agentskills/agentskills@217be548739f21d6008915c29aefe320ea1a90af"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-30T11:28:53+02:00"
-  updatedBy: "github-copilot/gpt-6.1-sol"
-  updatedAt: "2026-11-17T21:25:29+01:00"
+  updatedBy: "github-copilot/gpt-6.2-sol"
+  updatedAt: "2026-12-22T18:48:56+01:00"
 ---
 
 # Agent Skills standard
 
-PATHS: resources resolve from the activated package. `<skill-directory>` below = that package path; target repositories are separate. Never assume bundled scripts exist in the target's `scripts/`.
+## Purpose
+
+Audit skill packages, gate changes, or implement portable discovery, activation and resource loading. Route AGENTS.md authoring and session-friction mining elsewhere.
+
+## Prerequisites
+
+Resolve resources from the activated `<skill-directory>`, not the target repository. Use Python 3.11+, PyYAML for the audit, tiktoken 0.14+ for counts, and a Git baseline for deltas.
+
+## Limitations
+
+Package validation and token counts do not prove activation or task behavior. Ordinary-text counts exclude provider framing, tool schemas and the runtime loading order. Keep client extensions separate from shared frontmatter.
+
+## Available Scripts
+
+| Script | Use | Invocation |
+| --- | --- | --- |
+| [audit-package.py](scripts/audit-package.py) | Check package, metadata and local resources | `python3 <skill-directory>/scripts/audit-package.py path/to/skill --strict` |
+| [count-context.py](scripts/count-context.py) | Measure core, resource and total tokens against a revision | `python3 <skill-directory>/scripts/count-context.py --root . --baseline HEAD path/to/skill` |
 
 ## 1. Route
 
@@ -98,7 +117,7 @@ PATHS: resources resolve from the activated package. `<skill-directory>` below =
 8. CHECK staged diff: secrets, generated/cache files, broken/untracked resources, unrelated edits.
 9. COMMIT only after audits, token count, discovery, links, metadata, behavior, staged diff pass; use repo convention.
 
-## Fail
+## Troubleshooting
 
 - spec newer than baseline -> read delta first
 - PyYAML absent -> disposable install OR `skills-ref validate`; no line parser

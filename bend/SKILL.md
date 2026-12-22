@@ -1,20 +1,30 @@
 ---
 name: bend
-description: "Installs, writes, checks, proves, and compiles Bend 2 programs from bend-lang.com. Use for .bend modules, affine dependent types, LAWS.bend/PROOF.bend, proof diagnostics, CPU/GPU parallel calls, native or JavaScript builds, and C/JS FFI. Don't use for legacy HVM-based Bend syntax, BendDAO, Lean-only proofs, or claims that checked laws eliminate every bug."
+description: "Develops Bend 2 programs. Use for install, affine types, LAWS.bend/PROOF.bend, proof failures, CPU/GPU or JS builds, and C/JS FFI. Don't use for Bend 1/HVM, BendDAO, or Lean-only proofs."
 compatibility: "Baseline: Bend 2.0.41 on Linux/glibc or macOS, arm64/x64; Windows through WSL. Native builds need clang 14+ (LLVM 19+ for GPU; Apple clang 17+), CUDA 12/13 on Linux or Metal on macOS. JavaScript effects may require Bun. BendTT verdict needs Lean 4.34.0 or a trusted built kernel. Proof-gate helper: Python 3.9+."
 metadata:
   category: "formal-methods"
+  author: "Philipp Grosswiler"
+  tags: "theorem-proving"
   source: "https://bend-lang.com/"
   sourceVersion: "bendlang/bend v2.0.41@4196f030447ad669a56a6fefa061203d8d0c1d5b; pinned v2.0.40 guide and fixture evidence retained"
   createdBy: "github-copilot/gpt-6.1-sol"
   createdAt: "2026-11-17T20:59:14+01:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-22T15:53:07+01:00"
+  updatedAt: "2026-12-22T18:48:56+01:00"
 ---
 
 # Bend 2 development and proofs
 
-Resolve bundled resources from the skill root; run Bend from the consumer's project root. Use the installed `bend guide` and `bend base` before borrowing syntax from other releases.
+## Purpose
+
+Implement Bend 2 modules, prove the intended laws with BendTT, or build and exercise the requested native, GPU, or JavaScript lane. Treat `LAWS.bend` as the contract and report separately what was proved and what ran.
+
+## Prerequisites
+
+- Use the project's Bend 2 pin and its matching Base and guide. For installation or a mismatched release, read [installation](references/install.md); verify the official checksum and keep `bin/bend`, `bend2/`, and `guide/` together. Resolve bundled resources from the skill root; run Bend from the consumer's project root.
+- To build the `--verdict` kernel, use exactly Lean 4.34.0 or supply a trusted matching `BENDTT` executable. The automated proof gate needs Python 3.9+ on a POSIX host.
+- For a native, GPU, or JS run, check the selected lane's compiler, device, and runtime prerequisites in [runtime and interop](references/runtime.md).
 
 ## Step 1: Establish the version, task, and trust boundary
 
@@ -27,16 +37,15 @@ Gate: exact Bend version, target lane, law ownership, and executable trust are k
 
 ## Step 2: Establish a working environment
 
-1. Missing or incompatible Bend, or first BendTT verdict -> read [installation](references/install.md). Use the official release layout and checksum, keep `bin/bend`, `bend2/`, and `guide/` together, and verify `bend version` plus `bend guide`. `--verdict` additionally needs exactly Lean 4.34.0 to build its kernel, or a trusted matching `BENDTT` executable.
-2. Read `bend guide` before writing code. Query the actual library with `bend base --types` and `bend base Nat` (substitute the required type). Prefer existing Base definitions over guessed APIs.
-3. New disposable smoke project -> copy [math.bend](assets/math.bend), [main.bend](assets/main.bend), [LAWS.bend](assets/LAWS.bend), and [PROOF.bend](assets/PROOF.bend) into one fresh directory. Preserve the filenames and import aliases. Do not overwrite an existing project's laws with these fixtures.
-4. From that directory, check without executing the app, then run the proof gate:
+1. Read `bend guide` before writing code. Query the actual library with `bend base --types` and `bend base Nat` (substitute the required type). Prefer existing Base definitions over guessed APIs.
+2. New disposable smoke project -> copy [math.bend](assets/math.bend), [main.bend](assets/main.bend), [LAWS.bend](assets/LAWS.bend), and [PROOF.bend](assets/PROOF.bend) into one fresh directory. Preserve the filenames and import aliases. Do not overwrite an existing project's laws with these fixtures.
+3. From that directory, check without executing the app, then run the proof gate:
    ```bash
    bend main.bend --check-only
    bend PROOF.bend --verdict
    ```
    Require the completed `ALL PROOFS CHECK` verdict, not merely a parsed file or a checked subset. The fixture proves right identity for its own `Math.add` implementation.
-5. Runtime task -> run `bend main.bend`, then compile `bend main.bend -o app` and execute `./app`; the fixture must print `sum=42`. Use [runtime and interop](references/runtime.md) for lane prerequisites and explicit JavaScript output.
+4. Runtime task -> run `bend main.bend`, then compile `bend main.bend -o app` and execute `./app`; the fixture must print `sum=42`. Use [runtime and interop](references/runtime.md) for explicit JavaScript output.
 
 Gate: the selected compiler checks real code; requested runtime/proof paths have observable results.
 
@@ -53,17 +62,23 @@ Gate: the implementation meets the unchanged requested contract in the selected 
 ## Step 4: Verify and report the actual claim
 
 1. Check every changed entry point/import graph explicitly with `bend entry.bend --check-only`. An unrelated file's verdict does not cover omitted modules or laws.
-2. For a law-bearing project, run the proof entry after code changes. For an automated, bounded gate that never runs `main`, use:
-   ```bash
-   python3 scripts/check-proofs.py path/to/project/PROOF.bend --bend /path/to/bend --timeout 120
-   ```
-   The helper requires successful execution and the completed verdict; read `--help` for scope. Use the installed Bend command directly when debugging its diagnostic.
-3. For runtime changes, build and exercise the requested native/JS path with representative, boundary, and error inputs. Check effects separately: proofs of pure definitions do not certify IO, FFI, compiler backends, deployment, or performance.
-4. Copy [validation report](assets/validation-report.md). Record the exact law statements and imports, checker/kernel output and exits, executed lane/input/output, and remaining assumptions. Explain that `--verdict` rechecks translated terms with BendTT; its parser/translation and the runtime backends are not proven by that result.
+2. For a law-bearing project, run the proof entry after code changes. Use the bounded helper below for automation and the installed `bend` directly to debug diagnostics.
+3. For runtime changes, build and exercise the requested native/JS path with representative, boundary, and error inputs. Check effects separately.
+4. Copy the [validation report](assets/validation-report.md). Record the exact law statements and imports, checker/kernel output and exits, executed lane/input/output, and remaining assumptions.
 
 Gate: all requested laws close, relevant runtime cases pass, and the report distinguishes checked semantics from observed execution and unverified correspondence.
 
-## Error Handling
+## Available Scripts
+
+| Script | Command from the skill root | Result |
+| --- | --- | --- |
+| `scripts/check-proofs.py` | `python3 scripts/check-proofs.py /path/to/project/PROOF.bend --bend /path/to/bend --timeout 120` | Runs the verdict from the proof entry's directory without running `main`; requires exit 0 and exactly `ALL PROOFS CHECK`. The deadline includes first-time kernel builds. Use a reviewed project and a trusted executable. |
+
+## Limitations
+
+`--verdict` rechecks translated terms against the stated laws, not the parser, translation, or backend. Pure proofs do not certify IO, FFI, deployment, or performance. A check that omits an entry point or law says nothing about it. A non-executing check is not process or network isolation.
+
+## Troubleshooting
 
 - Missing Base/guide or wrong Bend -> check PATH and the complete release layout; use the installation reference before upgrading or moving just the executable.
 - Used-twice/type error -> start at the CLI file, line and column (reported in 2.0.41). A `(shadowed)` context row is not the active binder. Inspect quantities and kinds; add `+` only to Data values that really need copying. Move reusable behavior to a top-level def or closed template.

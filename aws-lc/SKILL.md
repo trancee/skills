@@ -1,20 +1,32 @@
 ---
 name: aws-lc
-description: "Builds, integrates, ports, tests, and troubleshoots AWS-LC cryptography and TLS libraries. Use for CMake source builds, libcrypto/libssl consumers, OpenSSL compatibility and linkage, cross-compilation, AWS-LC FIPS build and service-indicator boundaries, OpenSSL 3 provider integration, and release upgrades. Don't use for AWS KMS administration, application protocol design, blanket FIPS certification claims, or unrelated cryptographic libraries."
+description: "Builds and integrates AWS-LC. Use for CMake, libcrypto/libssl, OpenSSL linkage or providers, cross-compilation, release upgrades and FIPS service indicators. Not for AWS KMS."
 compatibility: "Source builds require CMake 3.5+, C/C++ compilers, and preferably Ninja. Go 1.20+ and Perl support full generation/tests and are mandatory for FIPS; ordinary builds can use pre-generated inputs. Windows assembly needs NASM. Provider builds need OpenSSL 3.5+ development headers/libraries. Cross-compilation needs target SDKs/toolchains."
 metadata:
   category: "cryptography"
+  author: "Philipp Grosswiler"
+  tags: "crypto-integration"
   source: "https://github.com/aws/aws-lc"
   sourceVersion: "aws/aws-lc v5.18.0 @ aab3ef02096e74352532e22ed1664588d65aad90; historical upgrade gates at v5.12.0 and v5.15.0"
   createdBy: "github-copilot/gpt-6.1-sol"
   createdAt: "2026-11-01T13:40:34+01:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-22T16:05:23+01:00"
+  updatedAt: "2026-12-22T18:48:56+01:00"
 ---
 
 # AWS-LC
 
-PATHS: resolve bundled `references/` and `assets/` from the activated skill directory. Resolve source/build/install paths separately in the target project.
+## Purpose
+
+Build, migrate or verify an AWS-LC consumer without replacing the system crypto library. Route application-protocol design and other crypto libraries elsewhere.
+
+## Prerequisites
+
+Select a pinned source revision, target C/C++ toolchain, CMake and private install prefix. For full generation/tests or FIPS require the revision's Go and Perl; for provider builds require OpenSSL 3.5+ development inputs. Resolve bundled resources from the activated package and build inputs from the target project.
+
+## Limitations
+
+Distinguish a compatible API, a FIPS build, an approved service and a CMVP certificate. Verify the loaded library or provider and the operation on the actual target; neither a successful link nor a successful setter establishes enforcement.
 
 ## 1. Select the boundary and revision
 
@@ -59,7 +71,12 @@ DONE: all consuming targets use the intended API/ABI set, and required policy ha
 
 DONE: the final consumer executes the requested operation using the intended implementation, passes relevant failure paths, and the evidence names the exact revision/build and coverage limits.
 
-## Error Handling
+## Examples
+
+- Direct Linux consumer already linked to system OpenSSL → copy the [CMake probe](assets/CMakeLists.txt) and [smoke input](assets/smoke.c) into a disposable project; configure with `-DAWSLC_PREFIX` pointing to the private AWS-LC installation. Check the probe's known answers and the application's actual loaded libraries independently.
+- Existing OpenSSL 3 application needs an AWS-LC-backed digest → keep OpenSSL headers and linkage, use the [provider probe](assets/provider-smoke.c) against the reviewed module directory, and require the operation to report `provider=awslc`.
+
+## Troubleshooting
 
 - Missing Go/Perl or generation failure -> verify the selected revision's required versions and `GO_EXECUTABLE`/`PERL_EXECUTABLE`; inspect the first failing command. FIPS requires both tools.
 - Headers found but symbols missing/wrong runtime identity -> inspect include precedence, cached CMake/pkg-config discovery, static link order, and loader paths. Reconfigure a fresh consumer build against the explicit prefix.

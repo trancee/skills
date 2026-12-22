@@ -1,35 +1,45 @@
 ---
 name: kotlinpoet
-description: "Generates, reviews, tests, and troubleshoots deterministic Kotlin source with Square KotlinPoet. Use when building FileSpec, TypeSpec, FunSpec, PropertySpec, CodeBlock, TypeName, MemberName, imports, annotations, type aliases, KSP output, metadata stubs, or compile-tested code generators. Don't use for ordinary Kotlin implementation, JavaPoet, source parsing or rewriting, compiler plugins, template engines, or KSP lifecycle work unrelated to source emission."
+description: "Use for KotlinPoet source emission: specs, code blocks, imports/types, KSP output, metadata stubs and deterministic compile tests. Not for source rewriting, JavaPoet or KSP lifecycle."
 compatibility: "KotlinPoet 2.5.0 was built with Kotlin 2.5.0 and KSP 2.3.15; these are not universal consumer minima. Core publishes JVM, JS, and WasmJS variants; kotlinpoet-ksp and kotlinpoet-metadata remain JVM-specific. Compile generated code with the consumer's language/API settings. Inspector requires Python 3.11+."
 metadata:
   category: "kotlin-multiplatform"
+  author: "Philipp Grosswiler"
+  tags: "kotlin-codegen"
   source: "https://square.github.io/kotlinpoet/"
   sourceVersion: "square/kotlinpoet 2.5.0@794a139ed5a3a62d992c80d6ad8785d87efe76d4"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-09-10T19:10:35+02:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-22T15:53:07+01:00"
+  updatedAt: "2026-12-22T18:48:56+01:00"
 ---
 
 # KotlinPoet
+
+## Purpose
+
+Generate, review, and troubleshoot deterministic Kotlin source with Square KotlinPoet. Prove the emitted API in the consuming compilation and at a real call site.
+
+## Prerequisites
+
+Identify the generator host, KotlinPoet version, and consumer language/API settings. Check the selected artifact's published variants; KSP and metadata interop are JVM-hosted. The project inspector needs Python 3.11+.
+
+## Limitations
+
+KotlinPoet models Kotlin files, declarations, and types and renders code blocks; it does not parse or rewrite existing Kotlin syntax. Metadata interop produces best-effort stubs, not executable implementations. Use `ksp` for processor lifecycle and `kotlin-development` for ordinary source behavior.
 
 ## Step 1: Define the generated-source contract
 
 1. CLASSIFY standalone generator | annotation processor | KSP processor | schema/compiler output | metadata stub | generator migration | formatting/import defect.
 2. IDENTIFY input authority, output package/path, declarations, visibility, language/API targets, module/source set, public API/ABI effect, regeneration owner, incremental ownership, and consumer compilation/runtime proof.
 3. READ the current [KotlinPoet documentation](https://square.github.io/kotlinpoet/), [release](https://github.com/square/kotlinpoet/releases/latest), and affected API reference before setup or migration.
-4. KEEP KotlinPoet's boundary explicit: it models Kotlin files/declarations/types and renders code blocks; it does not parse or rewrite existing Kotlin expression/statement syntax.
-5. ROUTE processor lifecycle, deferral, and incremental graph work to `ksp`; ordinary Kotlin behavior to `kotlin-development`; build/toolchain wiring to `kotlin-gradle`; exact symbol lookup to `kotlin-api-reference`.
+4. ROUTE build/toolchain wiring to `kotlin-gradle` and exact symbol lookup to `kotlin-api-reference`.
 
 Completion: input-to-output mapping, owning module/processor, generated API, deterministic order, incremental dependency class, and compilation targets are explicit.
 
 ## Step 2: Inspect the generator project
 
-RUN from the activated skill package; `--root` points to the target repository:
-```bash
-python3 scripts/inspect-project.py --root path/to/target-project --json
-```
+RUN the [project inspector](#available-scripts).
 
 1. CONFIRM KotlinPoet artifacts/versions, builders/specs, format placeholders, raw code/string interpolation, type/name/import handling, KSP/metadata interop, originating files, aggregating mode, output path, ordering, timestamps/absolute paths, and compile tests.
 2. TREAT findings as review leads; inspect each complete builder/write path before concluding a defect.
@@ -110,7 +120,25 @@ READ `references/testing-determinism.md`.
 
 Completion: golden, compile, consumer/runtime, and determinism checks cover every changed generator branch and target.
 
-## Error Handling
+## Available Scripts
+
+Run from the skill package; `--root` points to the target repository. Use `--strict` only when warnings should fail the invocation (exit 1; inspection errors exit 2).
+
+| Script | When to run | Command |
+| --- | --- | --- |
+| `scripts/inspect-project.py` | Find builder/format, origin tracking, determinism, and compile-test risks before reviewing the generator. | `python3 scripts/inspect-project.py --root path/to/target-project --json` |
+
+## Examples
+
+A schema label containing quotes is data, not source. Pass it as `%S` to emit a Kotlin initializer; compile the output and check the consumer reads the original label.
+
+```kotlin
+PropertySpec.builder("label", STRING)
+    .initializer("%S", "He said \"hi\"")
+    .build()
+```
+
+## Troubleshooting
 
 - Unresolved import or ambiguous symbol -> replace text with `ClassName`/`TypeName`/`MemberName`, inspect collisions, and add a deliberate alias only if required.
 - Generated string/template is invalid -> choose `%S` for a literal or `%P` for intentional template preservation; never patch escaping after rendering.

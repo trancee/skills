@@ -1,18 +1,32 @@
 ---
 name: android-material3-compose
-description: "Designs, implements, reviews, tests, and migrates Android Material 3 interfaces with Jetpack Compose. Use when configuring Compose Material 3, themes, color schemes, typography, shapes, dynamic color, components, adaptive layouts, edge-to-edge UI, accessibility, motion, previews, UI tests, or Material 2 migration. Don't use for Android Views or XML, Wear OS Material 3, Compose Multiplatform shared UI, custom non-Material design systems, or state and business architecture unrelated to the interface."
+description: "Jetpack Compose Material 3. Use for Android themes, dynamic color, components, adaptive/insets, accessibility, motion, previews, tests or M2 migration. Not for Views, Wear or shared Compose UI."
 compatibility: "Targets Android-only Jetpack Compose Material 3 apps. Verify Material3 and adaptive artifact versions against the selected Compose BOM and project constraints. Dynamic color requires Android 12/API 31+. Edge-to-edge and predictive-back behavior depend on target/device SDK. Inspector requires Python 3.11+."
 metadata:
   category: "android-compose"
+  author: "Philipp Grosswiler"
+  tags: "compose-ui"
   source: "https://m3.material.io/develop/android/jetpack-compose"
   sourceVersion: "AndroidX Material3 1.5.0 stable (2026-11-18), 1.6.0-alpha03 prerelease; Compose BOM mapping 2026.12.00"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-09-04T00:00:00+02:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-18T22:08:10+01:00"
+  updatedAt: "2026-12-22T18:48:56+01:00"
 ---
 
 # Android Material 3 Compose
+
+## Purpose
+
+Design or migrate an Android Jetpack Compose Material 3 interface and prove its visual, interaction, and accessibility contracts. Route shared UI to `compose-multiplatform`, Kotlin/Gradle failures to `kotlin-development` or `kotlin-gradle`, and BLE diagnostic interfaces to `android-ble-inspector`.
+
+## Prerequisites
+
+Identify the Android app module, SDKs, Kotlin/AGP/Compose versions, and a device or emulator for runtime proof. The project inspector needs Python 3.11+.
+
+## Limitations
+
+This workflow does not cover Views/XML, Wear OS, custom non-Material design systems, or business architecture. Previews and semantics tests do not prove actual system integration or assistive technology behavior.
 
 ## Step 1: Define the interface contract
 
@@ -20,18 +34,12 @@ metadata:
 2. IDENTIFY target/compile/min SDK, Material3/Compose/Kotlin/AGP tuple, supported windows and postures, navigation pattern, content hierarchy, theme modes, dynamic-color policy, localization/RTL, accessibility behavior, state owner, experimental-API policy, and proof surface.
 3. READ the current [Material Android Compose page](https://m3.material.io/develop/android/jetpack-compose), [Material3 release notes](https://developer.android.com/jetpack/androidx/releases/compose-material3), and affected component guidance before choosing APIs. Prefer the latest stable library; adopt prereleases only for a named requirement.
 4. PRESERVE the product's existing design tokens, navigation/state contract, resource names, analytics semantics, and supported configurations unless the request changes them.
-5. ROUTE shared Android/iOS/desktop/web UI to `compose-multiplatform`, Kotlin/Gradle failures to `kotlin-development` or `kotlin-gradle`, and BLE diagnostic interfaces to `android-ble-inspector`.
 
 Completion: platform/version matrix, visual hierarchy, states, window classes, accessibility contract, and verification surfaces are explicit.
 
 ## Step 2: Inspect the Android project
 
-RUN from the activated skill package; `--root` points to the target repository:
-```bash
-python3 scripts/inspect-project.py --root path/to/target-project --json
-```
-
-CONFIRM app modules, Compose enablement/compiler plugin, Compose BOM and Material3/adaptive artifacts, Material 2 coexistence, theme definitions, dynamic color, edge-to-edge/insets, adaptive APIs, previews, semantic UI tests, and experimental opt-ins.
+RUN the [project inspector](#available-scripts). Confirm app modules, Compose enablement/compiler plugin, Compose BOM and Material3/adaptive artifacts, Material 2 coexistence, theme definitions, dynamic color, edge-to-edge/insets, adaptive APIs, previews, semantic UI tests, and experimental opt-ins.
 
 READ `references/setup-migration.md` before adding dependencies, upgrading Material3, or migrating Material 2.
 
@@ -107,7 +115,19 @@ Completion: the interface remains understandable and operable without sight, col
 
 Completion: deterministic checks prove behavior and an actual Android surface proves rendering, interaction, system integration, and accessibility.
 
-## Error Handling
+## Available Scripts
+
+Run from the skill package; `--root` points to the target repository. Use `--strict` only when warnings should fail the invocation (exit 1; inspection errors exit 2).
+
+| Script | When to run | Command |
+| --- | --- | --- |
+| `scripts/inspect-project.py` | Find Material dependencies and candidate theme, inset, adaptive, and testing sites. | `python3 scripts/inspect-project.py --root path/to/target-project --json` |
+
+## Examples
+
+For an adaptive inbox, select message 42 in a compact list, expand the window, then shrink it. Expect message 42 to stay visible in the detail pane and then on the compact detail screen. Press Back on compact: expect the inbox list, not an app exit. Run the transitions on an Android emulator or device.
+
+## Troubleshooting
 
 - Material3 symbols remain unresolved -> verify Google Maven, module Compose enablement, version-catalog alias, BOM mapping, and artifact coordinate before changing imports.
 - Compiler/plugin errors follow an upgrade -> align Kotlin and `org.jetbrains.kotlin.plugin.compose`; remove stale `kotlinCompilerExtensionVersion` configuration where the current toolchain no longer uses it.

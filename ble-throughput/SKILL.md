@@ -1,26 +1,48 @@
 ---
 name: ble-throughput
-description: "Measures, models, diagnoses, and optimizes Bluetooth Low Energy data throughput. Use when sizing ATT or GATT payloads, enabling DLE or 2M/Coded PHY, choosing connection intervals and packets per event, selecting notifications, write commands, or L2CAP CoC, implementing queue backpressure, segmentation, or reliability, comparing iOS, Android, and embedded behavior, analyzing sniffer traces, or balancing throughput, latency, power, range, and coexistence. Don't use for Bluetooth Classic, LE Audio or ISO stream design, pairing and security architecture, RF certification, generic app networking, or unsupported headline-speed guarantees."
+description: "Measures BLE throughput and tradeoffs. Use for ATT sizing, PHY/DLE, event timing, backpressure, GATT vs CoC or sniffer analysis. Don't use for Bluetooth Classic, LE Audio or RF certification."
 compatibility: "Bluetooth Core 6.3; SCI introduced in 6.2 and retained in 6.3. Sub-7.5 ms intervals require negotiated SCI support. Calculator: one-direction ATT on uncoded 1M/2M only; no Coded/EATT/CoC/HDT prediction. Mobile behavior depends on device/OS. Python 3.11+."
 metadata:
   category: "bluetooth"
+  author: "Philipp Grosswiler"
+  tags: "bluetooth-transports"
   source: "https://interrupt.memfault.com/blog/ble-throughput-primer"
   sourceVersion: "Bluetooth Core 6.3 adopted (SCI from 6.2); Android BluetoothGatt write/MTU and Apple Core Bluetooth flow-control references"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-30T18:55:31+02:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-18T22:08:10+01:00"
+  updatedAt: "2026-12-22T18:48:56+01:00"
 ---
 
 # BLE Throughput
+
+## Purpose
+
+Find the first BLE transfer bottleneck from receiver-delivered useful bytes, link settings, and traces. Compare GATT and CoC; size the payload and transmit window. Report delivery, latency, power, range and coexistence across mobile and embedded peers.
+
+## Prerequisites
+
+- Use authorized physical peers and a release-like workload with measurable receiver completion. Record the negotiated PHY, MTU, LL payload and interval; capture HCI or air traces when app counters cannot establish scheduling or retransmissions.
+- Use Python 3.11+ for the optional calculator. For intervals below 7.5 ms, verify negotiated Shorter Connection Intervals (SCI, introduced in Core 6.2 and retained in 6.3) on both sides before enabling that input range.
+
+## Limitations
+
+The calculator bounds one-direction ATT on uncoded 1M/2M; it does not predict Coded PHY, EATT, CoC, HDT, or bidirectional scheduling. Article/device results and PHY headline rates are not platform constants or guarantees; historical iOS/Android MTU and packet-count limits are not current contracts.
+
+## Available Scripts
+
+Run from the skill root. Omit `--json` for a text summary. Use measured effective inputs in place of the sample values.
+
+| Script | Use | Command |
+| --- | --- | --- |
+| `scripts/calculate.py` | Compare ATT payload alignment, airtime and packet-cap bounds. | `python3 scripts/calculate.py --phy 2m --att-mtu 247 --ll-payload-octets 251 --connection-interval-ms 15 --event-duration-ms 7.5 --packets-per-event 6 --operation notification --json` |
 
 ## Step 1: Define the transfer contract
 
 1. DEFINE slow-transfer diagnosis | target throughput | firmware update | sensor stream | latency/power tradeoff | iOS/Android interoperability | embedded-to-embedded | GATT versus L2CAP CoC.
 2. IDENTIFY direction, useful bytes, transfer size/duration, latency/deadline, loss/retry semantics, central/peripheral and client/server roles, foreground/background state, peer/controller/stack/OS versions, supported Core features, RF range/environment, power budget, and concurrent radios/connections.
 3. SELECT the metric before tuning: useful application bytes accepted by the receiver per elapsed steady-state second. Record latency, energy, failures, retries, and memory separately.
-4. TREAT PHY headline rates and article/device examples as context, never guarantees. Historical iOS/Android packet-count/MTU limits are not current platform constants.
-5. READ `references/source-notes.md` to distinguish current specification/platform facts from empirical guidance.
+4. READ `references/source-notes.md` to distinguish current specification/platform facts from empirical guidance.
 
 Completion: workload, direction, useful-byte boundary, device matrix, tradeoffs, and acceptance thresholds are explicit.
 
@@ -38,20 +60,7 @@ Completion: application counters and trace/stack evidence identify the first uns
 
 ## Step 3: Model bounds without claiming prediction
 
-RUN the one-direction uncoded ATT model from the activated skill package root (`scripts/` lives in the skill package, not the consumer project):
-```bash
-python3 scripts/calculate.py \
-  --phy 2m \
-  --att-mtu 247 \
-  --ll-payload-octets 251 \
-  --connection-interval-ms 15 \
-  --event-duration-ms 7.5 \
-  --packets-per-event 6 \
-  --operation notification \
-  --json
-```
-
-READ `references/throughput-model.md`.
+READ `references/throughput-model.md`, then run the calculator with the effective parameters for the measured transfer.
 
 1. ENTER observed effective values, not requested settings.
 2. COMPARE radio-continuous, event-airtime, packet-cap, and request/confirmation-limited bounds with measured useful throughput.
@@ -118,7 +127,11 @@ Completion: platform flow-control APIs drive the queue and the device matrix rec
 
 Completion: the target is met across the declared matrix or the first immutable controller/OS/RF bound is demonstrated.
 
-## Error Handling
+## Examples
+
+- The sample command models a 244-byte notification in one 251-octet LL payload. The event fits five sends by airtime despite the six-packet cap: about `81,333 B/s` before application overhead and retransmissions. If the trace shows three such sends per event, investigate why events end before adding a larger ATT MTU.
+
+## Troubleshooting
 
 - Requested 2M/DLE/MTU/interval differs from effective -> use callback/HCI/sniffer evidence and optimize the negotiated value; never report the request as applied.
 - Calculator rejects interval below 7.5 ms -> add `--shorter-connection-intervals` only when both peers/controllers/hosts negotiate Core 6.2 SCI (retained in Core 6.3); otherwise use baseline intervals.

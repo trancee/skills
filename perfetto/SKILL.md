@@ -1,29 +1,40 @@
 ---
 name: perfetto
-description: "Records, instruments, visualizes, and analyzes client-side performance traces with Perfetto. Use for Android/Linux trace capture, trace_processor and PerfettoSQL queries, CPU scheduling and slice analysis, Android startup/jank/memory investigations, C++ TrackEvent SDK integration, and Perfetto tool builds. Don't use for distributed tracing backends, native Windows/macOS system capture, or unsupported causal claims from missing trace data."
+description: "Records and analyzes Perfetto traces. Use for Android/Linux/Chrome capture, PerfettoSQL scheduling, slices, startup/jank/memory, C++ TrackEvent or tool builds. Don't use for distributed tracing."
 compatibility: "Trace Processor prebuilts support common desktop platforms; download wrappers require Python 3 and first-run network access. System capture needs Android/adb or Linux with permitted tracefs/perf access. SDK example needs CMake and a C++17 compiler."
 metadata:
   category: "testing-quality"
+  author: "Philipp Grosswiler"
+  tags: "performance-measurement"
   source: "https://perfetto.dev/docs/"
   sourceVersion: "google/perfetto v60.0@94182a3dcb832f85f16f14f5788e9e93e4b5425e; v60 release notes, trace config proto, and published asset digests"
   createdBy: "github-copilot/gpt-6.1-sol"
   createdAt: "2026-11-04T20:10:10+01:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-18T22:06:02+01:00"
+  updatedAt: "2026-12-22T18:48:56+01:00"
 ---
 
 # Perfetto
 
-PATHS: resolve bundled resources from the activated skill directory, not the target project's working directory. This package supplies recipes, not installed Perfetto binaries or a device connection.
+## Purpose
+
+Collect and query client-side traces for a specific performance question; require signal and interval evidence before attributing cost.
+
+## Prerequisites
+
+For analysis, use an existing trace and a compatible Trace Processor; download wrappers need Python 3 and first-run network access. System capture needs Android/adb or Linux with permitted tracefs/perf access. The C++ probe needs the SDK, CMake and a C++17 compiler. Resolve assets from the activated skill root; binaries and device connections are not bundled.
+
+## Limitations
+
+Built-in system probes cover Android/Linux, not native macOS/Windows capture; desktop SDK, UI and analysis support are separate. Missing sources cannot be recovered by SQL, and correlation alone cannot establish a cause. Perfetto is not a distributed tracing service.
 
 ## 1. Select the signal and boundary
 
 1. RECORD the question, target process/thread, scenario, device/OS, time interval, existing trace path, and tool version. Separate the capture target from the analysis host. Preserve originals and capture configuration.
-2. Existing trace -> READ [references/analysis.md](references/analysis.md). Discover recorded signals before selecting an analysis; missing scheduler, samples, heap graph, or FrameTimeline data cannot be recovered by a query.
+2. Existing trace -> READ [references/analysis.md](references/analysis.md). Discover the recorded signals (scheduler, samples, heap graph, FrameTimeline) before selecting an analysis.
 3. New Android/Linux/Chrome capture -> READ [references/recording.md](references/recording.md). Choose only required sources and a bounded reproduction window. Obtain authorization before elevated capture, app restarts, heap dumps, or changes to device/security settings; traces can contain personal data, paths, arguments, and object contents.
 4. In-app events -> READ [references/instrumentation.md](references/instrumentation.md). Prefer existing Android Trace/ATrace annotations where sufficient, C++ TrackEvents for portable application instrumentation, custom sources only for data that needs them.
 5. Tool acquisition or Perfetto source changes -> READ [references/tools.md](references/tools.md). Match syntax to actual `--version`/`--help`: the v60.0 baseline does not imply the same capabilities in an Android system binary or an independently versioned Python package.
-6. Keep scope explicit: built-in system probes cover Android/Linux; SDK/UI/analysis also support desktop platforms. Perfetto is client-side tracing, not an OpenTelemetry-style distributed recording service.
 
 DONE: the required evidence, supported capture route, tool version, and sensitive/privileged boundaries are explicit.
 
@@ -54,7 +65,17 @@ DONE: each finding has reproducible queries/row or interval evidence, units, tar
 2. Changes to instrumentation/config/analysis -> exercise the final path on a real trace. SDK probe expectations: one complete `SkillWork` with `Parse`/`Render` children, `QueueDepth` samples 3 then 0, and decoded `items=3`. Do not pin sleep durations or infer CPU work from the sleeps.
 3. Stop owned recording/query sessions, close opened UI tabs, and remove disposable smoke outputs. Keep user traces and requested deliverables intact. Report unexercised device/platform paths explicitly.
 
-## Error Handling
+## Examples
+
+With the v60 Trace Processor and a local recording, run from the skill root:
+
+```sh
+trace_processor query --format csv -f assets/trace-health.sql /path/to/recording.pftrace
+```
+
+The query reports trace bounds and duration in ms, signal counts, and nonzero error/loss stats. If `sched` has zero rows, check the capture configuration before attempting CPU attribution; do not report idle CPUs from an empty source.
+
+## Troubleshooting
 
 - Missing/unknown table or column -> discover the installed schema/module; check the source was captured before revising SQL. Do not return an invented zero.
 - No slices -> check category/ATrace app selection, SDK registration/backend, session lifetime and flush, then loss diagnostics.

@@ -4,7 +4,7 @@
   "rules": [],
   "fingerprints": [
     {
-      "hash": "sha256:ede9dacdbe1f5250ef0159a37743801dbea1fd86625a1d25ced001b38a81b596",
+      "hash": "sha256:2538f4b7ff3b39e3a7e6dc2de65d798e8e47f4a990146b56f7c2373b4837ec54",
       "rule_id": "LP3",
       "file": "SKILL.md",
       "reason": "The inspector reads local build and benchmark configuration; normal tool approvals still apply."

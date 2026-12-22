@@ -4,12 +4,14 @@ description: "Integrates published Wycheproof vectors. Use when selecting a corp
 compatibility: "Bundled structural checker uses Python 3. For vendored vectors, also use a JSON Schema validator; for a full checkout, use the Go toolchain declared by the pinned revision."
 metadata:
   category: "cryptography"
+  author: "Philipp Grosswiler"
+  tags: "crypto-test-vectors"
   source: "https://github.com/C2SP/wycheproof"
   sourceVersion: "C2SP/wycheproof@cb2308fa39a7451e03405ef4796d62dc9924d82d"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-28T19:26:56+02:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-22T18:37:00+01:00"
+  updatedAt: "2026-12-22T18:48:56+01:00"
 ---
 
 # Wycheproof
@@ -35,6 +37,10 @@ Run from the skill package. Pass paths to the vectors and the matching schemas i
 | Script | When to run | CLI |
 | --- | --- | --- |
 | [check-vectors.py](scripts/check-vectors.py) | Check the structure of vendored vector files or directories alongside schema validation. | `python3 scripts/check-vectors.py --schemas-dir /path/to/wycheproof/schemas /path/to/wycheproof/testvectors_v1` |
+
+## Examples
+
+For an unchanged published case and its declared schema, first validate the corpus. If a valid decryption case specifies empty plaintext, assert successful decryption and zero output bytes; success status alone would miss an adapter returning the wrong bytes.
 
 ## Step 1: Pin and select the corpus
 

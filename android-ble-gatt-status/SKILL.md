@@ -1,18 +1,41 @@
 ---
 name: android-ble-gatt-status
-description: "Diagnoses, mitigates, and tests Android BluetoothGatt connection and status failures, including legacy status 133. Use when onConnectionStateChange reports non-success, connections fail intermittently, callbacks arrive for stale attempts, reconnect loops leak GATT objects, service discovery fails after connect, behavior differs by OEM or device, or HCI and logcat evidence is needed to separate app, stack, controller, RF, security, and peripheral causes. Don't use for ordinary BLE feature implementation, local GATT server requests, operation-queue design without connection failures, BluetoothSocket errors, generic retry libraries, or non-Android BLE stacks."
+description: "Diagnoses Android GATT failures. Use for status 133, failed connections/discovery, stale callbacks, retry leaks, or OEM/HCI evidence. Don't use for routine BLE features or BluetoothSocket errors."
 compatibility: "Targets Android BluetoothGatt through API 37.2 documentation. Current public API 37/37.1 exposes GATT_FAILURE=257, GATT_CONNECTION_CONGESTED=143, and GATT_CONNECTION_TIMEOUT=147; it does not expose a GATT_ERROR/status-133 constant. Treat raw 133/0x85 as opaque evidence, not a diagnosis. Analyzer requires Python 3.11+ and defusedxml 0.7.1."
 metadata:
   category: "bluetooth"
+  author: "Philipp Grosswiler"
+  tags: "ble-gatt"
   source: "https://dev.to/ble_advertiser/demystifying-android-ble-gatt-status-133-common-causes-and-robust-solutions-for-connection-32la"
   sourceVersion: "supplied article 2026-04-04; Android API 37.1 public SDK stubs and API 37.2 Bluetooth diff/callback reference"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-31T09:54:21+02:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-22T15:53:46+01:00"
+  updatedAt: "2026-12-22T18:48:56+01:00"
 ---
 
 # Android BLE GATT Status Diagnosis
+
+## Purpose
+
+Use app, Android, controller, and peer evidence to diagnose client GATT failures from connection submission through post-connect discovery or operations. Separate stale-attempt/cleanup bugs from platform, RF, security, and peer failures before choosing a retry policy.
+
+## Prerequisites
+
+- Obtain a failure signature and access to an authorized physical Android device and peer; identify at least one known-good control and record OS build and firmware versions.
+- Use `uv` for the optional analyzer, or Python 3.11+ with `defusedxml==0.7.1` installed. Start with read-only source and log collection. Obtain explicit approval before changing device settings, enabling HCI capture, resetting/reinstalling, or exporting sensitive traces.
+
+## Limitations
+
+Raw status `133` (`0x85`) has no matching public API 37/37.1 constant and does not prove a cause. The analyzer is static; app statuses and controls narrow the boundary but cannot establish a controller, RF, security, or peer cause without supporting lower-layer evidence.
+
+## Available Scripts
+
+Run from the skill root; `--root` points to the consumer app. Omit `--json` for a text summary.
+
+| Script | Use | Command |
+| --- | --- | --- |
+| `scripts/inspect-project.py` | Find status handling, attempt/epoch checks, retry scheduling, and close paths without altering the project or device. | `uv run --script scripts/inspect-project.py --root path/to/android-project --json` |
 
 ## Step 1: Frame the failure without naming a cause
 
@@ -28,12 +51,7 @@ Completion: the failure is an observed stage/status/state/timeline/matrix, not â
 
 ## Step 2: Inspect connection and retry code
 
-Resolve `scripts/inspect-project.py` from the skill package; pass the Android project via `--root`:
-```bash
-uv run --script scripts/inspect-project.py --root path/to/android-project --json
-```
-
-CONFIRM status-first callback handling, attempt/epoch/GATT matching, API 37 settings/executor, one connection owner, timeout/cleanup, fresh GATT per retry, retry classification/budget/backoff/jitter, service-discovery sequencing, fixed delays, raw-address identity/logging, hidden refresh, adapter toggling, permission branches, and diagnostic evidence.
+Run the project analyzer, then CONFIRM status-first callback handling, attempt/epoch/GATT matching, API 37 settings/executor, one connection owner, timeout/cleanup, fresh GATT per retry, retry classification/budget/backoff/jitter, service-discovery sequencing, fixed delays, raw-address identity/logging, hidden refresh, adapter toggling, permission branches, and diagnostic evidence.
 
 Completion: every analyzer warning is fixed or retained with a source-backed/device-evidenced reason.
 
@@ -64,7 +82,7 @@ Completion: each causal claim cites app, system, controller/air, or peer evidenc
 READ `references/connection-lifecycle.md`.
 
 1. REQUIRE current permission, adapter-on, supported feature, intended `BluetoothDevice`, recent/connectable observation where applicable, and one idle connection owner before `connectGatt`.
-2. FOR API 37+, construct `BluetoothGattConnectionSettings`; distinguish direct/auto-connect from `opportunistic` mode, choose LE transport, automatic MTU, thresholds, and explicit serial callback executor deliberately.
+2. FOR API 37+, construct `BluetoothGattConnectionSettings`; distinguish direct/auto-connect from `opportunistic` mode, and choose LE transport, automatic MTU, and an explicit serial callback executor. RSSI/pathloss threshold setters require API 37.2.
 3. FOR older APIs, isolate the least-ambiguous overload with explicit LE transport where supported. Never reflection-call private connect/refresh methods.
 4. CREATE exactly one fresh `BluetoothGatt` attempt and install attempt/epoch state before callbacks can arrive. Handle null/throw/submission failure without retrying an unowned object.
 5. MATCH every callback by the callbackâ€™s `gatt` object plus attempt ID/epoch. Never let a field holding a newer GATT cause cleanup/state changes for an older callback.
@@ -127,7 +145,11 @@ READ `references/testing.md`.
 
 Completion: the claimed cause/mitigation follows from reproduced controls and layer evidence; otherwise report the status as unresolved/opaque.
 
-## Error Handling
+## Examples
+
+- Input: attempt 7 receives `onConnectionStateChange(status=133, newState=STATE_DISCONNECTED)` before discovery, with no controller trace. Record `connect callback / 133 (0x85) / disconnected / cause unknown`, retire attempt 7, and use a known-good peer/client control before attributing a cause. Do not start service discovery.
+
+## Troubleshooting
 
 - Code checks only `status == 133` -> handle every non-success status, preserve the raw value, and route by stage/evidence.
 - `STATE_CONNECTED` with non-success status advances -> evaluate status first and retire the attempt.

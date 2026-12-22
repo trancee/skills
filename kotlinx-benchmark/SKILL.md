@@ -1,37 +1,51 @@
 ---
 name: kotlinx-benchmark
-description: "Configures, runs, compares, and troubleshoots kotlinx-benchmark for Kotlin/JVM, Java, JavaScript, Native, and Wasm projects. Use when adding the benchmark plugin and runtime, defining benchmark source sets, targets or profiles, choosing warmups, iterations, modes, forks or report formats, building JMH benchmark JARs, analyzing JSON results, or diagnosing missing benchmarks and toolchain failures. Don't use for production profiling, AndroidX Benchmark or Macrobenchmark, Java JMH without kotlinx-benchmark, load testing, or performance claims without controlled measurements."
+description: "Runs kotlinx-benchmark. Use for JVM/JS/Native/Wasm targets, profiles, JMH JARs, JSON comparisons, and runner failures. Not for production profiling, AndroidX benchmarks, or standalone JMH."
 compatibility: "kotlinx-benchmark 0.5.0 requires Kotlin 2.2.0+; upstream recommends the latest Gradle 8 release or newer. Its experimental Wasm support is pinned to Kotlin 2.2.0. The plugin and runtime must match; 0.6.0-rc2 is prerelease. Native benchmarks execute only on the host. Helper requires Python 3.11+."
 metadata:
   category: "testing-quality"
+  author: "Philipp Grosswiler"
+  tags: "performance-measurement"
   source: "https://github.com/Kotlin/kotlinx-benchmark"
   sourceVersion: "kotlinx-benchmark v0.5.0@6181dd9623dba5311131c97bd3471a620e080189; prerelease v0.6.0-rc2@6343a645725c1d0f29d55fbd9c5f57e876cd2a36"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-30T14:34:58+02:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-22T16:05:23+01:00"
+  updatedAt: "2026-12-22T18:48:56+01:00"
 ---
 
 # kotlinx-benchmark
+
+## Purpose
+
+Set up, run, or diagnose kotlinx-benchmark for Kotlin/JVM, Java, JS, Native, or Wasm. Select targets and profiles, validate execution, and compare reports under controlled conditions. Use other tooling for production profiling, AndroidX Benchmark/Macrobenchmark, standalone JMH, or load testing.
+
+## Prerequisites
+
+Identify Kotlin/Gradle and plugin/runtime/JMH versions, project kind, source sets or compilations, registered targets, execution host/runtime, report consumer, and benchmark conventions. Keep plugin and runtime versions identical. Read the [repository guide](https://github.com/Kotlin/kotlinx-benchmark), [latest release](https://github.com/Kotlin/kotlinx-benchmark/releases/latest), and target reference before changing versions.
+
+## Limitations
+
+The toolkit is Alpha, Wasm support is experimental with release-specific Kotlin requirements, and Native benchmarks execute only on the host. A smoke run proves execution, not performance; even a controlled measurement does not explain production latency by itself.
+
+## Available Scripts
+
+Run from the skill package; pass the target project as `--root`.
+
+| Script | When to run | Command |
+| --- | --- | --- |
+| [inspect-project.py](scripts/inspect-project.py) | Inventory declared target/profile pairs and plugin/runtime settings before edits. | `python3 scripts/inspect-project.py --root /path/to/target-project --json` |
 
 ## Step 1: Define the measurement
 
 1. DEFINE setup | benchmark implementation | target/profile change | comparison | regression investigation | failure diagnosis.
 2. STATE one performance question, operation boundary, input distribution, mode, unit, baseline/candidate, and practical effect size before writing code.
-3. IDENTIFY Kotlin/Gradle versions, project kind, benchmark source set/compilation, registered targets, runtime/plugin/JMH versions, host/runtime, report consumer, and existing benchmark conventions.
-4. READ the current [repository guide](https://github.com/Kotlin/kotlinx-benchmark), [latest release](https://github.com/Kotlin/kotlinx-benchmark/releases/latest), and target-specific reference before version changes. Keep plugin and runtime versions identical.
-5. TREAT the toolkit as Alpha and Wasm as experimental. A benchmark measures a controlled scenario; it does not explain production latency by itself.
 
 Completion: hypothesis, metric, workload, target, toolchain, comparison method, and acceptance rule are explicit.
 
 ## Step 2: Inspect the project
 
-RUN from the skill package, with `--root` pointing to the target project:
-```bash
-python3 scripts/inspect-project.py --root /path/to/target/project
-```
-
-CONFIRM plugin/runtime versions, Kotlin/Gradle versions, source sets/compilations, registered benchmark targets, configuration profiles, generated task names, JMH/all-open setup, report formats, and platform-specific advanced options. Resolve version-catalog and convention-plugin indirection before editing.
+Use the [inspector](#available-scripts) for declarations. Confirm plugin/runtime and Kotlin/Gradle versions, source sets/compilations, registered targets/profiles, generated task names, JMH/all-open setup, report formats, and platform-specific advanced options. Resolve version-catalog and convention-plugin indirection before editing.
 
 Completion: inspector output and Gradle task list identify every benchmark target/profile pair.
 
@@ -71,10 +85,18 @@ Completion: smoke finishes quickly and measurement profile has enough independen
 ## Step 6: Validate execution before measurement
 
 1. RUN the most specific smoke task: `<target><Profile>Benchmark`.
-2. REQUIRE the expected benchmark count, parameter combinations, mode, units, target, and nonzero workload result/side effect.
+2. REQUIRE the expected benchmark count, parameter combinations, mode, units, and target. Verify that the workload ran and produced its expected result or effect; a valid result can be zero.
 3. RUN the aggregate smoke task only after each target-specific task works.
 4. VERIFY report file existence and parse its schema; preserve raw output and command metadata.
 5. For JVM, optionally build `<target>BenchmarkJar` and run `java -jar ... -h` before profiler use.
+
+Example: for target `jvm` and profile `smoke` in a `:benchmarks` module, run:
+
+```bash
+./gradlew :benchmarks:jvmSmokeBenchmark
+```
+
+Expect the smoke profile's selected cases and units in the report, not a statistically useful baseline.
 
 Completion: discovery, execution, and report generation work for every intended target without claiming performance.
 
@@ -112,7 +134,7 @@ Completion: CI validates benchmark executability and controlled infrastructure o
 
 COPY `assets/benchmark-report.md`; fill exact hypothesis, code boundary, versions, target/profile, environment, raw report paths, sample/result table, comparison, uncertainty, profiler evidence, conclusion, and limitations.
 
-## Error Handling
+## Troubleshooting
 
 - No benchmark discovered -> verify runtime dependency, source set/compilation association, target registration, public `@Benchmark`, include regex, and task name.
 - JVM generation fails on final class/method -> apply all-open for `org.openjdk.jmh.annotations.State` or mark benchmark types/methods open.

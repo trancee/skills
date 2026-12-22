@@ -1,18 +1,32 @@
 ---
 name: terminal-diagrams
-description: "Renders and validates ASCII/Unicode/ANSI terminal diagrams. Use for text architectures, schemas, topology, flow/state/dependency graphs, aligned tables, display-cell widths, connectors, or broken borders. Don't use for pixel graphics, quantitative charts, interactive TUIs, browser SVG/Canvas, or Mermaid when text art is not required."
+description: "Renders ASCII/Unicode/ANSI diagrams. Use for architecture, schemas, topology, flow/state/dependencies, tables, or cell-width and connector repairs. Don't use for pixel graphics or interactive TUIs."
 compatibility: "Monospaced UTF-8 terminals/Markdown. Declare terminal/font/locale/Unicode/emoji width policy. Python 3.11+ validator uses runtime unicodedata plus conservative overrides, not full Unicode segmentation; accepts SGR only."
 metadata:
   category: "documentation"
+  author: "Philipp Grosswiler"
+  tags: "technical-documentation"
   source: "https://www.unicode.org/reports/tr11/"
   sourceVersion: "Unicode 18.0.0 UAX #11 revision 46 and UAX #29 revision 49; xterm patch 414; user specification 2026-09-03"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-09-03T17:34:22+02:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-18T22:07:16+01:00"
+  updatedAt: "2026-12-22T18:48:56+01:00"
 ---
 
 # Terminal diagrams
+
+## Purpose
+
+Render semantic nodes, edges and table boundaries in fixed-width text without losing alignment or direction in the destination renderer.
+
+## Prerequisites
+
+Use a monospaced UTF-8 destination and record terminal/font/locale and Unicode width policy. The optional validator needs Python 3.11+ and unfenced UTF-8 input.
+
+## Limitations
+
+The validator measures cells with runtime `unicodedata` and conservative overrides, not full Unicode segmentation. Unicode 18 references do not upgrade Python's tables or establish terminal/UAX conformance. ANSI validation handles SGR styling, not interactive terminal controls. Inspect the target renderer; geometry checks do not prove semantic edge routing.
 
 ## 1. Contract and semantic graph
 
@@ -20,7 +34,7 @@ metadata:
 2. STRUCTURED request -> COPY `assets/layout-request.json`; validate against `assets/layout-request.schema.json`.
 3. LIST stable node IDs, labels/body/border/style and edge direction/label/route. Collapse only decorative distinctions.
 4. ORDER by reading flow/dependencies; top-down for long sequences, left-right for compact pipelines. Label return edges for cycles; placement/color alone cannot imply direction.
-5. CHOOSE Mermaid/SVG if browser scaling/exact graph routing is required instead of terminal text.
+5. CHOOSE Mermaid/SVG for browser scaling or exact graph routing, and charting tools for quantitative plots, when terminal text is not required.
 
 Gate: each box/edge maps to semantics; no orphan or ambiguous direction.
 
@@ -32,7 +46,7 @@ READ `references/width-model.md` for non-ASCII or ANSI.
 2. DECLARE ambiguous width 1/2 and renderer Unicode tables; Wide/Fullwidth = 2, supported box glyphs = 1, combining advance = 0 under the chosen profile.
 3. AVOID unstable ZWJ/flags/keycaps/variation/private-use glyphs and tabs unless the destination profile is pinned and exercised.
 4. NORMALIZE line endings; change label Unicode normalization only by explicit contract.
-5. CHECK runtime table version. Unicode 18 references do not upgrade Python's `unicodedata` or establish terminal/UAX conformance.
+5. CHECK the validator's runtime Unicode table version against the destination policy.
 
 Gate: deterministic measured fragments under one documented renderer policy.
 
@@ -72,11 +86,7 @@ Gate: capture-safe styling; Markdown has no escape bytes.
 
 ## 6. Validate and deliver
 
-READ `references/validation.md`. Resolve `scripts/` from the skill package; input file is unfenced:
-
-```bash
-python3 scripts/validate-layout.py diagram.txt --target markdown_code_block --canvas-width 80 --component 1:5
-```
+READ `references/validation.md`; run the validator on the exact text to be rendered, without the enclosing Markdown fence.
 
 1. DECLARE each rectangular range with repeatable `--component START:END`; `--equal-width` only for intentionally rectangular whole canvas.
 2. ANSI -> `--target ansi_terminal`; explicit `--ambiguous-width`.
@@ -86,7 +96,23 @@ python3 scripts/validate-layout.py diagram.txt --target markdown_code_block --ca
 
 Gate: validator and actual renderer preserve geometry; every semantic node/edge present.
 
-## Failure routing
+## Available Scripts
+
+| Script | Command from the skill root | Result |
+| --- | --- | --- |
+| `scripts/validate-layout.py` | `python3 scripts/validate-layout.py diagram.txt --target markdown_code_block --canvas-width 8 --component 1:3` | Checks the sample below for width and rectangular rows. Change the width and repeat `--component` for actual boxes; replace `diagram.txt` with an external path or `-` for stdin. |
+
+## Examples
+
+```text
++------+
+| API  |
++------+
+```
+
+Save the three unfenced rows as `diagram.txt`. Each row is eight cells; dropping one padding space violates component `1:3` even if every row stays within the canvas limit.
+
+## Troubleshooting
 
 - Color breaks borders -> fix plain cells first, then SGR.
 - String lengths agree but columns differ -> width profile; inspect wide/combining/emoji/tab/control glyphs.

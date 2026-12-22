@@ -1,15 +1,17 @@
 ---
 name: kotlin-gradle
-description: "Configures Kotlin Gradle builds: KGP/AGP/JDK alignment, compilerOptions, toolchains, dependencies, source sets, generated sources, caches, daemons, reports, and plugin variants. Not for Maven."
+description: "Configures Kotlin Gradle builds. Use for KGP/AGP/JDK alignment, compilerOptions, toolchains, dependencies, source sets, generated sources, caches, daemons, reports, and variants. Not for Maven."
 compatibility: "Gradle wrapper and a supported KGP/AGP/JDK tuple; Python 3.11+ for the inspector."
 metadata:
   category: "build-delivery"
+  author: "Philipp Grosswiler"
+  tags: "gradle-tooling"
   source: "https://kotlinlang.org/docs/gradle.html"
   sourceVersion: "Kotlin 2.5.0@9e595e8c8769c928d75875e38cf9daa27f10105e"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-30T14:42:58+02:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-22T18:33:23+01:00"
+  updatedAt: "2026-12-22T18:48:56+01:00"
 ---
 
 # Kotlin Gradle
@@ -57,6 +59,18 @@ READ `references/compiler-options.md`.
 3. USE typed properties (`JvmTarget`, `KotlinVersion`, `JvmDefaultMode`, JS enums) and dedicated options before `freeCompilerArgs`.
 4. TRACE precedence: extension default < target override < compilation/task override.
 5. RUN the exact compile task with debug logging only when applied arguments must be proven; inspect `Kotlin compiler args:` or Native `Arguments =`.
+
+Example: replace a module-wide `-opt-in=kotlin.ExperimentalStdlibApi` entry in `freeCompilerArgs` with the typed option:
+
+```kotlin
+kotlin {
+    compilerOptions {
+        optIn.add("kotlin.ExperimentalStdlibApi")
+    }
+}
+```
+
+Check that the affected compile task still receives the opt-in; a successful build-script evaluation does not prove which options reached the compiler.
 
 Completion: every non-default option has one owner and effective compiler arguments match intent.
 

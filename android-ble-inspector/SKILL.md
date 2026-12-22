@@ -1,15 +1,17 @@
 ---
 name: android-ble-inspector
-description: "Builds and debugs Android BLE inspectors in Compose: scans, GATT trees, reads/writes, subscriptions, health decoders, local peripheral demos and hardware tests. Do not use for headless BLE stacks."
+description: "Builds Compose BLE inspectors for Android. Use for scans, GATT trees, read/write/subscribe UX, raw and health decoders, local demos or hardware diagnostics. Don't use for headless BLE stacks."
 compatibility: "Android-only Jetpack Compose; BLE platform guidance through API 37. Physical devices required for radio behavior. Analyzer requires Python 3.11+ and defusedxml 0.7.1."
 metadata:
   category: "bluetooth"
+  author: "Philipp Grosswiler"
+  tags: "ble-gatt"
   source: "https://gist.githubusercontent.com/roywatson/7ce389862e245a622dba2e34e28331e6/raw/506e408d1fa9f7616c4b4c00d7efb43ddd414cd8/android_ble_tools.md"
   sourceVersion: "gist revision 506e408d1fa9f7616c4b4c00d7efb43ddd414cd8; Android BluetoothLeScanner and Compose lifecycle collection; kotlinx.coroutines callbackFlow contract"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-31T09:38:56+02:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-22T18:32:34+01:00"
+  updatedAt: "2026-12-22T18:48:56+01:00"
 ---
 
 # Android BLE Inspector
@@ -30,7 +32,7 @@ Route headless work to the owning skill: `android-ble` for scan/advertise/platfo
 
 The analyzer flags source patterns; a clean report does not prove permissions, callback ordering, or lifecycle behavior. JVM and emulator tests cover logic and UI, not BLE radio, OEM stack, or real-peer behavior. Label decoded health values as protocol data, not medical interpretation.
 
-## Scripts
+## Available Scripts
 
 | Script | Run when | Command from the skill root |
 | --- | --- | --- |
@@ -145,6 +147,10 @@ READ `references/testing.md`.
 5. COPY `assets/ble-inspector-report.md`; record diagnostic scope, safety policy, screens/states, platform modules, decoder sources/tests, hardware matrix, findings, and limitations.
 
 Completion: report observed parser/state cases, Compose control outcomes, and a callback timeline for each claimed physical-device behavior. Mark unexercised device/peer combinations explicitly.
+
+## Examples
+
+- For Heart Rate Measurement (`180D/2A37`), bytes `00 4B` decode to `75 bpm`; bytes `01 4B` set the 16-bit flag but omit the second value byte. Show `Malformed: truncated heart rate` and retain `01 4B` in the raw view. Neither result is a medical interpretation.
 
 ## Troubleshooting
 

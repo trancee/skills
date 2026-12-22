@@ -1,17 +1,31 @@
 ---
 name: kotlin-development
-description: "Implements/reviews/builds/tests/debugs Kotlin across JVM, Android, Multiplatform, JS, Wasm, Native. Use for Kotlin source, Gradle/Maven, toolchain alignment, coroutines, Java interop, compiler/test failures. Don't use for Java-only, non-Kotlin Android UI, or unrelated build work."
+description: "Use for Kotlin source, Gradle/Maven, toolchains, coroutines, Java interop and compiler/test failures on JVM, Android, KMP, JS, Wasm or Native. Not for Java-only or non-Kotlin UI."
 metadata:
   category: "kotlin-multiplatform"
+  author: "Philipp Grosswiler"
+  tags: "kotlin-tooling"
   source: "https://kotlinlang.org/docs/home.html"
   sourceVersion: "Kotlin 2.5.0@9e595e8c8769c928d75875e38cf9daa27f10105e"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-30T10:56:53+02:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-18T22:05:54+01:00"
+  updatedAt: "2026-12-22T18:48:56+01:00"
 ---
 
 # Kotlin development
+
+## Purpose
+
+Implement, review, build, test, or debug Kotlin at the smallest affected module and target; distinguish source behavior from build, toolchain, and runtime failures.
+
+## Prerequisites
+
+Locate the owning build and its wrapper/bootstrap, then identify the affected targets and required JDK, SDK, native toolchain, or browser. Use Python 3.11+ for the project inspector.
+
+## Limitations
+
+Java-only work, non-Kotlin Android UI, and unrelated builds are out of scope. Inspection reports textual hints, not effective dependency resolution or behavioral proof. Mark targets that cannot run on the available hosts unverified.
 
 ## 1. Scope+inspect
 
@@ -19,10 +33,7 @@ metadata:
 2. RECORD affected modules, targets, public API, runtime, minimum Kotlin/Java/Gradle/Maven/AGP/native toolchain.
 3. PRESERVE current build/Kotlin/language/API/plugin/style/test versions unless migration requested.
 4. Version/new API => READ current [docs](https://kotlinlang.org/docs/home.html)+[releases](https://kotlinlang.org/docs/releases.html).
-5. RUN the helper from the skill package, with the target project as `--root`:
-   ```bash
-   python3 scripts/inspect-project.py --root <target-project> --json
-   ```
+5. RUN the [project inspector](#available-scripts).
 6. VERIFY detected build, wrapper, files, plugins, source sets, targets, Kotlin count.
 7. JIT READ:
    - build/deps/toolchain/version -> `references/build-tools.md`
@@ -67,7 +78,21 @@ metadata:
 8. Exercise runtime path; compile alone insufficient for coroutine/interop/serialization/UI/native behavior.
 9. OUT: copy `assets/completion-report.md` iff durable report needed; exact commands/results/artifacts/warnings/limits; remove disposable output.
 
-## Fail
+## Available Scripts
+
+Run from the skill package; `--root` points to the target repository.
+
+| Script | When to run | Command |
+| --- | --- | --- |
+| `scripts/inspect-project.py` | Detect Gradle/Maven ownership, Kotlin plugins, target/source-set hints, and legacy options without invoking the build. | `python3 scripts/inspect-project.py --root path/to/target-project --json` |
+
+When consuming the JSON programmatically, use [the v1 report schema](assets/project-report.schema.json).
+
+## Examples
+
+If `:library` owns a JVM regression in a Java caller's null return, exercise that caller through the Kotlin boundary. With a discovered JVM `Test` task and this test class, start with `./gradlew :library:test --tests 'example.JavaNullabilityTest'`; assert the boundary's specified failure or fallback, then verify the affected module.
+
+## Troubleshooting
 
 - inspector=mixed Gradle+Maven => identify owner; no dual update
 - no wrapper => repo bootstrap; ask before generate/upgrade

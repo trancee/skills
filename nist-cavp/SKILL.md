@@ -1,17 +1,31 @@
 ---
 name: nist-cavp
-description: "Finds/parses/integrates NIST CAVP and ACVP vectors. Use for primitive/component vectors, offline regression corpora, ACVP clients, or validation preparation. Don't use for Wycheproof attack vectors, certification claims from static vectors, or non-crypto fixtures."
+description: "Finds and integrates NIST CAVP/ACVP vectors. Use for primitive and component regression, ACVP client interoperability and validation prep. Not for Wycheproof."
 metadata:
   category: "cryptography"
+  author: "Philipp Grosswiler"
+  tags: "crypto-test-vectors"
   source: "https://csrc.nist.gov/projects/cryptographic-algorithm-validation-program/"
   sourceVersion: "CAVP page revision 2026-12-16; ACVP protocol 1.0; NIST-hosted draft-ietf-acvp-spec-01 (2026-12-16 build)"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-28T19:38:42+02:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-18T22:07:16+01:00"
+  updatedAt: "2026-12-22T18:48:56+01:00"
 ---
 
 # NIST CAVP/ACVP
+
+## Purpose
+
+Find authoritative published vectors, preserve provenance and validate the claimed primitive/component behavior through the actual API.
+
+## Prerequisites
+
+Require the exact implementation capability, mode/operation and algorithm revision, the matching published vector specification, and Python 3 for the legacy structural checker. For a live session require the approved environment, capabilities and lab prerequisites; keep session credentials out of commands and reports.
+
+## Limitations
+
+Offline vectors and Demo are functional evidence, not a certificate. Do not use the corpus for cryptanalysis or infer current support from a historical download. The legacy checker validates response-file structure, not cryptographic outputs or bit-level semantics.
 
 ## 1. Track
 
@@ -43,10 +57,20 @@ Distinguish nearby operations (`GCM`/`GMAC`, `sigVer`/`sigGen`, full algorithm/c
 - public ACVP examples -> `references/algorithm-sources.md`; acquire same-pin prompt + expected results
 - ACVTS exchange -> `references/acvp.md`; preserve envelope/IDs; secrets never repo/argv/chat/log
 
+## Available Scripts
+
+From the skill directory, structurally screen a published legacy response file before feeding it to an operation adapter:
+
+```bash
+python3 scripts/check-rsp.py /path/to/pinned-vectors/example.rsp
+```
+
+Set `--require-field`, `--hex-field`, and `--allow-marker` only from the governing format. `--include-txt` also scans `.txt` files within directory inputs; do not apply it to unrelated prose.
+
 ## 5. Parse
 
 1. READ bundled README + governing spec.
-2. Legacy CAVS: ordered headers/fields/repeats/markers/cases/source lines, not INI. RUN `python3 scripts/check-rsp.py path/to/vectors`; add `--require-field`, `--hex-field`, `--allow-marker` only from selected spec.
+2. Legacy CAVS: ordered headers/fields/repeats/markers/cases/source lines, not INI. Resolve checker failures against the governing format.
 3. ACVP JSON: classify bare sample vs protocol envelope; validate root, IDs, and exact algorithm schema. Kotlin artifact parsing -> `libacvp-json-kotlin`.
 4. PRESERVE empty values, leading zeros, widths, repeats, bit lengths, case IDs. REJECT malformed hex, unknown revision/type, impossible length, missing required field, duplicate singleton, unsupported bit input.
 
@@ -77,7 +101,7 @@ ACVP:
 - OUT: copy `assets/integration-report.md`; exact provenance/coverage/prereqs/commands/outcomes/limits
 - formal-validation claim only with qualifying Production lab work + listed certificate
 
-## Fail
+## Troubleshooting
 
 - ambiguous algorithm/revision => STOP selection
 - direct URL absent from landing => historical

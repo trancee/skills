@@ -1,15 +1,17 @@
 ---
 name: skie
-description: "Installs and migrates Touchlab SKIE for Swift/KMP: co.touchlab.skie, Flow, suspend, enums, sealed types, defaults, feature flags, analytics, and failures. Not for Apple interop without SKIE."
+description: "Use for Touchlab SKIE setup, migration, Flow/suspend and enum/sealed Swift APIs, defaults, feature flags, analytics, or build failures. Don't use for Apple interop without SKIE."
 compatibility: "Gradle Kotlin Multiplatform with Apple framework targets; macOS and Xcode for Swift verification; Python 3.11+ for the inspector."
 metadata:
   category: "kotlin-multiplatform"
+  author: "Philipp Grosswiler"
+  tags: "native-interop"
   source: "https://skie.touchlab.co/intro"
   sourceVersion: "SKIE 0.10.16@25bb2b91489303c0a93aac42c421791cc892ef93; Kotlin 2.4.21 support confirmed by released changelog"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-30T13:07:08+02:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-22T18:33:23+01:00"
+  updatedAt: "2026-12-22T18:48:56+01:00"
 ---
 
 # SKIE
@@ -33,7 +35,7 @@ Apply SKIE only to framework-producing modules; it also transforms declarations 
 
 ## 2. Inspect
 
-Use the [inspector](#scripts) to locate `framework`/CocoaPods declarations, plugin and annotations versions, repositories, SKIE configuration, and Swift sources/tests. Resolve catalog aliases and convention plugins before choosing where to edit.
+Use the [inspector](#available-scripts) to locate `framework`/CocoaPods declarations, plugin and annotations versions, repositories, SKIE configuration, and Swift sources/tests. Resolve catalog aliases and convention plugins before choosing where to edit.
 
 ## 3. Establish baseline
 
@@ -96,7 +98,7 @@ READ `references/interop.md` for selected features.
 
 Copy `assets/integration-report.md`; record versions, module, tasks, artifacts, configuration, changed Swift APIs, tests, and unverified targets. Remove disposable artifacts.
 
-## Scripts
+## Available Scripts
 
 Run from the skill package; `--root` points to the target repository.
 

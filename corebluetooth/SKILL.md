@@ -1,18 +1,41 @@
 ---
 name: corebluetooth
-description: "Implements, reviews, tests, and troubleshoots Apple Core Bluetooth central and peripheral apps. Use when scanning, connecting, discovering services, reading, writing, subscribing, advertising, publishing local GATT services, restoring state, handling background execution, opening L2CAP channels, or diagnosing CBError, CBATTError, write backpressure, stale peripherals, and delegate races. Don't use for Android BluetoothGatt, platform-independent BLE schema design, throughput or PHY tuning, pairing cryptography, Nearby Interaction, MultipeerConnectivity, External Accessory, unsupported arbitrary Bluetooth Classic profiles, or UI unrelated to Bluetooth."
+description: "Builds Apple Core Bluetooth central/peripheral apps. Use for scan/connect, GATT and ATT, advertising, L2CAP, delegate flow control, background or restoration. Don't use for Android or PHY tuning."
 compatibility: "Uses unversioned Apple Core Bluetooth documentation. Verify API/platform availability at the deployment target: CBPeripheralManager advertising is unavailable on watchOS, tvOS, and visionOS; background modes are unavailable to iPad apps running on macOS. iOS 26+ Live Activity privileges require an instantiated CBManager and starting the activity before backgrounding. Inspector requires Python 3.11+."
 metadata:
   category: "bluetooth"
+  author: "Philipp Grosswiler"
+  tags: "ble-gatt"
   source: "https://developer.apple.com/documentation/corebluetooth"
   sourceVersion: "Apple Core Bluetooth overview and characteristic didUpdateValueFor delegate contract; archived background guide 2013-09-18"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-31T08:33:01+02:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-22T16:05:23+01:00"
+  updatedAt: "2026-12-22T18:48:56+01:00"
 ---
 
 # Core Bluetooth
+
+## Purpose
+
+Own Apple Core Bluetooth managers, delegates, discovery, GATT/ATT work, advertising, flow control, and background/restoration state. Diagnose `CBError`, `CBATTError`, stale peripherals, and ambiguous delegate routes; use documented APIs for L2CAP or supported Classic workflows.
+
+## Prerequisites
+
+- Check exact symbol availability and the built target's Bluetooth privacy strings, entitlements, and background modes. Use authorized physical Apple devices and peers for radio and restoration tests.
+- Use Python 3.11+ for the optional read-only project inspector; it does not require the Apple build toolchain.
+
+## Limitations
+
+`CBPeripheralManager` advertising is unavailable on watchOS, tvOS, and visionOS; iPad apps on macOS cannot use Core Bluetooth background modes. Core Bluetooth does not expose arbitrary Classic profiles. Static inspection and simulator tests do not prove radio behavior, background scheduling, or restoration.
+
+## Available Scripts
+
+Run from the skill root; `--root` points to the authorized app project. Omit `--json` for a text summary.
+
+| Script | Use | Command |
+| --- | --- | --- |
+| `scripts/inspect-project.py` | Find manager/delegate owners, privacy strings, background modes, flow control, and restoration candidates without altering the app or device. | `python3 scripts/inspect-project.py --root path/to/apple-project --json` |
 
 ## Step 1: Define the Apple Bluetooth contract
 
@@ -26,12 +49,7 @@ Completion: roles, platforms, privacy/background requirements, state owner, call
 
 ## Step 2: Inspect the Apple project
 
-RUN the read-only inspector from the activated skill package; set `--root` to the authorized app project:
-```bash
-python3 scripts/inspect-project.py --root path/to/target-project --json
-```
-
-CONFIRM manager/delegate ownership, `poweredOn` gating, privacy keys, background modes, scan filters/stopping, retained peripherals, connection cancellation, discovery callbacks, write/notification flow control, local service publication, ATT responses/offsets, restoration identifiers, and unsupported subclassing.
+Run the project inspector, then CONFIRM manager/delegate ownership, `poweredOn` gating, privacy keys, background modes, scan filters/stopping, retained peripherals, connection cancellation, discovery callbacks, write/notification flow control, local service publication, ATT responses/offsets, restoration identifiers, and unsupported subclassing.
 
 Completion: every reported warning is fixed or recorded with source-backed rationale.
 
@@ -131,7 +149,11 @@ READ `references/testing.md`.
 
 Completion: simulator/unit evidence covers app logic; real-device and trace evidence covers radio, peer, background, and restoration behavior.
 
-## Error Handling
+## Examples
+
+- `updateValue` returns `false` for chunk 3 after accepting chunks 1 and 2. Keep chunk 3 pending without advancing the cursor, wait for `peripheralManagerIsReady(toUpdateSubscribers:)`, and retry chunk 3 before chunk 4. A `true` return means enqueued, not consumed by the peer app.
+
+## Troubleshooting
 
 - Manager remains `.unknown`/`.resetting` -> wait for state callback; never infer availability from construction.
 - App crashes on Bluetooth access -> add the deployment-appropriate usage-description keys to the built target’s effective `Info.plist`.

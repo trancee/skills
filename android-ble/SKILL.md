@@ -1,18 +1,41 @@
 ---
 name: android-ble
-description: "Implements, migrates, tests, and troubleshoots Android Bluetooth Low Energy discovery, advertising, GATT client, and platform lifecycle. Use when building scan, advertise, GATT connection, or subscription flows; handling Nearby Devices permissions; maintaining background connections with CompanionDeviceService or connectedDevice foreground services; adopting Android 17 BluetoothGattConnectionSettings and autonomous re-pairing; or diagnosing scan, bond, MTU, process-death, and OEM failures. Don't use for local GATT server request/response internals, coroutine GATT operation-queue internals, BluetoothSocket RFCOMM or LE L2CAP CoC transports, Bluetooth Classic profiles, generic GAP/GATT schema design, PHY and throughput tuning, iOS CoreBluetooth, pairing cryptography, or UI unrelated to BLE."
+description: "Use for Android BLE scans, advertising, GATT connections, Nearby Devices, CompanionDeviceService/connectedDevice, MTU or Android 17 re-pairing. Don't use for GATT queues, servers or sockets."
 compatibility: "Targets Android 17/API 37 while preserving explicit branches for Android 12/API 31 Nearby Devices permissions, Android 13/API 33 memory-safe GATT APIs, and Android 14/API 34 foreground-service types/MTU behavior. Android 17 affects all apps and target-37 apps differently; verify live behavior pages and SDK stubs. Helper requires Python 3.11+ and defusedxml 0.7.1."
 metadata:
   category: "bluetooth"
+  author: "Philipp Grosswiler"
+  tags: "ble-gatt"
   source: "https://developer.android.com/develop/connectivity/bluetooth/ble/ble-overview"
   sourceVersion: "Android BLE overview and Android 17 behavior/API references; stable Android SDK 37.2 r2 and official 37.1–37.2 Bluetooth API diff"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-30T23:09:17+02:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-22T15:53:46+01:00"
+  updatedAt: "2026-12-22T18:48:56+01:00"
 ---
 
 # Android BLE
+
+## Purpose
+
+Build, migrate, or diagnose Android BLE scan, advertising, GATT-client and background sessions. Own direct/automatic connection, service discovery/cache, readiness, bond repair, and process-death recovery; delegate server callbacks and client-operation serialization to their own skills.
+
+## Prerequisites
+
+- Identify the app's min/compile/target SDK, effective merged manifest, and intended Android/OEM/peer matrix. Check the compile SDK stubs and the runtime and target SDK gates separately; use SDK 37.2 for minor-release APIs.
+- Use authorized Android hardware and peers for radio validation. Use `uv` for the optional inspector, or Python 3.11+ with `defusedxml==0.7.1` installed.
+
+## Limitations
+
+The source inspector is read-only and flags candidates; it cannot resolve all build variants or prove runtime permissions, OEM background behavior, or radio interoperability. Keep untested device/OS branches unverified. Pairing protects the shared link, not app-level data isolation.
+
+## Available Scripts
+
+Run from the skill root; `--root` points to the consumer app. Omit `--json` for a text summary.
+
+| Script | Use | Command |
+| --- | --- | --- |
+| `scripts/inspect-project.py` | Find SDK, manifest, and BLE lifecycle candidates before manual review. | `uv run --script scripts/inspect-project.py --root path/to/android-project --json` |
 
 ## Step 1: Define the Android BLE contract
 
@@ -29,12 +52,7 @@ Completion: SDK/device matrix, both role axes, permission/background model, tran
 
 ## Step 2: Inspect the app
 
-Resolve `scripts/inspect-project.py` from the skill package; pass the Android project via `--root`:
-```bash
-uv run --script scripts/inspect-project.py --root path/to/android-project --json
-```
-
-The version catalog report recognizes `compileSdk`, `compileSdkVersion`, `targetSdk`, `targetSdkVersion`, `minSdk`, `minSdkVersion`, `agp`, `agpVersion`, `androidGradlePlugin`, and `androidGradlePluginVersion`, ignoring case, hyphens, underscores, dots, and spaces when matching keys. It reports the original spelling.
+Run the project inspector, then review the relevant sources. The version catalog report recognizes `compileSdk`, `compileSdkVersion`, `targetSdk`, `targetSdkVersion`, `minSdk`, `minSdkVersion`, `agp`, `agpVersion`, `androidGradlePlugin`, and `androidGradlePluginVersion`, ignoring case, hyphens, underscores, dots, and spaces when matching keys. It reports the original spelling.
 
 CONFIRM SDK levels, BLE features/permissions, `neverForLocation`, foreground service types/permissions, scan API/filter/failure handling, advertisement callbacks, legacy/new `connectGatt`, connection settings/executor, GATT operation serialization, API 33 value-taking methods/callbacks, CCCD writes, MTU handling, Companion Device APIs, bond/pairing-context handling, background activity/audio/loopback paths, device-address identity, and cleanup.
 
@@ -133,7 +151,11 @@ READ `references/testing.md`.
 
 Completion: release build and real-device matrix prove every changed Android branch; unavailable hardware/OS behavior remains explicitly unverified.
 
-## Error Handling
+## Examples
+
+- Input: an associated accessory needs presence and long-lived connectivity. Choose Companion Device Manager and `CompanionDeviceService`; after process death, restore the logical accessory identity, reconnect with a fresh GATT epoch, rediscover, and re-establish CCCDs before readiness. For a wake-on-match requirement without a long-lived session, choose a filtered `PendingIntent` scan instead.
+
+## Troubleshooting
 
 - Scan returns nothing -> check permission/location assertion, adapter/scanner, filter bytes, screen/background/process state, scan failure callback, restart frequency, and OEM policy before changing UUIDs.
 - `SCAN_FAILED_APPLICATION_REGISTRATION_FAILED` -> stop duplicate scan owners, reuse stable callbacks, debounce restart transitions, and back off; the commonly reported 5-in-30-second threshold is empirical, not an Android 17 API contract.

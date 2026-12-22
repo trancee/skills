@@ -4,13 +4,13 @@
   "rules": [],
   "fingerprints": [
     {
-      "hash": "sha256:e5cc125a4cccecce0b2f7d838d9bb1ae41699d93434972d7129ea097ebe1889c",
+      "hash": "sha256:60860579d55143344a65dd4af4f3aeb3a688a477bdab383513e83fbc8eeea72e",
       "rule_id": "LP3",
       "file": "SKILL.md",
       "reason": "The inspector reads local project configuration and reports metadata. Normal tool approvals still apply."
     },
     {
-      "hash": "sha256:998e364f7e421a158d28d13b757c010e67bed10826a12337fbf3b863c37fd699",
+      "hash": "sha256:4067b311aed7f94eb966d99b666c8d09d584ee0be3e842839614a690b5c158b0",
       "rule_id": "RA2",
       "file": "SKILL.md",
       "reason": "The plist is the app’s privacy configuration, not an agent startup registration."

@@ -1,18 +1,32 @@
 ---
 name: noise-protocol
-description: "Designs, integrates, tests, and reviews Noise Protocol Framework handshakes and transports. Use when selecting Noise patterns or cipher suites, mapping authentication and identity-hiding properties, configuring static/ephemeral/PSK inputs, binding prologue negotiation, integrating maintained Noise libraries, handling fallback/rekey/out-of-order records, validating protocol names and vectors, or auditing nonce, key, and state lifecycles. Don't use for TLS or QUIC, post-handshake Double Ratchet design, raw X25519/AEAD primitive implementation, generic VPN architecture, or inventing unreviewed handshake patterns."
+description: "Use for Noise handshake patterns, suites, peer authentication, key and PSK setup, prologue binding, fallback, framing, rekey and vector interoperability. Not for TLS or QUIC."
 compatibility: "Targets Noise Protocol Framework revision 34. The specification is official; revision-34 deferred patterns are unstable. Library support, extensions, fallback, algorithms, and test-vector formats vary by implementation. Helper requires Python 3.11+."
 metadata:
   category: "cryptography"
+  author: "Philipp Grosswiler"
+  tags: "crypto-integration"
   source: "https://noiseprotocol.org/noise.html"
   sourceVersion: "Noise Protocol Framework revision 34 (2018-07-11)"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-30T17:56:22+02:00"
-  updatedBy: "github-copilot/gpt-6.1-sol"
-  updatedAt: "2026-10-06T15:47:14+02:00"
+  updatedBy: "github-copilot/gpt-6.2-sol"
+  updatedAt: "2026-12-22T18:48:56+01:00"
 ---
 
 # Noise Protocol
+
+## Purpose
+
+Integrate a reviewed Noise handshake and bind it to a transport and application trust policy. Verify exact protocol-name, message, key and state lifecycles on both peers.
+
+## Prerequisites
+
+Require the desired roles and security properties, peer key/authentication policy, revision and supported library features. Use Python 3.11+ for local inventory.
+
+## Limitations
+
+Noise does not decide which identities to trust or provide application framing and replay policy. Verify library support for extensions and treat deferred patterns as unstable. Do not invent patterns, implement raw primitives or substitute this workflow for post-handshake ratcheting.
 
 ## Step 1: Define the channel contract
 
@@ -24,12 +38,15 @@ metadata:
 
 Completion: roles, authentication, secrecy/identity/replay properties, early-data policy, trust store, framing, and session lifetime are explicit.
 
-## Step 2: Inspect the integration and choose a library
+## Available Scripts
 
-RUN from the skill package, with `--root` pointing to the target project:
+From the skill package, inventory protocol names and library callsites in the target checkout:
+
 ```bash
 python3 scripts/inspect-project.py --root /path/to/target/project --json
 ```
+
+## Step 2: Inspect the integration and choose a library
 
 CONFIRM protocol names, patterns/modifiers, algorithms, library/version/features, prologue/PSK/static/remote-static inputs, handshake and transport calls, handshake-hash use, rekey/nonce handling, framing limits, hard-coded secrets, and custom crypto/state-machine candidates.
 
@@ -106,7 +123,7 @@ Completion: PSK lifecycle, early-data replay policy, negotiation binding, and fa
 
 Completion: positive vectors/interoperability and every relevant negative state transition pass without nonce/key reuse.
 
-## Error Handling
+## Troubleshooting
 
 - Unknown protocol name/extension -> stop and locate its governing specification plus implementation support; revision 34 alone is insufficient.
 - Pattern authentication mismatch -> select a pattern from required prior-key knowledge; adding a certificate payload does not repair the wrong DH authentication shape.

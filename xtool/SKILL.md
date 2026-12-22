@@ -1,50 +1,51 @@
 ---
 name: xtool
-description: "Installs/configures/builds/deploys/debugs xtool SwiftPM iOS apps on Linux, WSL, macOS. Use for Darwin SDK, Apple auth, device pairing, Developer Mode, signing/install/launch. Don't use for Xcode-only, Android, or unrelated Swift."
+description: "Use for xtool SwiftPM iOS builds/deployment on Linux, WSL, or macOS: Darwin SDK, Apple auth, USB pairing, Developer Mode, and signing. Don't use for Xcode-only or non-iOS work."
 metadata:
   category: "build-delivery"
+  author: "Philipp Grosswiler"
+  tags: "ios-delivery"
   source: "https://xtool.sh/"
   sourceVersion: "xtool 1.25.1@8c65edfb55d29bdadb8b854a0915400955f61c0c; 1.25.0 release notes and GHSA-fjh4-3q2j-6vh6; pinned Swift 6.4/Xcode 27.1 Linux guide"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-28T19:26:56+02:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-22T15:53:07+01:00"
+  updatedAt: "2026-12-22T18:48:56+01:00"
 ---
 
 # xtool
+
+## Purpose
+
+Set up xtool, prove a linked SwiftPM iOS app, then verify signing, installation, and launch on the intended device when authorized.
+
+## Prerequisites
+
+Match the host guide to the selected xtool release. The documented Linux tuple for 1.25.1 is official Swift 6.4 from Swift.org/Swiftly plus Xcode 27.1 for the Darwin SDK; a matching version string alone does not prove a distribution Swift build has cross-target modules. macOS needs full Xcode with the iPhoneOS SDK. The environment checker needs Python 3.9+.
+
+## Limitations
+
+Native Windows requires WSL; for device work use USBIPD passthrough and Linux `usbmuxd`. The host checker cannot verify USBIPD state. A linked `.app` is not proof of signing, install, or launch; without device access report those as unverified. Route Xcode-only and non-iOS work elsewhere.
 
 ## 1. Scope+branch
 
 1. READ current [overview](https://xtool.sh/documentation/xtool/) + host install guide.
 2. RECORD host/arch/goal/device/account mode/current Swift-Xcode-xtool exact versions; inspect `xtool --help` + `xtool help SUBCOMMAND`.
-3. Linux|WSL -> READ `references/linux-wsl.md`. macOS -> READ `references/macos.md`. Native Windows => WSL+USB passthrough.
-4. Linux: prefer official Swift.org/Swiftly; matching version string insufficient.
+3. Linux/WSL -> READ [Linux/WSL setup](references/linux-wsl.md). macOS -> READ [macOS setup](references/macos.md).
 
 ## 2. Preflight
 
-Resolve `scripts/` from the activated package, not the target Swift project. Documented Linux tuple for 1.25.1: official Swift 6.4 + Xcode 27.1; match the host guide to the selected xtool release before installing.
-
-```bash
-python3 scripts/check-environment.py --min-swift 6.4
-```
-
-Add as needed: `--xcode-xip PATH`; `--require-device-tools`.
-Resolve missing executable/host/version first. Linux Swift under `/usr` => warning; later `xtool dev build` required.
+Use the [environment checker](#available-scripts) after selecting the host tuple. Resolve missing executable/host/version first. Add `--xcode-xip PATH` to check a Linux/WSL archive path and `--require-device-tools` for device/toolchain preflight. Linux Swift under `/usr` is a warning; require a linked-app build to prove the toolchain.
 
 ## 3. Install+setup
 
 1. Install current AppImage (Linux/WSL) or Homebrew/app (macOS); CLI on `PATH`; executable bit preserved.
 2. Upgrade: retain prior binary until the new binary builds the existing project. On shared Linux hosts, follow the credential storage remediation in `references/linux-wsl.md` before using persisted credentials; do not revert to an affected release.
 3. VERIFY `xtool --version` + `xtool --help`.
-4. RUN interactive `xtool setup`.
-5. Human enters API key/password/2FA only in xtool prompt; never chat/argv/log/history.
-6. API Key requires paid program; Password uses private APIs and any Apple ID.
-7. Linux/WSL: supply compatible `Xcode.xip`; generate/install Darwin SDK.
-8. VERIFY:
-   ```bash
-   python3 scripts/check-environment.py --min-swift 6.4 --require-auth --require-sdk
-   ```
-   Require `xtool auth status` logged in; `xtool sdk status` installed; `swift sdk list` contains `darwin`.
+4. Have the operator run interactive `xtool setup` and enter API key/password/2FA only at the xtool prompt; never chat/argv/log/history.
+5. API Key requires paid program; Password uses private APIs and any Apple ID.
+6. Linux/WSL: supply compatible `Xcode.xip`; generate/install Darwin SDK.
+7. VERIFY `xtool auth status` reports logged in. Use the environment checker's `--require-auth` only as the credential owner. On Linux/WSL also require `xtool sdk status` installed and `swift sdk list` containing `darwin` (`--require-sdk`); macOS uses the Xcode iPhoneOS SDK.
 
 ## 4. Build proof
 
@@ -73,21 +74,34 @@ Resolve missing executable/host/version first. Linux Swift under `/usr` => warni
 6. Untrusted developer => device owner verifies and approves the intended identity in **Settings > General > VPN & Device Management**.
 7. PASS only install+launch. No device => build proof only; signing/install/launch unverified.
 
-## 7. Diagnose+report
+## 7. Report
 
-- missing CLI -> `PATH`, location, AppImage mode
-- auth -> `xtool help auth`; on older pins compare the 1.24.0 HTTP 503 fix and 1.25.0 SMS 2FA/non-2FA login fixes before retrying; repair auth without SDK re-extract
-- cache/temp storage -> from 1.25.0, use `XTL_TMPDIR` for an explicit location; `TMPDIR` no longer controls it. Do not script against the default path.
-- SDK -> `xtool help sdk`, XIP, disk, exact pairing
-- framework links/SDK aliases/`SwiftShims`/`Darwin`/module map -> supported Xcode point release, not hand patch
-- device -> isolate USB transport, pairing, Developer Mode, signing, install, launch
-- config -> compare product/plist/entitlement/resource names with reference+help
-- OUT: copy `assets/setup-report.md`; record host/arch/paths/versions, redacted auth state, SDK, artifact, device boundaries; remove disposable artifacts
+Copy `assets/setup-report.md`; record host/arch/paths/versions, redacted auth state, SDK, artifact, device boundaries, and remove disposable artifacts.
 
-## Fail
+## Available Scripts
 
-- docs != memory => docs + actual build proof
-- credential needed => pause for private human input
-- official Swift absent/`/usr` warning => select official toolchain; rebuild
-- no device => report `.app` only
-- trust/Developer Mode => exact human setting; resume `xtool dev`
+Run from the skill package, not the target Swift project. Use version floors from the selected host guide. `--require-auth` invokes `xtool auth status`, which can update existing credential file permissions on Linux; run it only as the credential owner. `--require-sdk` is the Linux/WSL Darwin SDK check.
+
+| Script | When to run | Command |
+| --- | --- | --- |
+| `scripts/check-environment.py` | Inspect xtool and Swift versions for the documented Linux tuple; no auth probe. | `python3 scripts/check-environment.py --min-swift 6.4` |
+
+## Examples
+
+From the generated `Hello` Swift package, after host setup:
+
+```bash
+xtool dev build
+```
+
+Expect the linked `xtool/Hello.app` at the default output path. Use this build-only proof before provisioning or installing on a phone.
+
+## Troubleshooting
+
+- Missing CLI -> check `PATH`, binary location, and AppImage mode.
+- Linux Swift absent or resolving under `/usr` -> select an official Swift toolchain and rebuild.
+- Auth fails -> check `xtool help auth`; on older pins compare the 1.24.0 HTTP 503 fix and 1.25.0 SMS 2FA/non-2FA login fixes before retrying. Repair auth separately from SDK extraction; pause for private operator input when credentials are needed.
+- Cache/temp storage -> from 1.25.0, set `XTL_TMPDIR` explicitly; `TMPDIR` no longer controls it. Do not script against the default path.
+- SDK or framework/module errors -> check `xtool help sdk`, disk space, XIP and exact Swift/Xcode point releases against current docs; do not hand-patch SDK aliases, `SwiftShims`, `Darwin` or module maps.
+- Config fails -> compare product/plist/entitlement/resource names with the reference and installed help.
+- Device fails -> isolate transport, pairing, Developer Mode, signing, install, and launch. For trust or Developer Mode, state the exact device setting for the owner and resume `xtool dev` only afterward.

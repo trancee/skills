@@ -1,18 +1,41 @@
 ---
 name: android-ble-gatt-queue
-description: "Implements, reviews, tests, and debugs coroutine-based serialization for Android BluetoothGatt client operations. Use when reads, writes, descriptors, MTU, discovery, or subscriptions overlap; callbacks complete the wrong request; operations hang or time out; caller cancellation races callbacks; reconnects deliver stale events; or a bounded Channel, actor, or CompletableDeferred adapter is needed. Don't use for local BluetoothGattServer request/response callbacks, scanning, advertising, background permissions, generic GATT schema design, BLE throughput tuning, non-Android stacks, ordinary coroutine pipelines, or concurrent EATT bearer scheduling."
+description: "Serializes Android BluetoothGatt client operations with coroutines. Use for bounded queues, callback races, cancellation, timeouts, stale reconnect events or CCCDs. Don't use for GATT servers."
 compatibility: "Targets Android BluetoothGatt through API 37 and kotlinx.coroutines 1.11.0. Prefer API 33+ value-taking writes and value-bearing read/notification callbacks; onCharacteristicWrite/onDescriptorWrite callbacks do not contain written value. API 37 supports Executor-based GATT callbacks. Helper requires Python 3.11+."
 metadata:
   category: "bluetooth"
+  author: "Philipp Grosswiler"
+  tags: "ble-gatt"
   source: "https://dev.to/ble_advertiser/solving-the-android-ble-gatt-race-condition-reliable-sequential-operations-with-kotlin-coroutines-k04"
   sourceVersion: "Android BluetoothGatt API 37 documentation; current AOSP BluetoothGatt reliable-write callback implementation; kotlinx.coroutines 1.11.0 reference baseline"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-31T08:23:27+02:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-18T22:08:10+01:00"
+  updatedAt: "2026-12-22T18:48:56+01:00"
 ---
 
 # Android BLE GATT Queue
+
+## Purpose
+
+Own the coroutine queue that serializes remote `BluetoothGatt` operations through callback completion, including reads, writes, discovery, MTU, descriptor/CCCD requests, and reliable-write composites. Keep queued cancellation, timeout reset, and stale callbacks from corrupting the next request.
+
+## Prerequisites
+
+- Identify the connection epoch and its lifecycle owner, SDK branches, and coroutine version. Use the exact callback signatures for those branches; the reference baseline is kotlinx.coroutines 1.11.0.
+- Use Python 3.11+ for the optional source inspector. Verify transport ordering on authorized peers and representative physical Android devices as well as deterministic fakes.
+
+## Limitations
+
+The queue owns one callback-completing operation at a time; it does not schedule concurrent EATT bearers. Caller cancellation cannot cancel an Android operation already submitted. The source inspector and fake transport cannot prove platform callback ordering or peer behavior.
+
+## Available Scripts
+
+Run from the skill root; `--root` points to the consumer app. Omit `--json` for a text summary.
+
+| Script | Use | Command |
+| --- | --- | --- |
+| `scripts/inspect-project.py` | Find GATT initiation and callback sites, queue ownership, and timeout/cancellation candidates. | `python3 scripts/inspect-project.py --root path/to/android-project --json` |
 
 ## Step 1: Define the serialization contract
 
@@ -26,12 +49,7 @@ Completion: each operation has one submission, one matching completion callback,
 
 ## Step 2: Inspect queue candidates
 
-Resolve `scripts/inspect-project.py` from the skill package; pass the Android project via `--root`:
-```bash
-python3 scripts/inspect-project.py --root path/to/android-project --json
-```
-
-CONFIRM GATT calls/callbacks, queue/actor/channel capacity, in-flight slot/operation IDs, callback matching, epoch checks, API 33 value APIs, timeout/reset, cancellation, notification stream, CCCD composite operations, disconnect draining, `GlobalScope`, delay polling, value-keyed completion maps, and nonexistent callback overloads.
+Run the project inspector, then CONFIRM GATT calls/callbacks, queue/actor/channel capacity, in-flight slot/operation IDs, callback matching, epoch checks, API 33 value APIs, timeout/reset, cancellation, notification stream, CCCD composite operations, disconnect draining, `GlobalScope`, delay polling, value-keyed completion maps, and nonexistent callback overloads.
 
 Completion: every GATT initiation site is inside the single owner or intentionally outside with a documented synchronous-only contract.
 
@@ -126,7 +144,11 @@ READ `references/testing.md`.
 
 Completion: model tests, Android compilation, and device trace prove strict serialization and cleanup across every terminal boundary.
 
-## Error Handling
+## Examples
+
+- Queue two identical writes to one characteristic. If the first is accepted but times out before its callback, fail it, retire the epoch, and fail the second without submitting it on that GATT. A late write callback from the retired GATT cannot complete a write in the new epoch.
+
+## Troubleshooting
 
 - Queue loop submits all operations immediately -> move callback await inside the worker iteration; channel receive alone does not serialize asynchronous completion.
 - `Channel.UNLIMITED` used -> select a bounded capacity/backpressure policy; unlimited is not unbuffered and can exhaust memory/stale the workload.

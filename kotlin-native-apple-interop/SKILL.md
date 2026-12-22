@@ -1,37 +1,45 @@
 ---
 name: kotlin-native-apple-interop
-description: "Configures, implements, and troubleshoots Kotlin/Native interoperability with Swift, Objective-C, and Apple frameworks. Use when producing frameworks or XCFrameworks, adopting Kotlin Swift export, consuming Objective-C/C/SwiftPM libraries, configuring cinterop or CocoaPods, mapping names, types, blocks and errors, managing ARC/GC lifetimes, stabilizing native imports, or diagnosing header and linker failures. Don't use for SKIE-specific generated Swift APIs, Swift-only implementation, generic multiplatform architecture, Android JNI, or non-Apple native interop."
+description: "Use for Kotlin/Native Apple frameworks/XCFrameworks, Swift export, cinterop/CocoaPods/SwiftPM, API mapping, lifetimes or link errors. Not for SKIE, Swift-only code or Android JNI."
 compatibility: "Apple framework linking, cinterop against Apple SDKs, Xcode integration, and Swift consumer verification require macOS with a Kotlin-compatible Xcode. Native library import is Beta. Helper requires Python 3.11+."
 metadata:
   category: "kotlin-multiplatform"
+  author: "Philipp Grosswiler"
+  tags: "native-interop"
   source: "https://kotlinlang.org/docs/native-objc-interop.html"
   sourceVersion: "Kotlin 2.5.0@9e595e8c8769c928d75875e38cf9daa27f10105e"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-30T15:28:38+02:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-18T22:05:54+01:00"
+  updatedAt: "2026-12-22T18:48:56+01:00"
 ---
 
 # Kotlin/Native Apple interop
+
+## Purpose
+
+Produce or consume Apple artifacts across Kotlin/Native and Swift, Objective-C, or C. Verify the generated bindings, the real consumer, and lifetime and error behavior at the boundary.
+
+## Prerequisites
+
+Use macOS and a Kotlin-compatible Xcode for Apple linking, cinterop, and Swift consumer verification. Identify the Apple slices and deployment floors before choosing an integration path. The project inspector needs Python 3.11+.
+
+## Limitations
+
+On other hosts, finish static configuration checks and mark artifact/runtime behavior unverified. Native library import and Swift export are Beta. Swift export has its own integration path, not a drop-in replacement for an Objective-C XCFramework. Generic KMP architecture and non-Apple native interop are out of scope.
 
 ## Step 1: Establish direction and artifact
 
 1. DEFINE Objective-C framework/XCFramework | Beta Swift export | Xcode integration | import Objective-C/C/SwiftPM | API mapping | memory/error issue | compatibility migration.
 2. IDENTIFY framework-producing KMP module, Apple targets/architectures, Kotlin/Xcode/Swift/Gradle versions, deployment targets, static/dynamic choice, integration/distribution method, imported native libraries, and Swift/Objective-C consumers.
 3. READ the current [Swift/Objective-C interop](https://kotlinlang.org/docs/native-objc-interop.html), [Apple framework](https://kotlinlang.org/docs/apple-framework.html), and [native import stability](https://kotlinlang.org/docs/native-lib-import-stability.html) pages before API/toolchain changes.
-4. REQUIRE macOS and a supported Xcode for Apple linking, cinterop, and Swift verification. On other hosts, finish static configuration checks and mark artifact/runtime behavior unverified.
-5. ROUTE SKIE-specific transformations to `skie`. For Beta Swift export, use the separate `references/integration-verification.md` branch for export setup and Swift consumer proof instead of the Objective-C framework/export-mapping steps below.
+4. ROUTE SKIE-specific transformations to `skie`. For Beta Swift export, use the separate `references/integration-verification.md` branch for export setup and Swift consumer proof instead of the Objective-C framework/export-mapping steps below.
 
 Completion: direction, module, targets, artifact, consumer, distribution, deployment floor, and compatible toolchain are explicit.
 
 ## Step 2: Inspect configuration and exported API
 
-RUN from the activated skill package; `--root` points to the target repository:
-```bash
-python3 scripts/inspect-project.py --root path/to/target-project --json
-```
-
-CONFIRM Apple targets/frameworks/XCFrameworks, base names/static mode/exports, CocoaPods/cinterops, `.def` properties, linker/compiler options, package names, binary options, export annotations, native types in public signatures, StableRef/native allocation balance, and strong-link candidates. Inspect generated Gradle task names afterward.
+RUN the [project inspector](#available-scripts). Confirm Apple targets/frameworks/XCFrameworks, base names/static mode/exports, CocoaPods/cinterops, `.def` properties, linker/compiler options, package names, binary options, export annotations, native types in public signatures, StableRef/native allocation balance, and strong-link candidates. Inspect generated Gradle task names afterward.
 
 Completion: every framework/import/consumer edge has an owning configuration and exact task.
 
@@ -120,7 +128,19 @@ Completion: actual consumer builds, links, launches, and exercises the boundary 
 
 COPY `assets/interop-report.md`; fill toolchain/targets, framework/import graph, tasks/artifacts, header/API mapping, deployment/strong links, cinterop config, memory/error tests, consumer results, and host limitations.
 
-## Error Handling
+## Available Scripts
+
+Run from the skill package; `--root` points to the target repository.
+
+| Script | When to run | Command |
+| --- | --- | --- |
+| `scripts/inspect-project.py` | Locate Apple artifact, cinterop, export, and lifetime configuration before building consumer proof. | `python3 scripts/inspect-project.py --root path/to/target-project --json` |
+
+## Examples
+
+For an Objective-C framework exposing a synchronous parser, declare its expected parse exception in `@Throws`, then read the generated header. Compile a Swift consumer calling the imported throwing method with valid and invalid input; the invalid payload must deliver a catchable Swift `Error`, not terminate the process.
+
+## Troubleshooting
 
 - Framework task missing -> verify Apple target and `binaries.framework`; `embedAndSignAppleFrameworkForXcode` registers only with framework configuration.
 - `Framework not found`/undefined symbol -> inspect linker options, native dependency installation, architecture, package duplication, and user setup hint.

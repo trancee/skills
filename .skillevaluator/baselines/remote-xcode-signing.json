@@ -214,7 +214,7 @@
       "reason": "The diagnostic explicitly states it does not inspect keychains or private keys."
     },
     {
-      "hash": "sha256:1b50f3c0f853d30d6b71a9d6d7fc704f8505cc605aef1b51946171a53ecfb54b",
+      "hash": "sha256:06c5f418feb4e964ebbaa21d292ca8e39ad8082205fc560998fe158adc0fc9d8",
       "rule_id": "RA2",
       "file": "SKILL.md",
       "reason": "ExportOptions.plist configures iOS archive export, not agent startup."

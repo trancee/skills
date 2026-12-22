@@ -1,35 +1,45 @@
 ---
 name: gobley
-description: "Integrates Rust libraries into Kotlin Multiplatform with Gobley. Use when configuring dev.gobley.cargo or dev.gobley.uniffi, generating UniFFI Kotlin bindings, packaging native libraries for Android/JVM/Kotlin Native, mapping custom types, or diagnosing Rust cross-compilation and FFI lifetime failures. Don't use for standalone Rust development, UniFFI Swift/Python bindings, Kotlin-to-Swift interop, or unsupported JS/Wasm targets."
+description: "Use for Gobley Cargo/UniFFI plugins, Rust-to-KMP bindings, types and lifetimes, or Android/JVM/Native packaging and linking. Don't use for OxiKT, Swift/Python bindings, or JS/Wasm UniFFI."
 compatibility: "Baseline: Gobley 0.3.7 with UniFFI 0.29.4. Requires Cargo/Rust, a compatible Kotlin/Gradle/JDK tuple, Android SDK/NDK for Android, and macOS/Xcode for Apple builds. Inspector requires Python 3.11+. JS/Wasm UniFFI implementations are stubs, not working Rust interop."
 metadata:
   category: "kotlin-multiplatform"
+  author: "Philipp Grosswiler"
+  tags: "native-interop"
   source: "https://github.com/gobley/gobley"
   sourceVersion: "Gobley v0.3.7@0309dc04fd8dbf89eb3cf9cd796c746b1979cce2; UniFFI 0.29.4; documentation checked 2026-10-08"
   createdBy: "github-copilot/gpt-6.1-sol"
   createdAt: "2026-10-08T13:13:46+02:00"
-  updatedBy: "github-copilot/gpt-6.1-sol"
-  updatedAt: "2026-10-18T17:55:52+02:00"
+  updatedBy: "github-copilot/gpt-6.2-sol"
+  updatedAt: "2026-12-22T18:48:56+01:00"
 ---
 
 # Gobley
+
+## Purpose
+
+Integrate a Rust library into Kotlin Multiplatform with Gobley, from binding generation and FFI ownership through packaging and separate-consumer verification.
+
+## Prerequisites
+
+Provision Cargo/Rust and a compatible Kotlin/Gradle/JDK tuple; Android needs SDK/NDK and Apple builds need macOS/Xcode. The inspector needs Python 3.11+. Start from Gobley 0.3.7 and UniFFI 0.29.4 unless a different pair is verified in [release and setup guidance](references/versions-setup.md).
+
+## Limitations
+
+Working UniFFI targets are Android, JVM, and Kotlin/Native. JS/Wasm generated stubs throw `NotImplementedError`; Cargo WASM embedding alone does not implement UniFFI. Route OxiKT to `ubique-uniffi` and general Kotlin/Swift framework export to `kotlin-native-apple-interop`.
 
 ## Step 1: Establish the interop contract
 
 1. Record owning Gradle module and Cargo package/workspace, Rust library crate name, Kotlin package, API boundary, target architectures, host matrix, debug/release policy, and publication consumers.
 2. Read `references/versions-setup.md` before installation/upgrades. Confirm the latest published release and its exact UniFFI dependency; documentation can describe unpublished versions.
-3. Preserve existing Kotlin/Gradle/AGP versions, catalogs, module boundaries, and target names. Route general build alignment to `kotlin-gradle`, source-set design to `kotlin-multiplatform`, and Kotlin/Swift framework export to `kotlin-native-apple-interop`.
-4. Limit working UniFFI targets to Android, JVM, and Kotlin/Native. JS/Wasm generated stubs throw `NotImplementedError`; Cargo WASM embedding alone does not implement UniFFI bindings.
+3. Preserve existing Kotlin/Gradle/AGP versions, catalogs, module boundaries, and target names. Route general build alignment to `kotlin-gradle` and source-set design to `kotlin-multiplatform`.
 
 Gate: one explicit module/crate/API contract and executable target/host matrix.
 
 ## Step 2: Locate and validate the Rust library
 
-1. Resolve this package's `scripts/` locally; pass the consumer's manifest explicitly:
-   ```bash
-   python3 scripts/inspect-cargo.py --manifest path/to/Cargo.toml --require-kind cdylib --require-kind staticlib --uniffi-version 0.29.4 --json
-   ```
-2. For a virtual workspace, select the intended member with `--package NAME`. Use Cargo's reported library target name, not the package name with guessed punctuation.
+1. Use the [inspector](#available-scripts) with the consumer's manifest. For a virtual workspace, select the intended member with `--package NAME`.
+2. Use Cargo's reported library target name, not the package name with guessed punctuation.
 3. Require `cdylib` for Android/JVM packaging and `staticlib` for Kotlin/Native; request only the kinds needed by the selected targets. Pin the actual resolved UniFFI version in the lockfile as well as the manifest.
 4. New crate only: copy `assets/Cargo.toml` and `assets/lib.rs` into the owning module; adapt names and API. Existing crate: preserve its sources/features and add only missing interop configuration.
 5. Proc macros -> add `uniffi::setup_scaffolding!()` once at crate root and export the intended API. Existing UDL -> retain its build-script scaffolding instead; read `references/bindings-api.md`.
@@ -40,7 +50,7 @@ Gate: Cargo metadata identifies the correct library, artifact kinds, source entr
 
 1. Read `references/versions-setup.md` and `references/gradle-packaging.md`.
 2. Add Maven Central to **plugin management** as well as dependency resolution. Apply matched `dev.gobley.cargo` and `dev.gobley.uniffi` releases plus the Kotlin atomicfu compiler plugin aligned with KGP.
-3. For a new host-JVM proof, copy `assets/settings.gradle.kts` and `assets/build.gradle.kts`, then place `assets/Smoke.kt` at `src/jvmMain/kotlin/Smoke.kt`. Run `./gradlew interopSmoke` with a compatible wrapper. Their pinned tuple is an example, not an instruction to downgrade an existing project.
+3. For a new host-JVM proof, copy the [bundled example](#examples). Its pinned tuple is not an instruction to downgrade an existing project.
 4. Set `cargo.packageDirectory` if Cargo is outside the Gradle module directory. Select **one** `generateFromLibrary` or `generateFromUdl` configuration; bindgen uses library mode by default.
 5. Let Gobley own generated source directories, dependencies, and cinterop/link tasks. Edit Rust/UDL/configuration, not generated Kotlin. Inspect selected dependency versions if the consumer already constrains them.
 6. Run the consumer wrapper's `tasks --all`; discover Cargo and UniFFI tasks for that module, then run its narrow compile task. IDE sync may execute Rust builds and binding generation.
@@ -76,7 +86,25 @@ Gate: every claimed target executes Rust through its packaged artifact; publicat
 4. Copy `assets/interop-report.md`; record version tuple, crate/config ownership, targets, task commands, results, packaging, consumers, and unverified hosts. Keep credentials and private source paths out of shared reports.
 5. Host unavailable -> finish reachable checks and mark those targets unverified; do not replace required implementations with stubs.
 
-## Error Handling
+## Available Scripts
+
+Run from the skill package; the inspector uses offline Cargo metadata, not a build. Match `--require-kind` to the intended targets and `--uniffi-version` to the selected bindgen.
+
+| Script | When to run | Command |
+| --- | --- | --- |
+| `scripts/inspect-cargo.py` | Check an Android/JVM plus Native crate and fail on manifest warnings. | `python3 scripts/inspect-cargo.py --manifest path/to/Cargo.toml --require-kind cdylib --require-kind staticlib --uniffi-version 0.29.4 --strict --json` |
+
+## Examples
+
+In a new host-JVM project, copy `assets/Cargo.toml`, `assets/settings.gradle.kts`, and `assets/build.gradle.kts` to the project root, `assets/lib.rs` to `src/lib.rs`, and `assets/Smoke.kt` to `src/jvmMain/kotlin/Smoke.kt`. Run with a compatible wrapper:
+
+```bash
+./gradlew interopSmoke
+```
+
+A passing smoke exercises checked addition, a typed overflow error, a Unicode `Greeter` call, and explicit `close()` on the host. It does not prove Android or Native execution.
+
+## Troubleshooting
 
 - Plugin not found -> confirm Gobley release coordinates and `pluginManagement.repositories.mavenCentral()`.
 - Crate not found in library -> check selected crate/binary, scaffolding, export metadata, generation mode, and exact UniFFI version.

@@ -1,15 +1,17 @@
 ---
 name: miri
-description: "Sets up and runs Miri for unsafe Rust: UB, pointer provenance, aliasing, uninitialized or misaligned memory, data races, weak memory, cross-target tests and CI. Do not use for soundness proofs."
+description: "Runs Miri for Rust UB. Use for provenance, aliasing, uninitialized or misaligned memory, races, weak memory, cross-target tests, and CI. Don't use for soundness proofs or native benchmarks."
 compatibility: "Requires rustup and a nightly providing miri/rust-src; smoke helper requires Python 3.9+."
 metadata:
   category: "testing-quality"
+  author: "Philipp Grosswiler"
+  tags: "runtime-safety"
   source: "https://plf.inf.ethz.ch/research/popl26-miri.html"
   sourceVersion: "nightly-2026-11-17 rust/miri-preview@5df8c02afdf6b882bc301442cea70f026e3d3974 (Linux x86-64 smoke baseline); nightly-2026-12-18 rust/miri-preview@78147363537551730187a46a130ed2bc2b08a8bd (manifest and diagnostic flag inspected); POPL26 DOI 10.1145/3776690"
   createdBy: "github-copilot/gpt-6.1-sol"
   createdAt: "2026-10-23T16:47:57+00:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-22T18:32:34+01:00"
+  updatedAt: "2026-12-22T18:48:56+01:00"
 ---
 
 # Miri: dynamic undefined-behavior detection for Rust
@@ -28,7 +30,7 @@ Use Miri to detect undefined behavior (UB) in a selected Rust execution, diagnos
 
 A clean run covers only the executed tests, inputs, schedules, model and target; it does not prove library soundness, exhaustive schedules, or future-compiler compatibility. OS shims and FFI support vary; retain native coverage for unsupported boundaries and arbitrary C/C++ code. Read `references/research-scope.md` when interpreting the POPL26 artifact or a research coverage claim.
 
-## Scripts
+## Available Scripts
 
 | Script | Run when | Command from the skill root |
 | --- | --- | --- |

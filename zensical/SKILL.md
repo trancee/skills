@@ -1,25 +1,39 @@
 ---
 name: zensical
-description: "Installs, configures, builds, previews, and troubleshoots Zensical documentation sites. Use for zensical.toml or mkdocs.yml configuration, navigation and Markdown features, theme customization, MkDocs/Material migration, and static-site publishing workflows. Don't use for general documentation writing, unrelated static-site generators, or implementing Zensical internals."
+description: "Builds Zensical sites. Use for install, zensical.toml/mkdocs.yml, navigation, Markdown, themes, MkDocs/Material migration, preview or static publishing. Don't use for prose or other generators."
 compatibility: "Zensical 0.1.7 beta baseline; Python 3.11+ with pip or uv and a supported platform wheel. Browser needed for rendered-site verification. Docker is an optional build/preview route. uv symlink installation mode is unsupported. Hosting requires a separate static-site service."
 metadata:
   category: "documentation"
+  author: "Philipp Grosswiler"
+  tags: "technical-documentation"
   source: "https://zensical.org/docs/get-started/"
   sourceVersion: "zensical/zensical v0.1.7@ba5838af883151c39b8fa2e4060d6b90b633efe8; PyPI sdist, official MkDocs plugin matrix and CLI source"
   createdBy: "github-copilot/gpt-6.1-sol"
   createdAt: "2026-11-01T13:01:43+01:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-18T22:06:02+01:00"
+  updatedAt: "2026-12-22T18:48:56+01:00"
 ---
 
 # Zensical
+
+## Purpose
+
+Configure, migrate or publish a Zensical site with evidence from both the generated files and the rendered behavior requested.
+
+## Prerequisites
+
+Use the owning Python 3.11+ environment with pip or uv and a supported wheel (0.1.7 beta baseline); Docker is an optional build/preview route. Use a browser for rendered checks and an approved static host for deployment.
+
+## Limitations
+
+MkDocs plugins may be silently ignored even in a strict build; verify each required feature in the output. `serve` is a local preview server, not production hosting; use `build --strict` because `serve --strict` is unsupported in 0.1.7.
 
 ## Step 1: Establish the site contract
 
 1. DEFINE install | new site | configuration/authoring feature | MkDocs migration | preview/build failure | static publishing | offline distribution.
 2. IDENTIFY the repository's config/dependency/CI owners, Python environment, Zensical version, docs_dir/site_dir, navigation, Markdown extensions, plugins, overrides and target URL. Preserve existing package manager and configuration conventions.
 3. READ the current [getting started](https://zensical.org/docs/get-started/) guide and [release](https://github.com/zensical/zensical/releases/latest); compare [source](https://github.com/zensical/zensical) when docs lag. The 0.1 series is a beta even when GitHub labels a release Latest. Route documentation structure/prose to `diataxis`; keep this skill focused on the site generator.
-4. For MkDocs/Material migration, READ [migration](references/migration.md) before modifying dependencies or config. Audit every required plugin: unsupported MkDocs plugins are silently ignored, not executed.
+4. For MkDocs/Material migration, READ [migration](references/migration.md) and audit every required plugin before modifying dependencies or config.
 
 Completion: exact site/environment, requested rendered behavior and required migration/publishing boundaries are known.
 
@@ -64,7 +78,7 @@ zensical serve -a 127.0.0.1:8000
 3. OPEN the served site in a browser. Exercise home/deep navigation, source anchor links, search, selected Markdown features, stylesheet/JS behavior and mobile layout where changed. After editing a source page, verify live preview reloads the visible content; a build-only check is not UI proof.
 4. For draft/exclude configuration, compare preview and production: drafts are available by URL in preview but omitted from build; exclude_docs is omitted in both. Inspect output/search entries rather than trusting a missing sidebar item.
 5. For migrations, compare the representative baseline from the migration reference, including every required plugin/override/redirect and URL path. Unsupported essential behavior is a blocking prerequisite, not an accepted silent downgrade.
-6. Stop the preview service and close the temporary browser tab after verification. `serve` is a local preview server, not production hosting. Use `build --strict` for validation; `serve --strict` is unsupported in 0.1.7.
+6. STOP the preview service and close the temporary browser tab after verification.
 
 Completion: exact generated pages and rendered interactions pass, invalid links fail the gate, and requested migration/publication boundaries have observable evidence.
 
@@ -80,7 +94,7 @@ Completion: requested artifact/CI/deployment behavior matches the authorized sco
 
 COPY [verification report](assets/verification-report.md) structure and fill versions/config owner, commands/results, rendered evidence, plugin compatibility, output exclusions and deployment state. Mark unexercised host/offline/browser paths explicitly. Remove disposable fixtures; keep only production sources and intentional reusable assets.
 
-## Error Handling
+## Troubleshooting
 
 - Executable/import/theme missing -> confirm the project environment, selected wheel/Python and dependency pair; replace unsupported uv symlink installation with a supported mode.
 - Missing config/site_name/docs directory -> inspect the chosen config/path owner; do not create a parallel config to mask the error.

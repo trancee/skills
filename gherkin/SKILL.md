@@ -1,18 +1,32 @@
 ---
 name: gherkin
-description: "Authors, reviews, and runs Gherkin executable specifications with Cucumber. Use when turning business rules into Given/When/Then scenarios, choosing Rule, Background, Scenario Outline, Data Tables or Doc Strings, wiring step definitions, or diagnosing missing, ambiguous, or flaky scenarios. Don't use for generic test design, unit-test structure, or UI automation without Gherkin."
+description: "Authors Gherkin specs. Use for Given/When/Then rules, Background, Outlines, Data Tables, Doc Strings, Cucumber glue or runner failures. Not for unit-test design or non-Gherkin UI tests."
 compatibility: "Gherkin authoring is runner-independent; verify grammar features and glue with the project's installed runner. Bundled example uses Cucumber.js 13.3.0, Node.js 22, 24, or 26+, and npm."
 metadata:
   category: "testing-quality"
+  author: "Philipp Grosswiler"
+  tags: "test-design"
   source: "https://cucumber.io/docs/gherkin/reference"
   sourceVersion: "Cucumber BDD and Gherkin reference (unversioned); Cucumber.js v13.3.0@4f2123366dfd5b9b030fb0010ada23752d710b14; standalone Gherkin v43.1.1@0a49edded55f26e27f5bb30b26e625dad7af1190"
   createdBy: "github-copilot/gpt-6.2-sol"
   createdAt: "2026-11-20T13:52:10+01:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-18T22:06:02+01:00"
+  updatedAt: "2026-12-22T18:48:56+01:00"
 ---
 
 # BDD with Gherkin and Cucumber
+
+## Purpose
+
+Translate an agreed business rule into independent, observable examples; bind and execute them only when requested.
+
+## Prerequisites
+
+Use acceptance criteria or another authoritative source for expected outcomes. For execution, identify the installed runner/parser, dependency lock, glue and selection; the bundled example uses Cucumber.js 13.3.0 with npm and Node.js 22, 24, or 26+.
+
+## Limitations
+
+Gherkin authoring is runner-independent, but grammar support, expansion, matching and hook APIs depend on the resolved runner. A parser or dry run cannot establish acceptance behavior; run real scenarios for that evidence.
 
 ## 1. Discover the rule
 
@@ -44,7 +58,23 @@ Gate: every expanded step has a single intended binding; the assertion observes 
 2. Check both the expected outcome and any required unchanged state on refusal. For a newly added assertion, use the known failure or a controlled counterexample to confirm it can reject an incorrect outcome. Follow the bundled example procedure in [automation.md](references/automation.md) when no consumer runner is available and the task calls for demonstrating execution.
 3. Report the rule, selected cases/rows, exact runner command and outcome, and any unbound, skipped, or unexecuted scope. Do not present drafted specifications or dry-run results as passing acceptance tests.
 
-## Error Handling
+## Examples
+
+```gherkin
+Feature: Reserve library books for pickup
+  Rule: A reservation is confirmed only when all requested copies are available
+    Scenario: Refuse more copies than are available
+      Given these books are available for pickup:
+        | title            | copies |
+        | The Glass Garden | 2      |
+      When a patron requests a quantity of 3 for "The Glass Garden"
+      Then the reservation is refused
+      And the available quantity of "The Glass Garden" is 2
+```
+
+The refusal leaves inventory unchanged. For the outline and multiline case, use [reservations.feature](assets/reservations.feature); the runnable Cucumber.js branch pairs it with [the domain example](assets/reservations.cjs) and [its step definitions](assets/reservations-steps.cjs) using the procedure in `references/automation.md`.
+
+## Troubleshooting
 
 - Parse error or missing scenario -> inspect dialect, section headers, `Rule` scope, `Examples` rows, effective paths, profiles, and tags. Check a concrete feature or row before widening the selection.
 - Undefined step -> confirm glue loaded; compare expanded text, expression, parameter quoting and transformation. Generate a snippet only as a starting point for real glue.
