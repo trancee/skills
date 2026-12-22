@@ -1,0 +1,49 @@
+{
+  "version": 2,
+  "scanner_version": "2.13.7",
+  "rules": [],
+  "fingerprints": [
+    {
+      "hash": "sha256:e37f0b3a717f1547cf3d8da894ea045331fe7d668c3e5d98c304e0e8e44c063f",
+      "rule_id": "PE3",
+      "file": "references/operations.md",
+      "reason": "Routes macOS signing or privacy issues to the host owner; does not collect keychain contents."
+    },
+    {
+      "hash": "sha256:6d5965f66658b278974efb868aa89cacd146f6f83fa094c3bfbf84696e01299f",
+      "rule_id": "RA1",
+      "file": "references/operations.md",
+      "reason": "SelfUpdate is the GitHub runner diagnostic log prefix, not an instruction to modify the agent."
+    },
+    {
+      "hash": "sha256:bef3fce76d9a557cdd265b477b524fcf3a85d65663b2fe1bbe0d6778ce973ce3",
+      "rule_id": "RA2",
+      "file": "references/operations.md",
+      "reason": "Diagnoses the installed GitHub runner LaunchAgent using its configured plist and logs."
+    },
+    {
+      "hash": "sha256:c02ff78583e68c1b16b1139bf90c379244adf51c054fc4327fca1103d658b198",
+      "rule_id": "RA2",
+      "file": "references/operations.md",
+      "reason": "Diagnoses the installed GitHub runner LaunchAgent using its configured plist and logs."
+    },
+    {
+      "hash": "sha256:3984c131b44b679c201e0267053c2bc17ef1fe687b01650cd88ea3bc1b631438",
+      "rule_id": "RA2",
+      "file": "references/operations.md",
+      "reason": "Diagnoses the installed GitHub runner LaunchAgent using its configured plist and logs."
+    },
+    {
+      "hash": "sha256:e48c6761260199ed82bb7cf9b11ee1f3affe2f7cea730d2b33fab99a0621675d",
+      "rule_id": "RA2",
+      "file": "references/operations.md",
+      "reason": "Diagnoses the installed GitHub runner LaunchAgent using its configured plist and logs."
+    },
+    {
+      "hash": "sha256:2f1b09d6b880e303dc4d9cbaf053b4cff0ea9cf3a8c5752bf598c26dc697ab82",
+      "rule_id": "RA2",
+      "file": "references/setup.md",
+      "reason": "The plist belongs to the explicitly authorized GitHub runner service, not an agent startup hook."
+    }
+  ]
+}

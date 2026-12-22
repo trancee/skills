@@ -9,7 +9,7 @@ metadata:
   createdBy: "github-copilot/gpt-6.2-sol"
   createdAt: "2026-11-22T10:33:29+01:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-18T22:06:02+01:00"
+  updatedAt: "2026-12-22T16:08:12+01:00"
 ---
 
 # Self-hosted macOS runner
@@ -19,7 +19,7 @@ metadata:
 1. Identify the target repository/organization, protected refs, allowed workflows, runner account, expected credentials, and whether it must recover before anyone logs in. Read [GitHub's self-hosted runner security guidance](https://docs.github.com/en/actions/reference/security/secure-use#hardening-for-self-hosted-runners).
 2. Use a dedicated host and non-admin account with no personal files, SSH keys, signing keys, or broad `sudo` grants. Keep public repositories, forks, and other untrusted code off persistent runners. A private repository is not enough: anyone who can cause arbitrary code to run in an eligible job must be trusted with the host and its retained state. A job not receiving GitHub secrets can still reach what the runner account can access.
 3. For one trusted private repository, consider repository scope. For a shared fleet, restrict an organization/enterprise [runner group](https://docs.github.com/en/actions/how-tos/manage-runners/self-hosted-runners/manage-access) to selected trusted repositories and, where supported, selected workflows at protected refs. Do not fall back to a broadly available default group. Labels select capabilities, not access. For jobs outside the trust boundary, use GitHub-hosted runners or disposable isolated hosts. An ephemeral runner registration limits job count; it does not wipe the Mac.
-4. Require direct approval for runner registration, group/permission changes, publishing or dispatching the smoke workflow, or permanent removal. Keep registration/removal tokens out of chat, command history, recordings, and logs. Do not disable TLS validation, Gatekeeper, or macOS privacy controls to make a runner work.
+4. Obtain direct approval for the exact host/scope before runner registration, group/permission changes, publishing or dispatching the smoke workflow, or permanent removal. Have the operator enter registration/removal tokens at the runner prompt in an unrecorded terminal. Keep TLS validation, Gatekeeper and macOS privacy controls in force; route trust, package validation and permission failures to the responsible administrator for a narrowly scoped repair.
 
 ## 2. Install and register
 

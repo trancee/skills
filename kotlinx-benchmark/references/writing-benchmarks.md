@@ -21,8 +21,8 @@ Return one computed result; use `Blackhole.consume` for several values. A Blackh
 ## Timed-boundary rules
 
 - Move fixture generation, I/O, parsing, random input creation, and cleanup outside `@Benchmark` unless measured intentionally.
-- Avoid sharing mutable state across invocations unless contention/state evolution is the subject.
-- Reset state at the correct trial/iteration/invocation level; lifecycle level behavior is richer on JVM/JMH.
+- Initialize the input fixture in `@Setup` at the level where the workload needs a fresh starting point. On JVM/JMH, choose trial, iteration, or invocation setup to match that boundary; in shared benchmarks, use a level supported by every target.
+- Keep mutable data between invocations only when the measured workload requires it, such as contention or state evolution.
 - Keep correctness assertions outside the hot path; validate equivalent outputs in ordinary tests.
 - Parameterize real size/shape cases instead of extrapolating one tiny input.
 - Benchmark end-to-end operation only when the question is end-to-end; otherwise isolate one operation and document excluded costs.

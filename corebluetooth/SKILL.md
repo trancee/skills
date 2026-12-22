@@ -9,7 +9,7 @@ metadata:
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-31T08:33:01+02:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-18T22:08:10+01:00"
+  updatedAt: "2026-12-22T16:05:23+01:00"
 ---
 
 # Core Bluetooth
@@ -26,7 +26,7 @@ Completion: roles, platforms, privacy/background requirements, state owner, call
 
 ## Step 2: Inspect the Apple project
 
-RUN from the activated skill package; `--root` points to the target repository:
+RUN the read-only inspector from the activated skill package; set `--root` to the authorized app project:
 ```bash
 python3 scripts/inspect-project.py --root path/to/target-project --json
 ```

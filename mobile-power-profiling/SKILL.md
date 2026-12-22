@@ -9,7 +9,7 @@ metadata:
   createdBy: "github-copilot/gpt-6.1-sol"
   createdAt: "2026-11-07T19:45:15+01:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-18T22:08:10+01:00"
+  updatedAt: "2026-12-22T16:08:12+01:00"
 ---
 
 # Mobile power profiling
@@ -22,7 +22,7 @@ PATHS: resolve resources from this activated package, not the app repository. Th
 2. iOS/iPadOS -> READ [references/ios.md](references/ios.md). Android -> READ [references/android.md](references/android.md). For a cross-platform comparison, run separate experiments; platform scores and sensors are not one common energy scale.
 3. RECORD metric, unit and attribution: Apple overall system battery-energy fraction/hour versus relative app subsystem impact; Android ODPM whole-device rail power versus battery-gauge observations. Select app/process explicitly where the tool supports app impact.
 4. READ [references/sources.md](references/sources.md) when reconciling the five source articles, old UI instructions, version eligibility or broad battery-saving claims. Primary platform documentation governs; numeric demonstrations are not universal thresholds.
-5. Obtain authorization before Developer Mode/debugging changes, elevated/device capture, app restarts or sharing traces. Preserve source recordings and sensitive identifiers; perform local analysis without unapproved uploads.
+5. Confirm the exact device, app and capture scope with its owner before changing debugging settings, starting device/elevated capture or restarting the app. Have the owner handle Developer Mode and on-device confirmation. Keep source recordings private and analyze locally; share only the approved trace contents with the approved recipient.
 
 DONE: the supported capture route, required signal, units, device/app identity and attribution limits are explicit. No eligible tool/device -> name that prerequisite and complete reachable analysis, not simulated measurement.
 

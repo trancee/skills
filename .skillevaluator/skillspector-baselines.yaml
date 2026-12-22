@@ -1,0 +1,15 @@
+version: 1
+baselines:
+  corebluetooth: .skillevaluator/baselines/corebluetooth.json
+  ios-device-support: .skillevaluator/baselines/ios-device-support.json
+  kotlin-api-reference: .skillevaluator/baselines/kotlin-api-reference.json
+  kotlinx-benchmark: .skillevaluator/baselines/kotlinx-benchmark.json
+  ksp: .skillevaluator/baselines/ksp.json
+  lean: .skillevaluator/baselines/lean.json
+  libacvp-json-kotlin: .skillevaluator/baselines/libacvp-json-kotlin.json
+  macos-runner: .skillevaluator/baselines/macos-runner.json
+  maven-central-publishing: .skillevaluator/baselines/maven-central-publishing.json
+  mobile-power-profiling: .skillevaluator/baselines/mobile-power-profiling.json
+  remote-xcode-signing: .skillevaluator/baselines/remote-xcode-signing.json
+  ristretto255: .skillevaluator/baselines/ristretto255.json
+  spotless: .skillevaluator/baselines/spotless.json

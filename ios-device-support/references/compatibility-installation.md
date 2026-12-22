@@ -27,9 +27,9 @@ xcodebuild -version
 xcrun --find xcodebuild
 ```
 
-If selecting another installed Xcode is required, prefer a process-scoped `DEVELOPER_DIR` ending in its `Contents/Developer` directory. Do not silently run `sudo xcode-select --switch` on a shared Mac. A Command Line Tools-only selection is not a full Xcode installation and has no iPhoneOS DeviceSupport directory.
+Select another installed Xcode with a process-scoped `DEVELOPER_DIR` ending in its `Contents/Developer` directory. Leave the host-wide selection in place. A Command Line Tools-only selection is not a full Xcode installation and has no iPhoneOS DeviceSupport directory.
 
-Unlock the intended USB device and follow normal Trust/pairing prompts. On iOS 16+, enable [Developer Mode](https://developer.apple.com/documentation/xcode/enabling-developer-mode-on-a-device) when required, including its on-device restart/confirmation. These are security decisions for the user, not settings the lookup helper changes. Old device OS versions do not have the same Developer Mode UI. Inspect the selected Xcode's Devices and Simulators or current Device Hub and installed tool help; do not assume CoreDevice discovers every legacy phone.
+Have the device owner unlock the intended USB device and respond to Trust/pairing prompts. If iOS 16+ requires [Developer Mode](https://developer.apple.com/documentation/xcode/enabling-developer-mode-on-a-device), the owner completes the Settings flow, including restart and on-device confirmation. The lookup helper only queries existing state. Inspect the selected Xcode's Devices and Simulators or Device Hub and installed tool help: older devices may be invisible to CoreDevice and use different setup UI.
 
 ## Repository comparison and modern-image boundary
 

@@ -1,0 +1,145 @@
+{
+  "version": 2,
+  "scanner_version": "2.13.7",
+  "rules": [],
+  "fingerprints": [
+    {
+      "hash": "sha256:f3022d1c6309e64f24611fe6662b23aeefade40ee78c53bcf844cdbc37d5452b",
+      "rule_id": "AST4",
+      "file": "scripts/find-support.py",
+      "reason": "Runs a fixed device-info argv without a shell or pairing, with a 15-second deadline; consumes output locally."
+    },
+    {
+      "hash": "sha256:e8995e6bccd8bb99d087e318ffe6f1a325c4274b6753d646ef38f1aa21ce5b9a",
+      "rule_id": "AST4",
+      "file": "scripts/find-support.py",
+      "reason": "Runs a fixed device-info argv without a shell or pairing, with a 15-second deadline; consumes output locally."
+    },
+    {
+      "hash": "sha256:01ab70737610a808b365ab99f5f50091eec47cc2672703ff115ddbe8b6f99046",
+      "rule_id": "AST7",
+      "file": "scripts/find-support.py",
+      "reason": "Selects the parsed ref argument for one of two fixed public inventory sources; dispatches no dynamic code."
+    },
+    {
+      "hash": "sha256:fc0259de9602cef91e81c86e8f98dc21300feeb6f7421409f4072e4fcea81838",
+      "rule_id": "LP3",
+      "file": "SKILL.md",
+      "reason": "Local device metadata and public inventory are explicit inputs; normal tool approvals still apply."
+    },
+    {
+      "hash": "sha256:9e8bee37e698f4fbe9b147002fd553500da6f7c09fe83d5b07173a5091880536",
+      "rule_id": "E1",
+      "file": "scripts/find-support.py",
+      "reason": "Requests public GitHub inventory only. The HTTPS host is fixed and local device metadata is not sent."
+    },
+    {
+      "hash": "sha256:10bdb8778459c077e0dedb475ccdd9af01cd7561eb89a43ea58165c6e4ac76ad",
+      "rule_id": "E1",
+      "file": "scripts/find-support.py",
+      "reason": "Requests public GitHub inventory only. The HTTPS host is fixed and local device metadata is not sent."
+    },
+    {
+      "hash": "sha256:05e40defad15c2a675d8bbbe81617650b599eb4b944460865af0d31e52585b67",
+      "rule_id": "RA2",
+      "file": "SKILL.md",
+      "reason": "The plist is device identity data read for compatibility, not startup configuration."
+    },
+    {
+      "hash": "sha256:80c4027f8943cde5dd50427c109bc057d3a0f5b75219b2421e8f758861c01dc5",
+      "rule_id": "RA2",
+      "file": "SKILL.md",
+      "reason": "The plist is device identity data read for compatibility, not startup configuration."
+    },
+    {
+      "hash": "sha256:6416fc6d51c77026d118a1344e66bd4af85304f953bcf15df519677f57aae94b",
+      "rule_id": "RA2",
+      "file": "SKILL.md",
+      "reason": "The plist is device identity data read for compatibility, not startup configuration."
+    },
+    {
+      "hash": "sha256:5c795812ea51dc51bfe928a8266f2ba8f1416f01d25d8a1e959990c4a51506bd",
+      "rule_id": "RA2",
+      "file": "SKILL.md",
+      "reason": "The plist is device identity data read for compatibility, not startup configuration."
+    },
+    {
+      "hash": "sha256:b7b217463001f3356c0ae2e2f2f182aa0443169dc6d49d9bdd2da661d72dfb7a",
+      "rule_id": "RA2",
+      "file": "references/selection-and-verification.md",
+      "reason": "The plist is a local device inventory input; it does not register a service."
+    },
+    {
+      "hash": "sha256:b02987e7a902c16bc2a7cc1ae4f33b8324d48222480d88602682ed5965e057b8",
+      "rule_id": "RA2",
+      "file": "references/selection-and-verification.md",
+      "reason": "The plist is a local device inventory input; it does not register a service."
+    },
+    {
+      "hash": "sha256:b1acab97e423dcc6f278880736e0bd7dfde986b1758023ab45f327bc5a58475f",
+      "rule_id": "RA2",
+      "file": "references/selection-and-verification.md",
+      "reason": "The plist is a local device inventory input; it does not register a service."
+    },
+    {
+      "hash": "sha256:5c05a2434d0021d387e52e7c262b846e3554591bb3693b7869c7a8b1a41ae60d",
+      "rule_id": "RA2",
+      "file": "references/selection-and-verification.md",
+      "reason": "The plist is a local device inventory input; it does not register a service."
+    },
+    {
+      "hash": "sha256:130f02875eee8f8102201dd7e8e914f8cd3e3e1286be08a808e56cdb4e69c88a",
+      "rule_id": "RA2",
+      "file": "references/selection-and-verification.md",
+      "reason": "The plist is a local device inventory input; it does not register a service."
+    },
+    {
+      "hash": "sha256:4ca862562d86728197125a62ee420c0b69b87ba5715c8d462aee0f6b168a16ab",
+      "rule_id": "RA2",
+      "file": "references/selection-and-verification.md",
+      "reason": "The plist is a local device inventory input; it does not register a service."
+    },
+    {
+      "hash": "sha256:a5bd9821af013272f88affe47c10ef1d73a2a6bad2f9ee881a77bf20ad4d34f6",
+      "rule_id": "RA2",
+      "file": "scripts/find-support.py",
+      "reason": "Reads or parses device metadata as a property list; installs no service or persistent configuration."
+    },
+    {
+      "hash": "sha256:ff5e90ddd23dc2964bf7954cdcaa23a6c31391124d8737471a4207c04514ff92",
+      "rule_id": "RA2",
+      "file": "scripts/find-support.py",
+      "reason": "Reads or parses device metadata as a property list; installs no service or persistent configuration."
+    },
+    {
+      "hash": "sha256:a2a9caaecc24399602f428d35ef2aee37506c3710753503947524cb60e098192",
+      "rule_id": "RA2",
+      "file": "scripts/find-support.py",
+      "reason": "Reads or parses device metadata as a property list; installs no service or persistent configuration."
+    },
+    {
+      "hash": "sha256:c7e3b4411e42fddae046f2e74f55fd7ea716f91dd191e515ae83896c80915b83",
+      "rule_id": "RA2",
+      "file": "scripts/find-support.py",
+      "reason": "Reads or parses device metadata as a property list; installs no service or persistent configuration."
+    },
+    {
+      "hash": "sha256:329b68e0b4014e4b1bc513b6e5a95742e5d8806cea6ccd1ea59fa36624c77aed",
+      "rule_id": "RA2",
+      "file": "scripts/find-support.py",
+      "reason": "Reads or parses device metadata as a property list; installs no service or persistent configuration."
+    },
+    {
+      "hash": "sha256:4cdb951cca68875af60a3a68857c855ad8ea7c60ca988c4253ece4963c0343e6",
+      "rule_id": "RA2",
+      "file": "scripts/find-support.py",
+      "reason": "Reads or parses device metadata as a property list; installs no service or persistent configuration."
+    },
+    {
+      "hash": "sha256:31fedacb80bfc11c0286d8269fa83e56866f7df4bdc70c96ec369fa2af8f2c0c",
+      "rule_id": "RA2",
+      "file": "scripts/find-support.py",
+      "reason": "Reads or parses device metadata as a property list; installs no service or persistent configuration."
+    }
+  ]
+}

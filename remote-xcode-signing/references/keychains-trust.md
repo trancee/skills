@@ -23,86 +23,115 @@ Use these as evidence to inspect chain discovery, not a universal instruction to
 
 ## Dedicated CI keychain
 
-Prerequisites: authorized `.p12`, its password, a fresh keychain password, trusted full Xcode, dedicated account, Python 3 for the search-list snapshot snippets, and serialized jobs under that account. A unique keychain does not isolate the **per-user global search list**.
+1. Approve the exact Mac, dedicated non-admin account, identity, key-use permissions and search-list change. Use only a reviewed build revision and dependencies: jobs and tools running as the signing account can use its unlocked identity. Keep the existing default keychain and System Default trust.
+2. Prefer an owner-provisioned signing identity or a reviewed credential integration that keeps passwords out of process arguments. **The unattended CLI example passes passwords as argv to `security`.** Use it only if the owner explicitly accepts this exposure on an isolated Mac with trusted local processes and no command recording. A CI masking rule does not protect process arguments. If the owner declines or isolation cannot be guaranteed, use the provisioned identity/integration instead.
+3. For that CLI path, have the Mac's secret manager stage the approved single-identity `.p12` and two private single-line, newline-terminated password files (mode `0600`) in job-owned storage. Supply only their absolute paths as `P12_FILE`, `KC_PASSWORD_FILE` (fresh job keychain password), and `P12_PASSWORD_FILE`. Arrange provider teardown of those staged files on success or failure. Use a private, unrecorded job; keep password values out of source, environment exports, command templates, logs and chat. The setup subshell drops its shell-local values before any build step.
+4. Reserve the account for the whole job, including probe/archive/export and cleanup. Every signing job on that host/account must take the same atomic lock in the account's private home; coordinate GUI, SSH and maintenance activity that does not take this lock. CI concurrency groups limited to a repository cannot protect the host's per-user search list. If the account cannot be reserved, use a separate account/host. Choose a positive, bounded `JOB_UNLOCK_SECONDS` for the expected job duration; the account lock remains held until cleanup regardless of the keychain unlock timeout.
 
-Security changes require approval of the exact account, identity, and scope. Secret manager injection is outside the package: never place real values in source/chat/logs. Disable shell tracing (`set +x`), history capture and command logging. **CLI password flags below expand secrets into process arguments**; environment variables do not eliminate that exposure. Use an isolated runner with trusted processes or an approved Security-framework integration/interactive provisioning if that exposure is unacceptable.
-
-Use the keychain's actual password, not an assumed current macOS login password. `-D` selects key description; verify actual key attributes before matching. The documented codesign requirement is `apple:`; this research does not establish a `codesign:` token as necessary.
-
-Run on the Mac inside the authorized job, not on the SSH client:
+Run the following in a fresh Bash job on the approved Mac, with Python 3 available. Keep the probe and archive/export in the same job shell and wait for dependent processes before exiting it:
 
 ```bash
-set -e
 set +x
+set -euo pipefail
 umask 077
-: "${KC_PASSWORD:?inject job keychain password privately}"
-: "${P12_PASSWORD:?inject PKCS12 password privately}"
-: "${P12_FILE:?absolute authorized PKCS12 path}"
-JOB_DIR=$(mktemp -d "${TMPDIR:-/tmp}/remote-xcode-sign.XXXXXX")
-KEYCHAIN="$JOB_DIR/build.keychain-db"
-SEARCH_SNAPSHOT="$JOB_DIR/original-search-list.json"
+: "${P12_FILE:?absolute path to job-staged PKCS12}"
+: "${KC_PASSWORD_FILE:?absolute path to job-staged keychain password file}"
+: "${P12_PASSWORD_FILE:?absolute path to job-staged PKCS12 password file}"
+: "${JOB_UNLOCK_SECONDS:?authorized keychain unlock duration in seconds}"
+if ! [[ $JOB_UNLOCK_SECONDS =~ ^[1-9][0-9]{0,4}$ ]]; then
+    printf '%s\n' 'Set JOB_UNLOCK_SECONDS to a positive duration of at most five digits.' >&2
+    exit 1
+fi
 
-python3 - "$SEARCH_SNAPSHOT" <<'PY'
-import json, shlex, subprocess, sys
-original = shlex.split(subprocess.check_output(
-    ["security", "list-keychains", "-d", "user"], text=True))
-with open(sys.argv[1], "x", encoding="utf-8") as output:
-    json.dump(original, output)
-PY
+JOB_DIR="$HOME/.remote-xcode-signing.lock"
+if ! mkdir "$JOB_DIR"; then
+    printf '%s\n' 'Cannot acquire the signing-account lock; check with the Mac operator.' >&2
+    exit 1
+fi
+KEYCHAIN="$JOB_DIR/build.keychain-db"
+SEARCH_SNAPSHOT="$JOB_DIR/search-list.before"
+DEFAULT_SNAPSHOT="$JOB_DIR/default-keychain.before"
+snapshot_ready=0
+
+default_unchanged() {
+    /usr/bin/security default-keychain -d user | cmp -s "$DEFAULT_SNAPSHOT" -
+}
 
 cleanup() {
-    original_status=$?
-    trap - EXIT INT TERM
+    job_status=$?
+    trap - EXIT
+    trap '' INT TERM
     set +e
-    if [ -f "$SEARCH_SNAPSHOT" ]; then
-        python3 - "$SEARCH_SNAPSHOT" <<'PY'
-import json, subprocess, sys
-with open(sys.argv[1], encoding="utf-8") as source:
-    original = json.load(source)
-subprocess.run(["security", "list-keychains", "-d", "user", "-s", *original], check=True)
-PY
-        if [ $? -ne 0 ]; then
-            security lock-keychain "$KEYCHAIN" >/dev/null 2>&1
-            printf '%s\n' "Search-list restoration failed; private snapshot retained at $SEARCH_SNAPSHOT" >&2
-            [ "$original_status" -ne 0 ] || original_status=1
-            exit "$original_status"
+    cleanup_ok=1
+    if [ -f "$KEYCHAIN" ]; then
+        if ! default_unchanged || ! /usr/bin/security delete-keychain "$KEYCHAIN"; then
+            /usr/bin/security lock-keychain "$KEYCHAIN" >/dev/null 2>&1
+            cleanup_ok=0
         fi
     fi
-    if [ -f "$KEYCHAIN" ] && ! security delete-keychain "$KEYCHAIN"; then
-        printf '%s\n' "Job-keychain deletion failed; private state retained at $JOB_DIR" >&2
-        [ "$original_status" -ne 0 ] || original_status=1
-        exit "$original_status"
+    if (( snapshot_ready )) && ! {
+        default_unchanged && /usr/bin/security list-keychains -d user | cmp -s "$SEARCH_SNAPSHOT" -
+    }; then
+        cleanup_ok=0
     fi
-    # JOB_DIR was created exclusively by this job and contains no build artifacts.
-    if ! rm -rf "$JOB_DIR"; then
-        [ "$original_status" -ne 0 ] || original_status=1
+    if (( cleanup_ok )) && rm -rf "$JOB_DIR"; then
+        exit "$job_status"
     fi
-    exit "$original_status"
+    printf '%s\n' 'Signing cleanup incomplete; account lock and private state retained for the Mac operator.' >&2
+    if (( job_status == 0 )); then job_status=1; fi
+    exit "$job_status"
 }
 trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
-security create-keychain -p "$KC_PASSWORD" "$KEYCHAIN"
-security set-keychain-settings -lut 21600 "$KEYCHAIN"
-security unlock-keychain -p "$KC_PASSWORD" "$KEYCHAIN"
-security import "$P12_FILE" -k "$KEYCHAIN" -P "$P12_PASSWORD" -T /usr/bin/codesign
-security set-key-partition-list -S apple-tool:,apple: -s -k "$KC_PASSWORD" "$KEYCHAIN"
+/usr/bin/security default-keychain -d user > "$DEFAULT_SNAPSHOT"
+/usr/bin/security list-keychains -d user > "$SEARCH_SNAPSHOT"
+snapshot_ready=1
 
+(
+    set +a
+    unset kc_password p12_password
+    IFS= read -r kc_password < "$KC_PASSWORD_FILE"
+    IFS= read -r p12_password < "$P12_PASSWORD_FILE"
+    : "${kc_password:?empty keychain password}"
+    : "${p12_password:?empty PKCS12 password}"
+    /usr/bin/security create-keychain -p "$kc_password" "$KEYCHAIN"
+    /usr/bin/security set-keychain-settings -lut "$JOB_UNLOCK_SECONDS" "$KEYCHAIN"
+    /usr/bin/security unlock-keychain -p "$kc_password" "$KEYCHAIN"
+    /usr/bin/security import "$P12_FILE" -k "$KEYCHAIN" -P "$p12_password" -T /usr/bin/codesign
+    /usr/bin/security set-key-partition-list -S apple-tool:,apple: -s -k "$kc_password" "$KEYCHAIN"
+)
+unset P12_FILE KC_PASSWORD_FILE P12_PASSWORD_FILE
+
+if ! default_unchanged; then
+    printf '%s\n' 'Default keychain changed during setup; stop and have the operator inspect it.' >&2
+    exit 1
+fi
 python3 - "$SEARCH_SNAPSHOT" "$KEYCHAIN" <<'PY'
-import json, subprocess, sys
-with open(sys.argv[1], encoding="utf-8") as source:
-    original = json.load(source)
-subprocess.run(["security", "list-keychains", "-d", "user", "-s", sys.argv[2], *original], check=True)
+import os, subprocess, sys
+from pathlib import Path
+
+command = ["/usr/bin/security", "list-keychains", "-d", "user"]
+original = Path(sys.argv[1]).read_bytes()
+if original != subprocess.check_output(command):
+    raise SystemExit("User search list changed during setup; stop and have the operator inspect it.")
+paths = []
+for line in original.splitlines():
+    quoted = line.strip()
+    if not quoted.startswith(b'"/') or not quoted.endswith(b'"') or b'"' in quoted[1:-1]:
+        raise SystemExit("Unexpected keychain path format; stop and have the operator inspect it.")
+    paths.append(os.fsdecode(quoted[1:-1]))
+subprocess.run([*command, "-s", sys.argv[2], *paths], check=True)
 PY
 
-security find-identity -v -p codesigning "$KEYCHAIN"
-# Continue with the approved signing probe/build while this shell/job remains alive.
+/usr/bin/security find-identity -v -p codesigning "$KEYCHAIN"
+# Continue with the approved signing probe, archive and export in this job shell.
 ```
 
-This is the CI keychain setup/teardown sequence, not a whole build runner. Keep it in the same job shell as probe/archive/export. Select timeout from job duration; the six-hour example is not an unlimited unlock. Do not use `security import -A`; partition-list changes affect matching keys, so this keychain must contain only the intended job identity. No default-keychain mutation is needed here. Persisting the secret outside the job keychain or extending unlock on login/System needs separate policy.
+The job keychain must hold only the intended identity: `-T /usr/bin/codesign` grants access to that tool and the partition-list command changes matching signing keys in this keychain. The `security` manual documents `apple:` for codesign; `-D` matches a key description, not necessarily the certificate's common name. Keep the unlock bounded and stage profile changes under the same account reservation.
 
-Cleanup restores the captured list and deletes only the job keychain/temp directory. If restoration fails, retain the private snapshot for operator repair rather than treating cleanup as successful; a production job wrapper must surface that failure. SIGKILL/power loss cannot execute shell traps: retain a narrowly scoped stale-job cleanup policy and bounded unlock settings. Never purge all keychains/profiles as recovery.
+[`delete-keychain`](https://keith.github.io/xcode-man-pages/security.1.html) removes the job's keychain and its search-list entry. Cleanup verifies the prior list and default instead of overwriting them with a snapshot. If state changed unexpectedly, cleanup exits unsuccessfully and retains the private lock directory for the operator. On SIGKILL or power loss, the directory remains; the operator must confirm the job and its children are gone, inspect the saved/current state, and remove only the stale job entry, keychain and lock after review. Keep all other jobs off the account until that review is complete.
 
 ## Prove private-key use
 
@@ -115,4 +144,4 @@ codesign --force --sign "$SIGNING_IDENTITY" --keychain "$KEYCHAIN" "$JOB_DIR/sig
 codesign --verify --strict --verbose=2 "$JOB_DIR/signing-probe"
 ```
 
-Only sign the disposable copy. Do not run it or modify the original system binary. This proves the selected private-key signing operation in the current SSH session; it does not prove iOS provisioning or deployment. Use Xcode to sign the app and embedded targets; never repair their signatures by blindly re-signing everything with `codesign --deep`.
+Sign and verify only the disposable copy; leave the original system binary unchanged. This proves the selected private-key signing operation in the current SSH session, not iOS provisioning or deployment. Use Xcode and the reviewed per-target settings to sign the app and embedded targets.

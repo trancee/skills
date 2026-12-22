@@ -9,7 +9,7 @@ metadata:
   createdBy: "github-copilot/gpt-6.1-sol"
   createdAt: "2026-10-07T12:13:08+02:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-18T22:08:10+01:00"
+  updatedAt: "2026-12-22T16:11:05+01:00"
 ---
 
 # Remote Xcode signing
@@ -17,7 +17,7 @@ metadata:
 ## 1. Contract and transport
 
 1. RECORD remote SSH alias/account, repository revision/path, full Xcode path/version, project or workspace, shared scheme, configuration, app/extensions, Team ID, bundle IDs, distribution method, and manual/automatic signing policy.
-2. USE the same non-root account for keychain provisioning, SSH build, and any Xcode/MCP session. Use trusted SSH host keys and noninteractive authentication; no agent forwarding or host-key-check bypass by default.
+2. USE the same dedicated non-admin account for keychain provisioning, SSH build, and any Xcode/MCP session. Verify the host key independently with the Mac operator before pinning it; require strict host-key checking, batch authentication and `ForwardAgent=no`. On a mismatch, stop and have the operator verify the intended Mac and any key rotation.
 3. SELECT direct `xcodebuild` for reproducible archive/export. MCP is optional agent orchestration, not a signing prerequisite or credential manager.
 4. READ `references/source-evidence.md` when reconciling the supplied guides, trust errors, or claims about headless MCP.
 5. REQUIRE explicit authorization before importing private keys, changing certificate trust/search lists, enabling MCP permissions, registering devices, or contacting Apple's provisioning service. Keep publishing/upload outside this workflow.
@@ -45,8 +45,8 @@ READ `references/keychains-trust.md` before keychain/profile changes.
 1. PREFER a dedicated CI user plus a job-owned file-based keychain containing only the intended signing identity. A `.cer` without its matching private key cannot sign; provision an authorized `.p12` or existing usable identity.
 2. SEPARATE three failures: certificate chain/trust, locked keychain, private-key ACL/partition access. Unlocking alone cannot repair all three.
 3. VERIFY the leaf's issuer, validity, EKU, and matching Apple intermediate. Preserve System Default trust. The supplied threads' WWDR G3 System-keychain workaround is historical evidence, not permission to install arbitrary roots or always-trust everything.
-4. CONFIGURE narrow `/usr/bin/codesign` access and the documented `apple:` partition on the job key; no `security import -A`, blanket login/System-key ACL changes, or permanently unlocked login keychain.
-5. PRESERVE/restore the user's exact keychain search list; serialize builds sharing that account. Stage profiles per target; never apply one profile globally to app and extensions.
+4. CONFIGURE `/usr/bin/codesign` access and the documented `apple:` partition on the intended job key only. Prefer owner-provisioned identities or a reviewed credential integration; the reference's CLI password arguments require separate approval of process-argument exposure on an isolated Mac.
+5. HOLD exclusive access to the account's signing state from setup through archive, export and cleanup. Use the reference's host-local lock for search-list changes and remove only the job entry on teardown; leave the default unchanged. Stage profiles per target.
 6. RUN `security find-identity -v -p codesigning` and a real disposable Mach-O signing probe in the same SSH context. A visible identity is insufficient until private-key signing succeeds without a dialog.
 
 Gate: correct identity/chain and profiles; noninteractive key use succeeds in SSH; state-restoration ownership explicit.
@@ -70,7 +70,7 @@ READ `references/mcp-over-ssh.md` before choosing/configuring any server.
 
 1. DISTINGUISH Apple `xcrun mcpbridge`, historical Xcode 27 early headless-preview evidence, MobileBuildMCP (formerly XcodeBuildMCP), and separately named third-party servers. The preview is not the current documented stable bridge contract.
 2. LAUNCH stdio servers on the Mac through `ssh -T`; no PTY or stdout banners. Configure remote absolute executable paths, working directory, and environment; local client env is not automatically transmitted by SSH.
-3. APPLE documented bridge -> approved Intelligence setting plus open Xcode/project in the intended user session. Historical headless-preview experiments require independent verification of the exact installed release, help/status, transport, and narrowly authorized permissions; never infer stable support or enable all-agent access as an implicit workaround.
+3. APPLE documented bridge -> have the remote user approve the Intelligence setting and open the intended project in Xcode. For a historical headless-preview experiment, verify the exact installed release, help/status, transport and approved narrow scope. If that release cannot enforce the approved scope, use direct `xcodebuild`.
 4. MOBILEBUILDMCP -> pin release, opt out of telemetry if required, advertise only needed workflows, and keep signing assets configured independently.
 5. VERIFY MCP initialize/tools-list, select the intended project/scheme, then exercise one allowed build. Archive/export/signing capabilities must be present in that exact server's tools; otherwise use the direct CLI workflow, not an invented MCP operation.
 
@@ -78,7 +78,7 @@ Gate: authenticated SSH stdio works; server capabilities/permissions explicit; s
 
 ## 6. Restore and report
 
-1. RESTORE search-list/default state changed by this job; remove only job-owned profiles/keychain/secrets after dependent processes finish. Do not delete pre-existing identities/profiles.
+1. WAIT for dependent processes to finish. Remove only job-owned profiles, keychain and secrets; verify the original keychain list/default before releasing the account lock. If the state differs, retain the private evidence for the Mac operator rather than replacing newer settings with the snapshot.
 2. COPY `assets/remote-build-report.md`; fill source revision, host/toolchain, settings, signing probe, archive/export, signature/profile verification, MCP branch, cleanup, and limits without credential values.
 3. NO accessible Mac, signing assets, or device -> finish configuration/source checks and identify exactly which execution evidence remains unavailable. Linux checks cannot establish macOS signing success.
 
@@ -90,5 +90,5 @@ Gate: authenticated SSH stdio works; server capabilities/permissions explicit; s
 - No valid identity -> matching private key, certificate validity/EKU/chain, search list, account, and installed Apple intermediates.
 - Profile mismatch -> per-target team/bundle ID/certificate/entitlements/expiry/device/distribution; not one global profile override.
 - MCP works but signing fails -> repair keychain/provisioning in the same remote account; MCP is not a trust bypass.
-- MCP reports no Xcode/project -> satisfy the current documented consent/open-project prerequisites; any historical headless-preview experiment needs exact-version verification. Do not edit private permission JSON to force access.
+- MCP reports no Xcode/project -> have the remote user confirm consent in the documented Xcode settings and open the intended project. Use direct `xcodebuild` when the required session or approved narrow access is unavailable.
 - MCP stdio parse failure -> remove PTY/startup stdout noise; keep diagnostics on stderr; test host authentication separately.

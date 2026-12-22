@@ -1,0 +1,19 @@
+{
+  "version": 2,
+  "scanner_version": "2.13.7",
+  "rules": [],
+  "fingerprints": [
+    {
+      "hash": "sha256:5a128f427a9400bea330f0fa0414dad17cd29534f6f8e75bae5e106855477268",
+      "rule_id": "LP3",
+      "file": "SKILL.md",
+      "reason": "The inspector reads bounded local publishing configuration; normal tool approvals still apply."
+    },
+    {
+      "hash": "sha256:9767629b89cba1ae83fbc28125a9275a69e8deb56a12eb5e595a57faf31fdad7",
+      "rule_id": "PE3",
+      "file": "scripts/inspect-project.py",
+      "reason": "The regex recognizes a Gradle signing property name. The inspector does not open the keyring it names and emits only config paths."
+    }
+  ]
+}

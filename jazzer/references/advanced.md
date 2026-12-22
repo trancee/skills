@@ -38,7 +38,7 @@ bazel build //:jazzer_release
 bazel test //...
 ```
 
-The release target produces `bazel-bin/jazzer_release.tar.gz`. Honor that checkout's toolchains/dependency requirements; source build may download significant dependencies. Default tests exclude `dangerous` tags; do not clear test tag filters without explicit authorization and an adequate isolated environment, because tests can execute arbitrary commands or contact random addresses.
+The release target produces `bazel-bin/jazzer_release.tar.gz`. Honor that checkout's toolchain and dependency requirements; source builds may download significant dependencies. Keep the default Bazel tag filters, which exclude `dangerous` tests. Run a specific excluded test only with explicit authorization and an environment that confines subprocesses and file access to disposable fixtures and restricts network access to designated test endpoints.
 
 Android builds exist upstream but require separate SDK/NDK/ART setup and are not this skill's desktop JVM workflow. For internal debug runs use documented Bazel debug config; for external JVM debugging use an authorized local JDWP listener and inspect it rather than exposing an unauthenticated debugger publicly.
 

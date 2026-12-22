@@ -1,0 +1,19 @@
+{
+  "version": 2,
+  "scanner_version": "2.13.7",
+  "rules": [],
+  "fingerprints": [
+    {
+      "hash": "sha256:93742214abd4a2e4c1b2d1139e854a3d826380bcdc10e8846def935b3a9ec74a",
+      "rule_id": "LP3",
+      "file": "SKILL.md",
+      "reason": "The inspector reads local Gradle configuration; normal tool approvals still apply."
+    },
+    {
+      "hash": "sha256:d5b7ff9d41ab84d245a62b8159da0159265f1e62c735277eaec4b4c19d35cfb8",
+      "rule_id": "YR4",
+      "file": "references/processor-api.md",
+      "reason": "The match spans KSP context parameters and a pinned Google source link, not an MCP tool schema."
+    }
+  ]
+}

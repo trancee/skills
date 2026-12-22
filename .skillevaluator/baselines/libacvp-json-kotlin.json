@@ -1,0 +1,13 @@
+{
+  "version": 2,
+  "scanner_version": "2.13.7",
+  "rules": [],
+  "fingerprints": [
+    {
+      "hash": "sha256:446b93a675006d5beb45f2f8cbaabd28a036b15c676932b7332fadd67c35fe56",
+      "rule_id": "LP3",
+      "file": "SKILL.md",
+      "reason": "The skill reads explicitly selected ACVP JSON artifacts; normal tool approvals still apply."
+    }
+  ]
+}

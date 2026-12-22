@@ -1,0 +1,13 @@
+{
+  "version": 2,
+  "scanner_version": "2.13.7",
+  "rules": [],
+  "fingerprints": [
+    {
+      "hash": "sha256:ede9dacdbe1f5250ef0159a37743801dbea1fd86625a1d25ced001b38a81b596",
+      "rule_id": "LP3",
+      "file": "SKILL.md",
+      "reason": "The inspector reads local build and benchmark configuration; normal tool approvals still apply."
+    }
+  ]
+}

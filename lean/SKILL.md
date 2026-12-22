@@ -9,7 +9,7 @@ metadata:
   createdBy: "github-copilot/gpt-6.1-sol"
   createdAt: "2026-10-18T15:57:54+02:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-18T22:06:02+01:00"
+  updatedAt: "2026-12-22T16:05:23+01:00"
 ---
 
 # Lean 4 programming and proof development
@@ -57,7 +57,7 @@ Gate: every changed declaration elaborates with the intended type and all proof 
    python3 scripts/check-axioms.py --project path/to/package \
      --module Verified --theorem SkillDemo.count_append --json
    ```
-   It builds the specified modules, queries Lean, and rejects assumptions outside the standard policy. Read its `--help` for limits. This is ordinary build/axiom evidence, **not** a sandbox, independent checker, or proof of statement intent.
+   Use the helper with a reviewed project and a trusted Lake executable: it builds the specified modules, queries Lean, and rejects assumptions outside the standard policy. Read its `--help` for limits. This is ordinary build/axiom evidence, **not** a sandbox, independent checker, or proof of statement intent.
 3. Lean 4.35+ higher-assurance route -> use `lake check` for default-target export/kernel/axiom validation; use `lake comparator` against a trusted challenge when the exact theorem identity matters. Follow the trust reference for coverage, external checkers, platform prerequisites and exit statuses. A blocked check is not a rejected theorem or an accepted proof; keep the sandbox enabled.
 4. Execute changed programs with meaningful positive, boundary and error inputs; observe stdout/stderr/exit codes. Check runtime behavior separately from theorem checking. Keep consumer tests only where they protect a real invariant or plausible bug.
 5. Copy `assets/validation-report.md`; report exact toolchain/imports/targets, theorem statements, axiom sets, executed cases, checker results and remaining assumptions. Distinguish formal proof, runtime observation, and unverified external correspondence.

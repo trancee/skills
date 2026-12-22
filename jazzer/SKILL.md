@@ -8,8 +8,8 @@ metadata:
   sourceVersion: "v0.30.0 @ dd9416b74d263b56fc848cd782b061baf5f962a6; docs accessed 2026-11-08"
   createdBy: "github-copilot/gpt-6.1-sol"
   createdAt: "2026-11-08T14:19:29+01:00"
-  updatedBy: "github-copilot/gpt-6.1-sol"
-  updatedAt: "2026-11-08T14:19:29+01:00"
+  updatedBy: "github-copilot/gpt-6.2-sol"
+  updatedAt: "2026-12-22T16:05:23+01:00"
 ---
 
 # Jazzer
@@ -59,5 +59,5 @@ DONE: the campaign's actual executed targets, budget/termination, coverage bound
 - JUnit reports no fuzzing -> inspect selected method, environment forwarding, Jupiter discovery and Gradle caching; one JVM fuzzes one selected method.
 - No structured mutator or ignored seed -> choose supported types/serialization and confirm startup seed execution; do not count warnings/skips as coverage.
 - Crash not in expected resources -> inspect actual working-directory fallback and output logs; preserve binary artifacts before migrating them.
-- Replay is flaky -> capture/reset state or encode the necessary operation sequence; changing random seed alone is not a fix.
+- Replay is flaky -> start each replay from the same fixture state. If the failure depends on earlier operations, encode that sequence in the replay input; changing the random seed alone leaves the state dependency unresolved.
 - Detector fires on legitimate test infrastructure -> establish narrowly scoped, authorized resources with the release API; retain the security property and instrumented verification.

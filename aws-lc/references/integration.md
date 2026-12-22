@@ -53,7 +53,7 @@ Read [the release notes](https://github.com/aws/aws-lc/releases/tag/v5.12.0) and
 
 - `EVP_HPKE_KEY` now owns heap key material; its 64-bit size shrank from 4808 bytes in v5.9.0–v5.11.0 to 72. **v5.12.0 headers against those older libraries can overwrite the smaller object.** Upgrade headers/libraries/callers together, including FFI layouts.
 - Release live material with `EVP_HPKE_KEY_cleanup` before init/generate/copy into the same destination and on completion. Cleanup requires a zeroed or initialized object. Use `EVP_HPKE_KEY_copy` or `EVP_HPKE_KEY_move`; struct assignment/`memcpy` duplicates ownership and can double-free/use-after-free. Move destinations must be zeroed/initialized. `EVP_HPKE_MAX_EXPANDED_PRIVATE_KEY_LENGTH` was removed.
-- AES-XTS accepts one complete data unit per operation. Repeated non-empty calls on an already-used context fail; reinitialize with a key or IV for the next unit. All-NULL reinit does not reset state.
+- For AES-XTS, submit one complete data unit per operation. Before processing the next unit on the same cipher context, reinitialize it with a non-NULL key or IV. An all-NULL reinitialization leaves the context used, so another non-empty update fails.
 - Reparsing an existing X509 clears `ex_data` and auxiliary metadata and invokes free callbacks; reattach application metadata if needed.
 - Restricted RSA-PSS AUTO verification enforces the key's minimum salt length.
 - The `SHA256` cipher-list selector matches HMAC-SHA256 suites, no longer AEAD/SHA1 suites; assert the actual negotiated/permitted list if the consumer uses it.

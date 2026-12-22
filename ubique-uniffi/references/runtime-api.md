@@ -42,7 +42,7 @@ Sources: [custom types](https://docs.oxikt.dev/guide/features/custom-types/), [s
 ## Multi-module invariants and dependency edits
 
 1. Keep one Kotlin owner/package per Cargo crate and `generateBindingsForExternalCrates=false` for owned dependencies. A third-party UniFFI crate without a Kotlin module uses the separate external-types branch.
-2. Build every module against identical shared-crate source/version/features and the same shared runtime. Each library embeds the shared crate; mismatched layouts can silently corrupt memory, and runtime checks do not detect them all.
+2. Build every module against the same shared runtime and identical shared-crate source, version, and enabled features so the embedded copies agree on ABI layouts. Verify these inputs for every loaded library; runtime checks can pass despite a shared-crate layout mismatch, and calls across that mismatch can violate memory safety.
 3. Shared records serialize at each crossing; objects retain shared type identity and route through compatible shared-crate code. This is composition, not elimination of all transfer costs.
 4. Preserve shared `common.h` identities across runtime and generated headers. Native static libraries contain repeated shared-crate symbols; the plugin handles multiple definitions on Linux/Windows and the Apple linker accepts them.
 5. Mirror Cargo dependencies in Kotlin dependencies; use `api` when the shared types occur in public signatures.

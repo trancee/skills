@@ -9,7 +9,7 @@ metadata:
   createdBy: "github-copilot/gpt-6.1-sol"
   createdAt: "2026-10-27T21:07:39+00:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-22T15:53:07+01:00"
+  updatedAt: "2026-12-22T16:08:12+01:00"
 ---
 
 # Find the right iPhone DeviceSupport candidate
@@ -20,8 +20,8 @@ Resolve bundled files from this skill root. Use [filsv/iOSDeviceSupport](https:/
 
 1. Record the connected device's exact **ProductVersion and BuildVersion**, selected Xcode version/build and developer directory, macOS version, and first relevant prepare/install/debug error. A model name or iOS major alone cannot select a support image.
 2. Read `references/compatibility-installation.md` before proposing a repair. Compare Apple's **Device Support** range for that Xcode, not its SDK, deployment target or simulator range. If the device OS was genuinely dropped, prefer a supported older Xcode plus compatible macOS/host; copying a DDI cannot restore a removed protocol stack or official support.
-3. Distinguish trust/pairing/locked-device or USB failure from a missing legacy image, modern image personalization, or signing/build error. Follow normal user-reviewed trust/Developer Mode setup; do not bypass approval or modify global Xcode settings.
-4. Identify the selected installation with the session's `DEVELOPER_DIR` or `xcode-select -p`; verify `xcodebuild -version` under that selection. Never assume `/Applications/Xcode.app` when beta/older Xcodes coexist. Do not query or modify the wrong Mac in remote workflows.
+3. Distinguish trust/pairing/locked-device or USB failure from a missing legacy image, modern image personalization, or signing/build error. Hand Trust, pairing and Developer Mode prompts to the device owner; resume after the owner confirms the required setup, or use an existing private plist or explicit version/build for lookup only.
+4. Verify the intended Mac/account before a remote query or change. Identify the selected installation with the session's `DEVELOPER_DIR` or `xcode-select -p` and verify `xcodebuild -version` under that selection. Use the verified developer directory for this task and leave host-wide Xcode selection unchanged.
 
 Gate: exact device OS/build and actual Xcode support-range/failure classification are known. Any missing Mac/device evidence remains explicit.
 

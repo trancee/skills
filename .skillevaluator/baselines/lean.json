@@ -1,0 +1,19 @@
+{
+  "version": 2,
+  "scanner_version": "2.13.7",
+  "rules": [],
+  "fingerprints": [
+    {
+      "hash": "sha256:a569d356e26b295d1431f402e829685c84381d0ee695d832682fe534d21bd5dc",
+      "rule_id": "AST4",
+      "file": "scripts/check-axioms.py",
+      "reason": "Runs the selected Lake executable with fixed arguments and validated Lean identifiers, no shell and a deadline; project and toolchain must be reviewed."
+    },
+    {
+      "hash": "sha256:93ac19c504e4d9a4b365ac59fc322ec7abafe122210add5581e01288b9e234a4",
+      "rule_id": "LP3",
+      "file": "SKILL.md",
+      "reason": "The documented axiom helper invokes Lake for reviewed projects; normal tool approvals still apply."
+    }
+  ]
+}

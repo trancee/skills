@@ -9,7 +9,7 @@ metadata:
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-09-05T19:01:40+02:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-18T22:07:16+01:00"
+  updatedAt: "2026-12-22T16:05:23+01:00"
 ---
 
 # libacvp JSON in Kotlin
@@ -32,7 +32,7 @@ python3 scripts/inspect-acvp-json.py path/to/file.json --json
 ```
 
 1. INSPECT every distinct artifact kind and every supported `(algorithm, mode, revision, testType)` tuple.
-2. COMPARE field/type fingerprints, not secret values. Keep JWT, access token, private key, seed, entropy, and implementation-output values out of logs and reports.
+2. COMPARE field/type fingerprints. Log and report only policy-approved structural metadata; apply the sensitive-field policy in `references/testing-security.md` before formatting any diagnostic or report.
 3. FAIL on duplicate JSON keys, invalid root shape, malformed IDs, duplicate `vsId`/`tgId`/`tcId`, missing `testGroups`/`tests`, or non-object hierarchy members.
 4. COPY `assets/acvp-json-report.md`; record sample provenance/digests, shapes, dispatch keys, field ownership, unknowns, and redaction decisions.
 

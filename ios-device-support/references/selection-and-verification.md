@@ -1,12 +1,12 @@
 # Device identity and support-file selection
 
-Resolve `scripts/` from this skill package, not the consumer project. The helper is standard-library Python 3.9+; GitHub HTTPS access is required for inventory. Live USB queries additionally require libimobiledevice's `idevice_id`, `ideviceinfo`, and working usbmuxd/USB access. It never pairs, installs, mounts, or modifies Xcode.
+Resolve `scripts/` from this skill package, not the consumer project. The Python 3.9+ helper accepts local identity data and inventories two public repositories over `https://api.github.com`. Requests contain public repository names and refs/commits, not device identifiers or plist contents. Commit-pinned `raw.githubusercontent.com` links are output for review, not fetched by the helper. USB lookup uses trusted installed libimobiledevice tools on the host's PATH and existing usbmuxd access; it does not pair, install, mount or modify Xcode. Use the host's normal tool approvals.
 
 ## Acquire the actual iPhone version and build
 
 1. Select the physical device by UDID locally when several are connected. Keep UDIDs, serials, device names, network addresses and full information plists out of committed/public reports.
 2. Prefer the selected Xcode's Devices and Simulators information or its installed `xcrun xcdevice`/`devicectl` help for platform-native discovery. Old iOS devices may be invisible to CoreDevice; libimobiledevice can query a paired USB device without relying on the current Xcode's support range.
-3. Query once, preserving **both** `ProductVersion` and `BuildVersion`. The device's build is not the selected Xcode's build. For an already paired/unlocked device, installed `ideviceinfo -s -u UDID -x` returns a plist without auto-pairing. If access fails, follow the normal user-reviewed trust/pairing flow; do not silently create pair records or grant trust.
+3. Query once, preserving **both** `ProductVersion` and `BuildVersion`. The device's build is not the selected Xcode's build. For an already paired/unlocked device, installed `ideviceinfo -s -u UDID -x` returns a plist without auto-pairing. On access failure, have the device owner complete the normal trust/pairing flow, or use privately supplied identity data instead.
 4. Capture an XML or binary plist privately if the lookup must run elsewhere. A reduced plist containing only ProductVersion, BuildVersion and optionally ProductType is sufficient. The helper accepts it through `--device-plist`; never infer the patch version from a model name or marketing major release.
 
 The helper's no-argument mode enumerates USB devices with `idevice_id -l` and requires exactly one. It will not pick the first phone when several are present. Network devices are not implicitly selected.

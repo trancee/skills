@@ -2,10 +2,10 @@
 
 ## Remote context
 
-Use a reviewed SSH alias whose host key is already verified. Keep source/build/keychain operations under one non-root CI account. SSH encryption does not fix private-key authorization or certificate trust.
+Use an SSH alias for the intended host and pin its key after independent verification with the Mac operator. Keep source/build/keychain operations under the same dedicated non-admin CI account. SSH encryption does not fix private-key authorization or certificate trust.
 
 ```bash
-ssh -T -o BatchMode=yes -o StrictHostKeyChecking=yes build-mac \
+ssh -T -o BatchMode=yes -o StrictHostKeyChecking=yes -o ForwardAgent=no build-mac \
   'id -un; sw_vers; /usr/bin/xcode-select -p; /usr/bin/xcodebuild -version'
 ```
 
@@ -18,7 +18,7 @@ xcodebuild -showsdks
 xcodebuild -help
 ```
 
-Do not run `sudo xcodebuild archive`; root has a different home/keychain/profile context. Administrator first-launch/license setup is separate and must be authorized. Pin compatible macOS/Xcode/SDK/deployment floors from [Xcode system requirements](https://developer.apple.com/xcode/system-requirements/). Xcode 27.3 requires macOS Tahoe 26.6 or later and includes iOS 27.3 SDK and Swift 6.4; MobileBuildMCP's lower floor does not override the selected Xcode's requirements.
+Run archive and export as the CI user whose home, keychain and profiles were prepared. If Xcode needs administrator first-launch or license setup, hand that separately authorized action to the Mac administrator. Pin compatible macOS/Xcode/SDK/deployment floors from [Xcode system requirements](https://developer.apple.com/xcode/system-requirements/). Xcode 27.3 requires macOS Tahoe 26.6 or later and includes iOS 27.3 SDK and Swift 6.4; MobileBuildMCP's lower floor does not override the selected Xcode's requirements.
 
 For authorized CLI toolchain provisioning, [Apple's 27.3 release notes](https://developer.apple.com/documentation/xcode-release-notes/xcode-27_3-release-notes) specify `archiveutil extractXcodeAEA` for the official `.aea` Xcode download. 27.3 is the last release supporting `.xip`; select the extractor from the pinned distribution format, not a hardcoded CI assumption. This is Xcode installation, not app archive/export.
 
@@ -43,7 +43,7 @@ Install profiles in the location recognized by the **selected** Xcode. Current i
 
 Check certificate membership, team/App ID prefix versus bundle ID, expiry, entitlements, distribution method, and device UDIDs where required. App Store distribution profiles do not authorize arbitrary local device installation. Decode profiles with `security cms -D -i PROFILE` only for diagnostics; their plist format is not a stable product API ([TN3125](https://developer.apple.com/documentation/technotes/tn3125-inside-code-signing-provisioning-profiles)).
 
-Archive within the prepared keychain job:
+Archive within the prepared keychain job while it holds exclusive access to the account's signing state. Build only a reviewed revision with trusted dependencies and build scripts: these processes run as the signing user and can use the unlocked signing identity.
 
 ```bash
 : "${OUT:?absolute unique artifact directory outside the private keychain temp directory}"
@@ -89,6 +89,6 @@ Signing can occur again during export: keep identities/profiles/keychain accessi
 - Record source revision, Xcode/SDK, scheme/configuration/destination, target signing settings, archive/IPA paths, checksums, logs, and result bundles.
 - Extract the exported IPA into a disposable directory; `codesign --verify --deep --strict --verbose=2 Payload/MyApp.app` is a verification operation, not permission to deep re-sign.
 - Inspect `codesign --display --verbose=4 --entitlements :- APP` and each embedded executable's profile/identity. Compare against requested team/bundle/entitlements/distribution; simulator ad-hoc signatures do not prove physical-device signing.
-- Fetch only intended `.ipa`, `.xcarchive`, `.xcresult`, and sanitized logs with SSH/SFTP/SCP. Do not copy private keychains, `.p12`, `.p8`, or secret snapshots. Publishing/TestFlight upload requires a separate request.
+- Retrieve only the approved `.ipa`, `.xcarchive`, `.xcresult`, and sanitized logs using the verified SSH host. Review those artifacts for sensitive data before transfer; keep keychains, `.p12`/`.p8` files and private snapshots on the protected Mac. Publishing/TestFlight upload requires separate approval.
 
 Sources: installed `man xcodebuild`/`xcodebuild -help`; [rendered manual](https://keith.github.io/xcode-man-pages/xcodebuild.1.html); [My Remote Mac build guide](https://docs.myremotemac.com/ci-cd/xcode-builds/); [TN3161](https://developer.apple.com/documentation/technotes/tn3161-inside-code-signing-certificates).

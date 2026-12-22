@@ -12,7 +12,7 @@ Do not mix a repository-wide apply with semantic edits.
 
 ## Line endings and encoding
 
-Default `GIT_ATTRIBUTES_FAST_ALLSAME` follows Git and is recommended. Define repository line endings in `.gitattributes`; keep Git and Spotless policy aligned. Explicit encoding defaults to UTF-8 unless repository evidence says otherwise. An encoding safeguard failure means fix policy/input, not bypass safety.
+Define repository line endings in `.gitattributes` and use `GIT_ATTRIBUTES_FAST_ALLSAME` to follow it by default. Keep Spotless's encoding check enabled and its default UTF-8 encoding unless the repository documents another encoding. On a mismatch, identify the affected file's actual encoding: transcode it to the repository's required encoding, or correct the Spotless format's encoding setting if it disagrees with that policy.
 
 ## Idempotence
 

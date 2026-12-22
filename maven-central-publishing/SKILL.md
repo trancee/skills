@@ -9,7 +9,7 @@ metadata:
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-09-06T13:28:03+02:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-18T22:06:02+01:00"
+  updatedAt: "2026-12-22T16:06:10+01:00"
 ---
 
 # Maven Central Publishing
@@ -32,7 +32,7 @@ RUN from the skill package, with `--root` pointing to the target project:
 python3 scripts/inspect-project.py --root /path/to/target/project --json
 ```
 
-1. CONFIRM publication plugins, coordinates, release/snapshot version, POM metadata, binary/sources/Javadoc artifacts, signing, checksums/bundle tasks, current/legacy endpoints, token indirection, automatic publication, and CI workflows.
+1. CONFIRM publication plugins, coordinates, release/snapshot version, POM metadata, binary/sources/Javadoc artifacts, signing, checksums/bundle tasks, current/legacy endpoints, token indirection, automatic publication, and CI workflows. The inspector reads regular UTF-8 project config up to 2 MB, skips symlinks and generated directories, and reports paths, not credential values.
 2. TREAT every finding as a lead; inspect the effective Maven publication/POM and generated repository layout before concluding compliance.
 3. READ `references/artifacts-signing.md` before modifying artifact composition or signing. READ `references/publishing-routes.md` before selecting endpoints/plugins/API calls.
 

@@ -55,14 +55,9 @@ Reject limit excess with path and limit name, never with the raw value. Stream l
 
 ## Secret handling
 
-Potentially sensitive fields include `jwt`, bearer/access tokens, client credentials, private keys, entropy inputs, DRBG internal values, signing seeds/randomizers, shared secrets, and plaintext depending on the test environment.
-
-- Keep raw artifacts out of ordinary logs and exception messages.
-- Report paths, keys, JSON types, lengths, and hashes only when policy permits.
-- Redact values before snapshots and bug reports.
-- Store session/offline files with restrictive permissions and defined deletion.
-- Never place credentials in source fixtures.
-- Configure kotlinx.serialization exception reporting so input payload text is not exposed.
+- Redact `jwt`, other bearer tokens, client credentials, private keys, seeds, entropy inputs, DRBG internal values, signing randomizers, shared secrets, and implementation outputs. Apply the same rule to plaintext that is sensitive in the test environment. Treat credentials and private material as sensitive even in sample files.
+- Produce value-free diagnostics by default. Allowlist paths, field names, JSON types, lengths, and digests only where policy permits them. Format logs, exceptions, snapshots, and bug reports from that projection rather than raw artifacts or kotlinx.serialization input excerpts.
+- Store session/offline files with restrictive permissions and a defined deletion policy. Use synthetic sentinel values instead of live credentials in source fixtures.
 
 ## Behavioral tests
 

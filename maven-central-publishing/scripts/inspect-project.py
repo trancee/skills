@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import sys
 from dataclasses import asdict, dataclass
@@ -50,27 +51,22 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def iter_files(root: Path) -> Iterable[Path]:
-    for path in sorted(root.rglob("*")):
-        if not path.is_file():
-            continue
-        relative = path.relative_to(root)
-        if any(part in SKIP_DIRS for part in relative.parts):
-            continue
-        if path.name not in TEXT_NAMES and path.suffix.lower() not in TEXT_SUFFIXES:
-            continue
-        try:
-            if path.stat().st_size <= MAX_FILE_BYTES:
-                yield path
-        except OSError:
-            continue
-
-
-def read_text(path: Path) -> str:
-    try:
-        return path.read_text(encoding="utf-8")
-    except (OSError, UnicodeDecodeError):
-        return ""
+def project_texts(root: Path) -> Iterable[tuple[Path, str]]:
+    for directory, subdirectories, filenames in os.walk(root):
+        subdirectories[:] = [name for name in subdirectories if name not in SKIP_DIRS]
+        for name in filenames:
+            path = Path(directory) / name
+            if name not in TEXT_NAMES and path.suffix.lower() not in TEXT_SUFFIXES:
+                continue
+            try:
+                if path.is_symlink() or not path.is_file() or path.stat().st_size > MAX_FILE_BYTES:
+                    continue
+                with path.open("rb") as stream:
+                    data = stream.read(MAX_FILE_BYTES + 1)
+                if len(data) <= MAX_FILE_BYTES:
+                    yield path, data.decode("utf-8")
+            except (OSError, UnicodeDecodeError):
+                continue
 
 
 def matching(files: Iterable[Path], texts: dict[Path, str], pattern: str) -> tuple[Path, ...]:
@@ -113,8 +109,8 @@ def has_inline_secret(text: str) -> bool:
 
 
 def inspect(root: Path) -> dict[str, object]:
-    files = list(iter_files(root))
-    texts = {path: read_text(path) for path in files}
+    texts = dict(project_texts(root))
+    files = sorted(texts)
     gradle_files = tuple(path for path in files if path.suffix in {".gradle", ".kts"} or "gradle" in path.name)
     maven_files = tuple(path for path in files if path.name == "pom.xml")
     ci_files = tuple(path for path in files if ".github" in path.parts or path.suffix in {".yml", ".yaml"})

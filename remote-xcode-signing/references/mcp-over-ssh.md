@@ -15,7 +15,7 @@ Default for CI artifacts: **direct xcodebuild archive/export**. Add an MCP serve
 
 First-party setup: [Giving external agents access to Xcode](https://developer.apple.com/documentation/xcode/giving-external-agents-access-to-xcode).
 
-1. In the remote user's Xcode > Settings > Intelligence > Model Context Protocol, explicitly select Always or “While Xcode is Open” for “Allow External Agents to Use Xcode Tools.” Never disables access; consent is a user decision, not an SSH workaround.
+1. Have the remote user approve the exact client/project scope and choose “While Xcode is Open” in Xcode > Settings > Intelligence > Model Context Protocol > “Allow External Agents to Use Xcode Tools.” “Always” needs separate approval of persistent access; “Never” means keep MCP off and use the direct CLI if authorized.
 2. Open the intended project in that user's running Xcode.
 3. Confirm full Xcode selection and `xcrun --find mcpbridge`; inspect installed bridge help.
 4. Launch the bridge through SSH from the external client's stdio configuration:
@@ -26,7 +26,7 @@ First-party setup: [Giving external agents access to Xcode](https://developer.ap
     "remote-xcode": {
       "command": "ssh",
       "args": [
-        "-T", "-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=yes",
+        "-T", "-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=yes", "-o", "ForwardAgent=no",
         "build-mac",
         "/usr/bin/env DEVELOPER_DIR='/Applications/Xcode.app/Contents/Developer' /usr/bin/xcrun mcpbridge"
       ]
@@ -37,7 +37,7 @@ First-party setup: [Giving external agents access to Xcode](https://developer.ap
 ```
 These SSH configurations are transport designs derived from documented local stdio startup, not an observed remote-Mac handshake or an Apple SSH support guarantee. Verify the remote process identity, session/permissions, and actual MCP initialization on the selected host.
 
-`build-mac` is a configured SSH alias, not a discovered project path. Establish its host key privately before unattended use. Authentication failure goes to stderr and must fail; do not disable verification to make startup work. Multiple Xcode instances/session targeting may require version-specific bridge options; inspect help instead of inventing a PID environment variable.
+`build-mac` is a configured SSH alias. Confirm its host key through a trusted channel with the Mac operator before pinning it. Keep strict host-key checking for unattended use; a failed connection stays failed and diagnostics go to stderr. Have the operator verify any key rotation before changing the pinned key. For multiple Xcode instances, consult installed bridge help for session targeting.
 
 This JSON is a generic stdio-client shape; translate to the actual client's schema. MCP runs **on the Mac**. Local client paths/environment do not describe the remote filesystem or automatically propagate over SSH.
 
@@ -47,12 +47,10 @@ Previously inspected [Xcode 27 release notes](https://developer.apple.com/docume
 
 - Notes describe a preview introduced in Beta 5 that does not require an open workspace.
 - Historical preview commands were `xcrun mcp-server --help` and `xcrun mcp-server status`; verify their availability and meaning on the exact selected release before any experiment.
-- Historical administrator enabling used `sudo xcrun mcp-server enable`; do not run it unless the installed release supports it and the exact authorization/service change is explicitly approved.
-- Notes also document an **unsafe all-agent permission mode** for unattended environments. Do not choose it by default, edit private HeadlessPermissions JSON, or bypass approval because an SSH process lacks permission.
+- The historical administrator command was `sudo xcrun mcp-server enable`. Have the Mac administrator handle any service change only after verifying that command on the exact selected release and obtaining approval for the specific host and service.
+- Scope access with the installed release's documented agent and project controls. If the installed preview only offers all-agent access for the intended unattended session, stop the MCP setup and use direct `xcodebuild` for the approved build.
 - Early-preview commands/settings may not work in all configurations and may need Xcode relaunch/reboot. Verify transport endpoint/bridge use and MCP initialize/tool discovery after enabling; do not infer a stable headless API from the feature headline.
 - Xcode 27 itself requires macOS 26.6+ per those notes.
-
-Prefer narrow project-directory/agent authorization where the installed service supports it. If the only available unattended policy is broader than the user approves, keep the direct CLI workflow; do not silently grant broad access.
 
 ## MobileBuildMCP
 
@@ -68,7 +66,7 @@ Example remote stdio configuration (Apple Silicon Homebrew path shown; discover 
     "remote-mobilebuild": {
       "command": "ssh",
       "args": [
-        "-T", "-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=yes",
+        "-T", "-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=yes", "-o", "ForwardAgent=no",
         "build-mac",
         "/usr/bin/env DEVELOPER_DIR='/Applications/Xcode.app/Contents/Developer' MOBILEBUILDMCP_SENTRY_DISABLED=true MOBILEBUILDMCP_CWD='/Users/ci/Projects/MyApp' MOBILEBUILDMCP_ENABLED_WORKFLOWS='simulator' /opt/homebrew/bin/mobilebuildmcp mcp"
       ]

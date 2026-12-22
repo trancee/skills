@@ -1,0 +1,91 @@
+{
+  "version": 2,
+  "scanner_version": "2.13.7",
+  "rules": [],
+  "fingerprints": [
+    {
+      "hash": "sha256:e5cc125a4cccecce0b2f7d838d9bb1ae41699d93434972d7129ea097ebe1889c",
+      "rule_id": "LP3",
+      "file": "SKILL.md",
+      "reason": "The inspector reads local project configuration and reports metadata. Normal tool approvals still apply."
+    },
+    {
+      "hash": "sha256:998e364f7e421a158d28d13b757c010e67bed10826a12337fbf3b863c37fd699",
+      "rule_id": "RA2",
+      "file": "SKILL.md",
+      "reason": "The plist is the app’s privacy configuration, not an agent startup registration."
+    },
+    {
+      "hash": "sha256:b2e00e7555c78f03c09734d900c48aefd405f95b4eaefbe1ddd0e071c932f0c4",
+      "rule_id": "RA2",
+      "file": "references/platform-contracts.md",
+      "reason": "The plist configures Core Bluetooth permissions for the app, not agent persistence."
+    },
+    {
+      "hash": "sha256:464a14e15cd6708e92fc90adc9d4fa301039a58bc79ebd3bf3af5209f900d2d5",
+      "rule_id": "RA2",
+      "file": "scripts/inspect-project.py",
+      "reason": "Imports, parses or reports app property lists; this inspector does not write or register startup configuration."
+    },
+    {
+      "hash": "sha256:e1a0a846fc93acf0b7d22f9088a775d31bae271ae448ae5df05c3e2a0e5ac809",
+      "rule_id": "RA2",
+      "file": "scripts/inspect-project.py",
+      "reason": "Imports, parses or reports app property lists; this inspector does not write or register startup configuration."
+    },
+    {
+      "hash": "sha256:22df19dbd6f736876ddf5b06235863ab67af8db562791c587c5212bec790667a",
+      "rule_id": "RA2",
+      "file": "scripts/inspect-project.py",
+      "reason": "Imports, parses or reports app property lists; this inspector does not write or register startup configuration."
+    },
+    {
+      "hash": "sha256:321769a2006315450268faa753a84d8b897a300be0432707ec808315fcf20578",
+      "rule_id": "RA2",
+      "file": "scripts/inspect-project.py",
+      "reason": "Imports, parses or reports app property lists; this inspector does not write or register startup configuration."
+    },
+    {
+      "hash": "sha256:1a371a1e4f4fb80718112ecbf142d9c752f64cb067b310921b7f14cdd06106be",
+      "rule_id": "RA2",
+      "file": "scripts/inspect-project.py",
+      "reason": "Imports, parses or reports app property lists; this inspector does not write or register startup configuration."
+    },
+    {
+      "hash": "sha256:f365370e432aea2a155ed08660d352ea612d8d40aefd072537b2aaef5af670d9",
+      "rule_id": "RA2",
+      "file": "scripts/inspect-project.py",
+      "reason": "Imports, parses or reports app property lists; this inspector does not write or register startup configuration."
+    },
+    {
+      "hash": "sha256:a4884a1230489de6ac53f1f9499bbed2ae24c45ccbfa0c5093c330ac50f14cbd",
+      "rule_id": "RA2",
+      "file": "scripts/inspect-project.py",
+      "reason": "Imports, parses or reports app property lists; this inspector does not write or register startup configuration."
+    },
+    {
+      "hash": "sha256:e31c8c3896f19c16ee7dcd0db7c2623a9d286643c78b91c7a90affb835bf0553",
+      "rule_id": "RA2",
+      "file": "scripts/inspect-project.py",
+      "reason": "Imports, parses or reports app property lists; this inspector does not write or register startup configuration."
+    },
+    {
+      "hash": "sha256:70640e9649556d08bd7c6566dac79ed3fa711f87321d5436177a7fe4c46392e5",
+      "rule_id": "RA2",
+      "file": "scripts/inspect-project.py",
+      "reason": "Imports, parses or reports app property lists; this inspector does not write or register startup configuration."
+    },
+    {
+      "hash": "sha256:7d87cb313082ac34b91f25f6fbc33800bff952a4f8451ab0a70def60b5db7750",
+      "rule_id": "RA2",
+      "file": "scripts/inspect-project.py",
+      "reason": "Imports, parses or reports app property lists; this inspector does not write or register startup configuration."
+    },
+    {
+      "hash": "sha256:afa35d23ae52f69dd9d0668149a3663239e734a92363f18780cca87024f48f5c",
+      "rule_id": "RA2",
+      "file": "scripts/inspect-project.py",
+      "reason": "Imports, parses or reports app property lists; this inspector does not write or register startup configuration."
+    }
+  ]
+}

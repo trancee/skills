@@ -9,7 +9,7 @@ metadata:
   createdBy: "github-copilot/gpt-6.1-sol"
   createdAt: "2026-10-09T11:18:41+02:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-18T22:06:02+01:00"
+  updatedAt: "2026-12-22T16:06:10+01:00"
 ---
 
 # act: local GitHub Actions
@@ -34,10 +34,10 @@ Gate: the selected runner backend executes on the intended OS/architecture; ever
 
 ## Step 3: Select and prepare the event
 
-1. Read `references/usage-events.md`. List before running; pair `-W` with `-j` to avoid matching the same job ID in unrelated files:
+1. Read `references/usage-events.md`. In the target repository, set `workflow` to the reviewed workflow path and `job` to its YAML job ID. Pair `-W` with `-j` to avoid matching that ID in unrelated files:
    ```bash
-   act push -W .github/workflows/ci.yml --list
-   act push -W .github/workflows/ci.yml -j test --graph
+   act push -W "$workflow" --list -s GITHUB_TOKEN=
+   act push -W "$workflow" -j "$job" --graph -s GITHUB_TOKEN=
    ```
 2. Always name the event. No-argument runs usually select push but can select the sole available event; `-j` plans a job and its dependencies rather than reproducing GitHub's entire trigger filtering.
 3. Event-dependent conditions -> use a sanitized real payload or generate a minimal local payload from this skill:
@@ -45,24 +45,24 @@ Gate: the selected runner backend executes on the intended OS/architecture; ever
    python3 scripts/make-event.py workflow_dispatch --input MESSAGE=local > local-event.json
    ```
    Read helper `--help`; it emits JSON with `act:true`, not a complete GitHub delivery. Add every field actually accessed by the workflow. Validate custom JSON with `python3 -m json.tool local-event.json`.
-4. Supply inputs, repository vars, step env, and secrets through their distinct flags/files. Use secure prompt/inherited secret names or a protected ignored secret file; do not place real secret literals in arguments, logs, config, or committed assets. Act can discover a GitHub CLI token automatically; explicitly supply an empty GITHUB_TOKEN for credential-free runs.
+4. Supply inputs, repository vars, step env, and secrets through their distinct flags/files. Use `-s GITHUB_TOKEN=` for credential-free runs, including planning; omitting it can import the GitHub CLI credential. For approved authenticated runs, use a protected secret file outside the workspace or supply the secret by name via prompt/environment. Keep values out of argv, logs, and version control.
 5. Optional matrix narrowing -> repeat `--matrix axis:value` for existing combinations. Inspect logs to confirm a selected cell actually ran; exclusions or absent values can select nothing.
 
 Gate: the plan, event values, config sources, and required contexts match the intended scenario without accidental token injection.
 
 ## Step 4: Plan, execute, and inspect
 
-1. Validate schema/plan with `act --validate --strict -W path/to/workflow.yml`, list, and graph. For reviewed container runs, `-n` requests no container creation but is not a sandbox. **On act 0.2.89, host-runner steps execute even with `-n`** (observed); never use host dry-run as a no-execution safety gate. Planning/schema success does not prove runtime behavior or GitHub parity.
+1. Validate schema/plan with `act --validate --strict -W "$workflow" -s GITHUB_TOKEN=`, list, and graph. For reviewed container runs, `-n` requests no container creation but is not a sandbox. **On act 0.2.89, host-runner steps execute even with `-n`** (observed); never use host dry-run as a no-execution safety gate. Planning/schema success does not prove runtime behavior or GitHub parity.
 2. Execute one scoped scenario using an explicit runner mapping, event payload, and non-production credentials. For a container shell-only job:
    ```bash
-   act workflow_dispatch -W .github/workflows/ci.yml -j test \
+   act workflow_dispatch -W "$workflow" -j "$job" \
      -e local-event.json -P ubuntu-latest=catthehacker/ubuntu:act-latest \
      --container-daemon-socket=- -s GITHUB_TOKEN=
    ```
    Replace paths/label/image with the reviewed plan. Preserve exit status; verify expected steps, outputs, artifacts, and failures rather than accepting an empty plan or skipped job as success.
 3. Artifact actions -> enable `--artifact-server-path` only when needed, choose a reachable address/port, and inspect downloaded files. Cache/image reuse is a separate branch; offline mode is not network isolation.
 4. Fresh-copy run first. Use `--bind`, `--reuse`, watch mode, privileged mode, daemon exposure, or alternate network only when the scenario requires their changed state/security semantics.
-5. New setup proof -> copy `assets/smoke.yml` into a disposable repository as `.github/workflows/local-smoke.yml`. Follow the exact fixture commands in `references/usage-events.md`, selecting flavor:beta and supplying MESSAGE, public LOCAL_PROBE sentinel, and CHANNEL. The workflow checks matrix selection, context values, step/job output propagation, and an observable result. Do not install this fixture into the consumer's production CI by default.
+5. New setup proof -> copy `assets/smoke.yml` into a disposable repository's workflow directory as shown in `references/usage-events.md`. Run the fixture with flavor:beta, MESSAGE, the public LOCAL_PROBE sentinel, and CHANNEL. Verify matrix selection, context values, step/job output propagation, and the result. Keep this fixture out of production CI.
 
 Gate: the intended job/cells and dependency path actually executed; expected values/artifacts and a relevant failure path were observed.
 

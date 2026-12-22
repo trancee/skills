@@ -2,7 +2,7 @@
 
 Current Core Bluetooth symbol pages override the archived [Core Bluetooth Background Processing for iOS Apps](https://developer.apple.com/library/archive/documentation/NetworkingInternetWeb/Conceptual/CoreBluetooth_concepts/CoreBluetoothBackgroundProcessingForIOSApps/PerformingTasksWhileYourAppIsInTheBackground.html) for API signatures and current platform behavior.
 
-Declare `UIBackgroundModes` value `bluetooth-central` and/or `bluetooth-peripheral` only when the corresponding user-visible workflow requires it. The system wakes an app for relevant delegate events; process the event and return promptly. Background execution is constrained and may be throttled or terminated.
+Declare `UIBackgroundModes` value `bluetooth-central` and/or `bluetooth-peripheral` only when the corresponding user-visible workflow requires it. On a Bluetooth wake, handle the relevant delegate event in bounded work and yield control to the OS as soon as the handler finishes. Background execution is constrained and may be throttled or terminated.
 
 Ordinary background central behavior (without the iOS 26+ Live Activity privileges below):
 - scan with one or more service UUIDs; current scan documentation requires explicit services

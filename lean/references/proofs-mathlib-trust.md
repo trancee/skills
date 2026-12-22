@@ -69,7 +69,7 @@ The [official validation guide](https://lean-lang.org/doc/reference/4.37.0/Valid
 | Level | Evidence established / boundary |
 | --- | --- |
 | Reviewed development: explicit module build, no errors/warnings | Elaborates the current theorem and checks its proof relative to the environment; no guarantee that dependencies are complete or the informal meaning is correct |
-| `#print axioms Fully.Qualified.theorem` | Lists transitive assumptions for that declaration; imported `sorry` may appear even if its current theorem has no warning |
+| `#print axioms Fully.Qualified.theorem` | Require an explicit list of transitive assumptions for each theorem, even after a clean build. An imported incomplete proof can introduce `sorryAx` into that list. |
 | `lake check` (4.35+) | Builds default targets in the sandbox, exports/replays them through the kernel, rejects non-standard axioms; not an external statement-identity check or coverage of omitted files |
 | `lake comparator` with a trusted challenge/configuration | Compares the named solution statements/definitions against the trusted challenge and checks permitted axioms/kernel acceptance |
 | `--paranoid` on check/comparator | Requires all bundled external checkers as well; stronger implementation diversity, not elimination of logical/specification assumptions |

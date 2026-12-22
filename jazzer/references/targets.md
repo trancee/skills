@@ -7,7 +7,7 @@ Sources: [released mutation framework](https://github.com/CodeIntelligenceTestin
 1. Pick a narrow entry point with meaningful input-dependent behavior: parser/decoder, protocol message, authorization decision, normalization or a stateful API operation sequence. Reach real implementation code, not mock echoes or a target that only consumes input.
 2. Define the invariant before fuzzing: round-trip semantics for supported values, differential agreement with an independent implementation, ordering plus multiplicity, bounds/resource guarantees, or a security property. Do not demand byte-for-byte equality after a deliberately lossy/canonicalizing conversion.
 3. Handle only documented expected invalid-input failures around the operation that can reject input. Keep assertions and subsequent operations outside that catch. Do not blanket-catch Throwable/Exception/RuntimeException, ignore all failures, or exclude a real defect just to continue fuzzing.
-4. Avoid host side effects: isolate files/network/processes, use no live credentials or production services. Bound expensive inputs and operations while retaining the failure-relevant domain. Join spawned threads and reset global/cache state deterministically between invocations.
+4. Give the target a disposable directory, test-only credentials, and isolated network/process fixtures for any external dependencies it needs. Bound expensive inputs and operations while retaining the failure-relevant domain. Join spawned threads and restore fixture-owned globals and caches to their initial values before the next invocation.
 
 ## 2. Choose an input representation
 

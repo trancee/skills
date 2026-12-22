@@ -1,0 +1,25 @@
+{
+  "version": 2,
+  "scanner_version": "2.13.7",
+  "rules": [],
+  "fingerprints": [
+    {
+      "hash": "sha256:67aba5dd506d335787d5a5a69e37887b8f6f47d452e69844e989d31f8bda653a",
+      "rule_id": "LP3",
+      "file": "SKILL.md",
+      "reason": "The inspector reads project dependency declarations; normal tool approvals still apply."
+    },
+    {
+      "hash": "sha256:c31d8c48368cc11857d8df755e8a466a9bc727a08464d326798295cf43885b2e",
+      "rule_id": "E1",
+      "file": "references/catalog.md",
+      "reason": "Public Ktor API documentation link; no project data is sent."
+    },
+    {
+      "hash": "sha256:bcee09fa5e59df8c1dec5ee6f9eabfc467b3ef236dbec49c8bf1a4bbd194813f",
+      "rule_id": "E1",
+      "file": "scripts/inspect-project.py",
+      "reason": "Static mapping to the public Ktor API documentation; the inspector does not make network requests."
+    }
+  ]
+}

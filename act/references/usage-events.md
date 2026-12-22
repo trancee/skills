@@ -4,12 +4,12 @@
 
 | Intent | Command pattern |
 | --- | --- |
-| List repository jobs | `act --list` |
-| List an event/file | `act pull_request -W .github/workflows/ci.yml --list` |
-| Plan one job/dependencies | `act pull_request -W .github/workflows/ci.yml -j test --graph` |
-| Validate loaded schemas | `act --validate --strict -W .github/workflows/ci.yml` |
-| Reviewed container dry-run | `act pull_request -W .github/workflows/ci.yml -j test -n -P ubuntu-latest=catthehacker/ubuntu:act-latest` |
-| Execute event payload | `act pull_request -W .github/workflows/ci.yml -e local-event.json -P ubuntu-latest=catthehacker/ubuntu:act-latest` |
+| List repository jobs | `act --list -s GITHUB_TOKEN=` |
+| List an event/file | `act pull_request -W .github/workflows/ci.yml --list -s GITHUB_TOKEN=` |
+| Plan one job/dependencies | `act pull_request -W .github/workflows/ci.yml -j test --graph -s GITHUB_TOKEN=` |
+| Validate loaded schemas | `act --validate --strict -W .github/workflows/ci.yml -s GITHUB_TOKEN=` |
+| Reviewed container dry-run | `act pull_request -W .github/workflows/ci.yml -j test -n -P ubuntu-latest=catthehacker/ubuntu:act-latest -s GITHUB_TOKEN=` |
+| Execute event payload | `act pull_request -W .github/workflows/ci.yml -e local-event.json -P ubuntu-latest=catthehacker/ubuntu:act-latest -s GITHUB_TOKEN=` |
 | Narrow matrix | append `--matrix os:ubuntu-latest --matrix node:22` for existing values |
 | Change project root | `act -C path/to/project ...`; workflow/payload file paths resolve relative to that root |
 
@@ -32,7 +32,7 @@ Default local data files are `.env`, `.vars`, `.secrets`, and `.input`. Their do
 | `env.MODE` | `--env MODE=local` |
 | `secrets.LOCAL_PROBE` | `-s LOCAL_PROBE` from inherited env, secure prompt, or protected secret file |
 
-Act does not issue GitHub's per-run GITHUB_TOKEN. Version 0.2.89 tries GitHub CLI token discovery when that secret is absent. Use `-s GITHUB_TOKEN=` for intentionally credential-free execution. For an authorized token-dependent scenario, use least-privilege credentials from secure prompt/env/file; don't paste literals or `$(gh auth token)` into a logged argv. Redaction cannot prevent malicious code from reading an intentionally supplied secret. `--github-instance hostname` configures GitHub Enterprise; validate action-source/auth behavior separately.
+Act does not issue GitHub's per-run GITHUB_TOKEN. In [0.2.99](https://github.com/nektos/act/blob/v0.2.99/cmd/root.go), an absent value triggers GitHub CLI credential discovery before list/graph/validation as well as execution. Supply `-s GITHUB_TOKEN=` explicitly and isolate other config/secret sources for credential-free work. For a reviewed job that needs remote access, supply a least-privilege test credential via prompt/environment by name or via a protected file outside the workspace; keep its value out of argv and logs. A job that receives a credential can read it regardless of redaction. `--github-instance hostname` configures GitHub Enterprise; verify action resolution and auth separately.
 
 ## Payload construction
 
@@ -53,8 +53,8 @@ For a reviewed local deployment skip, guard the **job** with `if: ${{ !github.ev
 Copy `assets/smoke.yml` to a disposable repository's `.github/workflows/local-smoke.yml`. It contains no external actions or real secret requirement. Run from that repo, after inspecting inherited act config:
 
 ```bash
-act workflow_dispatch -W .github/workflows/local-smoke.yml --list
-act --validate --strict -W .github/workflows/local-smoke.yml
+act workflow_dispatch -W .github/workflows/local-smoke.yml --list -s GITHUB_TOKEN=
+act --validate --strict -W .github/workflows/local-smoke.yml -s GITHUB_TOKEN=
 act workflow_dispatch -W .github/workflows/local-smoke.yml \
   --input 'MESSAGE=Grüezi = local' --var CHANNEL=local \
   -s LOCAL_PROBE=public-smoke-sentinel -s GITHUB_TOKEN= \

@@ -1,0 +1,13 @@
+{
+  "version": 2,
+  "scanner_version": "2.13.7",
+  "rules": [],
+  "fingerprints": [
+    {
+      "hash": "sha256:d235e02ff890515df8c7394fadc8ddaeeeb02810c7b7f55ead334bd0c899dbc2",
+      "rule_id": "AR3",
+      "file": "references/ios.md",
+      "reason": "Developer Mode is a platform setup prerequisite; the device owner must complete and confirm it before profiling."
+    }
+  ]
+}

@@ -20,7 +20,7 @@ For source builds, [v0.2.99's `go.mod`](https://github.com/nektos/act/blob/v0.2.
 
 ## Engine access
 
-Container execution uses the Docker Engine API. On Linux, provision Docker Engine; on macOS/Windows, use an appropriate Docker Desktop engine. Verify daemon access (`docker version`, `docker info`) using the same identity/socket as act. Permission denied is not a reason to chmod the daemon socket world-writable or run unreviewed workflows with sudo.
+Container execution uses the Docker Engine API. On Linux, provision Docker Engine; on macOS/Windows, use an appropriate Docker Desktop engine. Verify daemon access (`docker version`, `docker info`) using the same identity/socket as act. If access is denied, use an approved engine context or have the operator grant access to the intended identity only; keep daemon access restricted and run only reviewed workflows.
 
 `DOCKER_HOST` selects local/remote API endpoints, including unix and SSH endpoints. Docker's current context is not respected automatically. For an approved Docker context:
 

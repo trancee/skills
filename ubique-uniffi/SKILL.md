@@ -9,7 +9,7 @@ metadata:
   createdBy: "github-copilot/gpt-6.1-sol"
   createdAt: "2026-10-08T13:30:08+02:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-18T22:05:54+01:00"
+  updatedAt: "2026-12-22T16:05:23+01:00"
 ---
 
 # OxiKT (Ubique UniFFI)
@@ -26,7 +26,7 @@ Gate: fork, module/crate ownership, exact version tuple, and executable target m
 ## Step 2: Establish runtime and Rust safety invariants
 
 1. Read `references/runtime-api.md` before sharing objects, buffers, callbacks, or types across modules.
-2. Require Rust's default allocator in every participating crate and dependency. A custom `#[global_allocator]` can corrupt memory because runtime-allocated buffers are freed by a receiving crate. Audit dependency sources/features; a lockfile does not prove allocator compatibility.
+2. Use Rust's default allocator throughout the participating crates and dependencies so a receiving crate can free buffers allocated by the shared runtime. Inspect sources and enabled features for `#[global_allocator]` overrides; use the lockfile only to identify resolved dependencies.
 3. Resolve Cargo dependencies and check each relevant lockfile from this skill package:
    ```bash
    python3 scripts/check-uniffi-lock.py --lock path/to/Cargo.lock --expected 0.32.0 --json
