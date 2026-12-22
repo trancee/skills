@@ -11,7 +11,7 @@ metadata:
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-09-04T00:00:00+02:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-22T18:48:56+01:00"
+  updatedAt: "2026-12-22T19:03:24+01:00"
 ---
 
 # Android Material 3 Compose
@@ -116,6 +116,8 @@ Completion: the interface remains understandable and operable without sight, col
 Completion: deterministic checks prove behavior and an actual Android surface proves rendering, interaction, system integration, and accessibility.
 
 ## Available Scripts
+
+Finn code mode: if `run_script` lists `bash`, set `code` to `bash(command=...)` with the shell example and its required working directory. Otherwise use the CLI directly. Stop on denial.
 
 Run from the skill package; `--root` points to the target repository. Use `--strict` only when warnings should fail the invocation (exit 1; inspection errors exit 2).
 

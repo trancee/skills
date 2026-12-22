@@ -11,7 +11,7 @@ metadata:
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-30T18:55:31+02:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-22T18:48:56+01:00"
+  updatedAt: "2026-12-22T19:03:24+01:00"
 ---
 
 # BLE Throughput
@@ -30,6 +30,8 @@ Find the first BLE transfer bottleneck from receiver-delivered useful bytes, lin
 The calculator bounds one-direction ATT on uncoded 1M/2M; it does not predict Coded PHY, EATT, CoC, HDT, or bidirectional scheduling. Article/device results and PHY headline rates are not platform constants or guarantees; historical iOS/Android MTU and packet-count limits are not current contracts.
 
 ## Available Scripts
+
+Finn code mode: if `run_script` lists `bash`, set `code` to `bash(command=...)` with the shell example and its required working directory. Otherwise use the CLI directly. Stop on denial.
 
 Run from the skill root. Omit `--json` for a text summary. Use measured effective inputs in place of the sample values.
 

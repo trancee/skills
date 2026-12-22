@@ -4,7 +4,7 @@
   "rules": [],
   "fingerprints": [
     {
-      "hash": "sha256:6ac722af070f098375b8d20a4e9f071424eb901ff09860c6cd656882b20897c6",
+      "hash": "sha256:bc966075f9b8faeaf8ed9cf95fcc24ed97ed9896bcb5f412ea864b3af5a18e3d",
       "rule_id": "LP3",
       "file": "SKILL.md",
       "reason": "The inspector reads bounded local publishing configuration; normal tool approvals still apply."

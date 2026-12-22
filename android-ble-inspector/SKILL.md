@@ -11,7 +11,7 @@ metadata:
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-31T09:38:56+02:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-22T18:48:56+01:00"
+  updatedAt: "2026-12-22T19:03:24+01:00"
 ---
 
 # Android BLE Inspector
@@ -33,6 +33,8 @@ Route headless work to the owning skill: `android-ble` for scan/advertise/platfo
 The analyzer flags source patterns; a clean report does not prove permissions, callback ordering, or lifecycle behavior. JVM and emulator tests cover logic and UI, not BLE radio, OEM stack, or real-peer behavior. Label decoded health values as protocol data, not medical interpretation.
 
 ## Available Scripts
+
+Finn code mode: if `run_script` lists `bash`, set `code` to `bash(command=...)` with the shell example and its required working directory. Otherwise use the CLI directly. Stop on denial.
 
 | Script | Run when | Command from the skill root |
 | --- | --- | --- |

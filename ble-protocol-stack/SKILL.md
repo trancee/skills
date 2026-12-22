@@ -11,7 +11,7 @@ metadata:
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-30T22:55:25+02:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-22T18:48:56+01:00"
+  updatedAt: "2026-12-22T19:03:24+01:00"
 ---
 
 # BLE Protocol Stack
@@ -30,6 +30,8 @@ Define and validate the cross-platform BLE contract: GAP discovery and roles, GA
 A logical schema pass does not validate encoded advertisements or negotiated runtime capabilities. Platforms expose subsets of Core features, may generate descriptors, and may not expose EATT bearer scheduling, raw ATT errors, or CoC credits directly.
 
 ## Available Scripts
+
+Finn code mode: if `run_script` lists `bash`, set `code` to `bash(command=...)` with the shell example and its required working directory. Otherwise use the CLI directly. Stop on denial.
 
 Run from the skill root and point to the schema file. Omit `--json` for a text summary. Exit `0` means valid, `1` means schema violations, and `2` means input could not be read or parsed (or arguments were invalid).
 

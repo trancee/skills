@@ -11,7 +11,7 @@ metadata:
   createdBy: "github-copilot/gpt-6.1-sol"
   createdAt: "2026-10-08T13:30:08+02:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-22T18:48:56+01:00"
+  updatedAt: "2026-12-22T19:03:24+01:00"
 ---
 
 # OxiKT (Ubique UniFFI)
@@ -89,6 +89,8 @@ Gate: each claimed target executes generated calls through its delivered binarie
 5. Keep unsupported/unavailable paths explicitly unverified. Generation alone is not Android/Native/device execution proof.
 
 ## Available Scripts
+
+Finn code mode: if `run_script` lists `bash`, set `code` to `bash(command=...)` with the shell example and its required working directory. Otherwise use the CLI directly. Stop on denial.
 
 Run from the skill package. Repeat `--lock` for independent workspaces and set `--expected` from the selected OxiKT release. The checker reads resolved versions without running Cargo.
 

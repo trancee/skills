@@ -11,7 +11,7 @@ metadata:
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-30T13:07:08+02:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-22T18:48:56+01:00"
+  updatedAt: "2026-12-22T19:03:24+01:00"
 ---
 
 # SKIE
@@ -99,6 +99,8 @@ READ `references/interop.md` for selected features.
 Copy `assets/integration-report.md`; record versions, module, tasks, artifacts, configuration, changed Swift APIs, tests, and unverified targets. Remove disposable artifacts.
 
 ## Available Scripts
+
+Finn code mode: if `run_script` lists `bash`, set `code` to `bash(command=...)` with the shell example and its required working directory. Otherwise use the CLI directly. Stop on denial.
 
 Run from the skill package; `--root` points to the target repository.
 

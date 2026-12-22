@@ -10,7 +10,7 @@ metadata:
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-28T19:45:01+02:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-22T18:48:56+01:00"
+  updatedAt: "2026-12-22T19:03:24+01:00"
 ---
 
 # ristretto255
@@ -28,6 +28,8 @@ Require the library version, target and explicit protocol rules for scalar deriv
 The checker covers representative published vectors only. Keep the full RFC suite and target-specific constant-time evidence; neither a functional pass nor the group API establishes protocol security. No cryptanalysis or raw curve substitution.
 
 ## Available Scripts
+
+Finn code mode: if `run_script` lists `bash`, set `code` to `bash(command=...)` with the shell example and its required working directory. Otherwise use the CLI directly. Stop on denial.
 
 Run from the skill package. Pass only reviewed adapter argv after `--`:
 

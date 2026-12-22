@@ -11,7 +11,7 @@ metadata:
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-30T13:27:09+02:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-22T18:48:56+01:00"
+  updatedAt: "2026-12-22T19:03:24+01:00"
 ---
 
 # detekt
@@ -104,6 +104,8 @@ Custom rules -> READ `references/extensions.md`.
 6. OUT copy `assets/integration-report.md`; exact versions/tasks/config/findings/baseline/report/CI/limits.
 
 ## Scripts
+
+Finn code mode: if `run_script` lists `bash`, set `code` to `bash(command=...)` with the shell example and its required working directory. Otherwise use the CLI directly. Stop on denial.
 
 Run from the skill package; `--root` points to the target repository.
 

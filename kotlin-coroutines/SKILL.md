@@ -11,7 +11,7 @@ metadata:
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-30T15:00:36+02:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-22T18:48:56+01:00"
+  updatedAt: "2026-12-22T19:03:24+01:00"
 ---
 
 # Kotlin coroutines
@@ -125,6 +125,8 @@ Completion: original scenario no longer hangs/leaks/races and lifecycle terminat
 4. COPY `assets/coroutine-report.md`; fill ownership tree, dispatchers, result/failure/cancellation, stream/state semantics, dependency versions, tests/runtime evidence, debug evidence, and limitations.
 
 ## Available Scripts
+
+Finn code mode: if `run_script` lists `bash`, set `code` to `bash(command=...)` with the shell example and its required working directory. Otherwise use the CLI directly. Stop on denial.
 
 Run from the skill package; `--root` points to the target repository.
 

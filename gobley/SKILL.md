@@ -11,7 +11,7 @@ metadata:
   createdBy: "github-copilot/gpt-6.1-sol"
   createdAt: "2026-10-08T13:13:46+02:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-22T18:48:56+01:00"
+  updatedAt: "2026-12-22T19:03:24+01:00"
 ---
 
 # Gobley
@@ -87,6 +87,8 @@ Gate: every claimed target executes Rust through its packaged artifact; publicat
 5. Host unavailable -> finish reachable checks and mark those targets unverified; do not replace required implementations with stubs.
 
 ## Available Scripts
+
+Finn code mode: if `run_script` lists `bash`, set `code` to `bash(command=...)` with the shell example and its required working directory. Otherwise use the CLI directly. Stop on denial.
 
 Run from the skill package; the inspector uses offline Cargo metadata, not a build. Match `--require-kind` to the intended targets and `--uniffi-version` to the selected bindgen.
 

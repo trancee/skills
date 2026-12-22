@@ -22,7 +22,7 @@
       "reason": "Selects the parsed ref argument for one of two fixed public inventory sources; dispatches no dynamic code."
     },
     {
-      "hash": "sha256:3ff60aeca674a43cff85f162a100a70cdb23a01530a051960193296c8ddab460",
+      "hash": "sha256:59a13ea34aacd09408c3dc34d8000be586b7bc52b186511ae71812a465328998",
       "rule_id": "LP3",
       "file": "SKILL.md",
       "reason": "Local device metadata and public inventory are explicit inputs; normal tool approvals still apply."
@@ -40,7 +40,7 @@
       "reason": "Requests public GitHub inventory only. The HTTPS host is fixed and local device metadata is not sent."
     },
     {
-      "hash": "sha256:4e8b9d0c4c2c08c42f77d89d5dc4ee34ca8cab38d31227f4c27141571be96ae5",
+      "hash": "sha256:4fe0bd759581dcd590ded9d6aeeff9cefcfe03fed8b1a8f85b84d5b8806f94ec",
       "rule_id": "RA2",
       "file": "SKILL.md",
       "reason": "The plist is device identity data read for compatibility, not startup configuration."

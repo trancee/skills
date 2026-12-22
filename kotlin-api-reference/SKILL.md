@@ -11,7 +11,7 @@ metadata:
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-30T14:52:35+02:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-22T18:48:56+01:00"
+  updatedAt: "2026-12-22T19:03:24+01:00"
 ---
 
 # Kotlin API reference
@@ -33,6 +33,8 @@ Use language-server or source navigation for project-local symbols, Dokka for ge
 - Current-only docs and moving source links do not establish an older release's contract. A signature alone does not establish runtime behavior, and one platform's implementation does not establish another's.
 
 ## Available Scripts
+
+Finn code mode: if `run_script` lists `bash`, set `code` to `bash(command=...)` with the shell example and its required working directory. Otherwise use the CLI directly. Stop on denial.
 
 Run from the skill package and pass the target project's path explicitly.
 

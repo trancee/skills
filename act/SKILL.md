@@ -11,7 +11,7 @@ metadata:
   createdBy: "github-copilot/gpt-6.1-sol"
   createdAt: "2026-10-09T11:18:41+02:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-22T18:48:56+01:00"
+  updatedAt: "2026-12-22T19:03:24+01:00"
 ---
 
 # act: local GitHub Actions
@@ -49,6 +49,8 @@ Gate: the selected runner backend executes on the intended OS/architecture; ever
 Gate: the plan, event values, config sources, and required contexts match the intended scenario without accidental token injection.
 
 ## Available Scripts
+
+Finn code mode: if `run_script` lists `bash`, set `code` to `bash(command=...)` with the shell example and its required working directory. Otherwise use the CLI directly. Stop on denial.
 
 Use `scripts/make-event.py` from this skill's root to seed a local event. Pass the resulting file by absolute path to `act -e` from the workflow repository. The helper emits JSON with `act:true`, not a complete GitHub delivery; see `--help` for supported events.
 

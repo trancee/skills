@@ -11,7 +11,7 @@ metadata:
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-30T23:09:17+02:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-22T18:48:56+01:00"
+  updatedAt: "2026-12-22T19:03:24+01:00"
 ---
 
 # Android BLE
@@ -30,6 +30,8 @@ Build, migrate, or diagnose Android BLE scan, advertising, GATT-client and backg
 The source inspector is read-only and flags candidates; it cannot resolve all build variants or prove runtime permissions, OEM background behavior, or radio interoperability. Keep untested device/OS branches unverified. Pairing protects the shared link, not app-level data isolation.
 
 ## Available Scripts
+
+Finn code mode: if `run_script` lists `bash`, set `code` to `bash(command=...)` with the shell example and its required working directory. Otherwise use the CLI directly. Stop on denial.
 
 Run from the skill root; `--root` points to the consumer app. Omit `--json` for a text summary.
 

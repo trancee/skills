@@ -11,7 +11,7 @@ metadata:
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-30T14:08:32+02:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-22T18:48:56+01:00"
+  updatedAt: "2026-12-22T19:03:24+01:00"
 ---
 
 # Dokka
@@ -121,6 +121,8 @@ Completion: no DGP v1 API/helper remains and the output contract is preserved or
 COPY `assets/integration-report.md`; fill exact versions, runner/mode, modules/source sets, visibility/content policy, formats/tasks, plugins, links, warning proof, output inspection, publication artifact, migration changes, and limitations.
 
 ## Scripts
+
+Finn code mode: if `run_script` lists `bash`, set `code` to `bash(command=...)` with the shell example and its required working directory. Otherwise use the CLI directly. Stop on denial.
 
 Run from the skill package; `--root` points to the target repository.
 

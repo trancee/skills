@@ -10,7 +10,7 @@ metadata:
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-28T19:26:56+02:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-22T18:48:56+01:00"
+  updatedAt: "2026-12-22T19:03:24+01:00"
 ---
 
 # Diátaxis
@@ -85,6 +85,8 @@ Then judge fit, flow, anticipation, coherence, usability. Classification alone !
 A page titled “Configuration” walks a newcomer through their first working setup, then lists every setting and default. Keep the guided setup as a tutorial with a visible success check. Move the settings and defaults to reference and link to it where the tutorial first edits the config.
 
 ## Available Scripts
+
+Finn code mode: if `run_script` lists `bash`, set `code` to `bash(command=...)` with the shell example and its required working directory. Otherwise use the CLI directly. Stop on denial.
 
 | Script | Command from the skill root | Result |
 | --- | --- | --- |

@@ -11,7 +11,7 @@ metadata:
   createdBy: "github-copilot/gpt-6.1-sol"
   createdAt: "2026-10-23T16:47:57+00:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-22T18:48:56+01:00"
+  updatedAt: "2026-12-22T19:03:24+01:00"
 ---
 
 # Miri: dynamic undefined-behavior detection for Rust
@@ -31,6 +31,8 @@ Use Miri to detect undefined behavior (UB) in a selected Rust execution, diagnos
 A clean run covers only the executed tests, inputs, schedules, model and target; it does not prove library soundness, exhaustive schedules, or future-compiler compatibility. OS shims and FFI support vary; retain native coverage for unsupported boundaries and arbitrary C/C++ code. Read `references/research-scope.md` when interpreting the POPL26 artifact or a research coverage claim.
 
 ## Available Scripts
+
+Finn code mode: if `run_script` lists `bash`, set `code` to `bash(command=...)` with the shell example and its required working directory. Otherwise use the CLI directly. Stop on denial.
 
 | Script | Run when | Command from the skill root |
 | --- | --- | --- |

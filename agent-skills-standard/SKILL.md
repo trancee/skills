@@ -11,7 +11,7 @@ metadata:
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-30T11:28:53+02:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-22T18:48:56+01:00"
+  updatedAt: "2026-12-22T19:03:24+01:00"
 ---
 
 # Agent Skills standard
@@ -29,6 +29,8 @@ Resolve resources from the activated `<skill-directory>`, not the target reposit
 Package validation and token counts do not prove activation or task behavior. Ordinary-text counts exclude provider framing, tool schemas and the runtime loading order. Keep client extensions separate from shared frontmatter.
 
 ## Available Scripts
+
+Finn code mode: if `run_script` lists `bash`, set `code` to `bash(command=...)` with the shell example and its required working directory. Otherwise use the CLI directly. Stop on denial.
 
 | Script | Use | Invocation |
 | --- | --- | --- |

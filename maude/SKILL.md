@@ -11,7 +11,7 @@ metadata:
   createdBy: "github-copilot/gpt-6.1-sol"
   createdAt: "2026-10-14T15:49:23+02:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-22T18:48:56+01:00"
+  updatedAt: "2026-12-22T19:03:24+01:00"
 ---
 
 # Maude executable specifications and analysis
@@ -30,6 +30,8 @@ Build and debug Maude functional or system modules and choose the analysis that 
 A successful load, `true`, `No solution.`, or a matching transcript does not by itself establish a proof. Core Maude does not check equation termination, confluence, sort-decreasingness, or rule coherence merely by loading a module. A bounded or interrupted search cannot rule out witnesses outside the explored scope. For infinite-state systems, justify a sound abstraction or use a suitable external proof technique for unbounded claims. Running a strategy does not make ordinary `modelCheck` strategy-aware.
 
 ## Available Scripts
+
+Finn code mode: if `run_script` lists `bash`, set `code` to `bash(command=...)` with the shell example and its required working directory. Otherwise use the CLI directly. Stop on denial.
 
 Use `scripts/run-maude.py` for ordered results, witness text, and diagnostics from a trusted command file. For example, copy [finite-state.maude](assets/finite-state.maude) and [smoke.maude](assets/smoke.maude) into one disposable directory. From the skill root, pass the copied command file and the real executable:
 

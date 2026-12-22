@@ -12,7 +12,7 @@ metadata:
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-29T18:07:51+02:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-22T18:48:56+01:00"
+  updatedAt: "2026-12-22T19:03:24+01:00"
 ---
 
 # OMP skill hardener
@@ -33,6 +33,8 @@ Turn a controllable, recurring agent decision failure into one approved guardrai
 - Gate: **3 matches across 2 sessions**; exclude environmental failures, user indecision, outages and behavior already forbidden. After a fix: one recurrence → inspect; two independent recurrences → review; no automatic edits.
 
 ## Scripts
+
+Finn code mode: if `run_script` lists `bash`, set `code` to `bash(command=...)` with the shell example and its required working directory. Otherwise use the CLI directly. Stop on denial.
 
 Run the listed Python entry points with `--help` for flags. Set `skill_dir` to the absolute path of the activated hardener package and run the examples in the same shell from the affected project.
 

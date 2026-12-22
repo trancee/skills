@@ -11,7 +11,7 @@ metadata:
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-30T15:18:42+02:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-22T18:48:56+01:00"
+  updatedAt: "2026-12-22T19:03:24+01:00"
 ---
 
 # Lincheck
@@ -29,6 +29,8 @@ Identify the current Lincheck API/version and owning JVM or Android host-test so
 Only JVM executions are supported. A counterexample is evidence within the configured scenario, memory model, instrumentation, and bounds; passing runs are not formal proofs. A stress failure is not a deterministic model-checking trace.
 
 ## Available Scripts
+
+Finn code mode: if `run_script` lists `bash`, set `code` to `bash(command=...)` with the shell example and its required working directory. Otherwise use the CLI directly. Stop on denial.
 
 Run from the skill package; pass the target project as `--root`.
 

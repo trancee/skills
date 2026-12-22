@@ -11,7 +11,7 @@ metadata:
   createdBy: "github-copilot/gpt-6.1-sol"
   createdAt: "2026-10-07T12:13:08+02:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-22T18:48:56+01:00"
+  updatedAt: "2026-12-22T19:03:24+01:00"
 ---
 
 # Remote Xcode signing
@@ -94,6 +94,8 @@ Gate: authenticated SSH stdio works; server capabilities/permissions explicit; s
 3. NO accessible Mac, signing assets, or device -> finish configuration/source checks and identify exactly which execution evidence remains unavailable. Linux checks cannot establish macOS signing success.
 
 ## Available Scripts
+
+Finn code mode: if `run_script` lists `bash`, set `code` to `bash(command=...)` with the shell example and its required working directory. Otherwise use the CLI directly. Stop on denial.
 
 Run from the skill package with the path to private captured settings. The helper reads JSON locally and emits allowlisted fields; review identifiers before sharing the report. Add repeatable `--target` only for intentional subsets, `--team-id` to assert the known team, and `--strict` to fail on warnings.
 

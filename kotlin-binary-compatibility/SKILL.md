@@ -11,7 +11,7 @@ metadata:
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-30T14:24:21+02:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-22T18:48:56+01:00"
+  updatedAt: "2026-12-22T19:03:24+01:00"
 ---
 
 # Kotlin binary compatibility
@@ -133,6 +133,8 @@ Completion: one validator and one authoritative dump set remain; CI detects the 
 7. COPY `assets/validation-report.md`; fill exact validator/version/tasks/modules/dumps/filters/host/artifact source/diff classifications/results/limitations.
 
 ## Scripts
+
+Finn code mode: if `run_script` lists `bash`, set `code` to `bash(command=...)` with the shell example and its required working directory. Otherwise use the CLI directly. Stop on denial.
 
 Run from the skill package; `--root` points to the target repository.
 

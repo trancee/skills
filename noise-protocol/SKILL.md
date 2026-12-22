@@ -11,7 +11,7 @@ metadata:
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-30T17:56:22+02:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-22T18:48:56+01:00"
+  updatedAt: "2026-12-22T19:03:24+01:00"
 ---
 
 # Noise Protocol
@@ -39,6 +39,8 @@ Noise does not decide which identities to trust or provide application framing a
 Completion: roles, authentication, secrecy/identity/replay properties, early-data policy, trust store, framing, and session lifetime are explicit.
 
 ## Available Scripts
+
+Finn code mode: if `run_script` lists `bash`, set `code` to `bash(command=...)` with the shell example and its required working directory. Otherwise use the CLI directly. Stop on denial.
 
 From the skill package, inventory protocol names and library callsites in the target checkout:
 

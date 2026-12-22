@@ -11,7 +11,7 @@ metadata:
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-31T09:54:21+02:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-22T18:48:56+01:00"
+  updatedAt: "2026-12-22T19:03:24+01:00"
 ---
 
 # Android BLE GATT Status Diagnosis
@@ -30,6 +30,8 @@ Use app, Android, controller, and peer evidence to diagnose client GATT failures
 Raw status `133` (`0x85`) has no matching public API 37/37.1 constant and does not prove a cause. The analyzer is static; app statuses and controls narrow the boundary but cannot establish a controller, RF, security, or peer cause without supporting lower-layer evidence.
 
 ## Available Scripts
+
+Finn code mode: if `run_script` lists `bash`, set `code` to `bash(command=...)` with the shell example and its required working directory. Otherwise use the CLI directly. Stop on denial.
 
 Run from the skill root; `--root` points to the consumer app. Omit `--json` for a text summary.
 

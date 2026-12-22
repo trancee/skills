@@ -11,7 +11,7 @@ metadata:
   createdBy: "github-copilot/gpt-6.1-sol"
   createdAt: "2026-11-08T14:19:29+01:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-22T18:48:56+01:00"
+  updatedAt: "2026-12-22T19:03:24+01:00"
 ---
 
 # Jazzer
@@ -65,6 +65,8 @@ DONE: the campaign's actual executed targets, budget/termination, coverage bound
 5. Stop owned fuzz workers/query/debug sessions and remove disposable downloads/builds/probe outputs. Preserve user corpora and requested findings; do not commit generated runtime artifacts or unrelated changes.
 
 ## Available Scripts
+
+Finn code mode: if `run_script` lists `bash`, set `code` to `bash(command=...)` with the shell example and its required working directory. Otherwise use the CLI directly. Stop on denial.
 
 | Script | Command from the skill root | Result |
 | --- | --- | --- |

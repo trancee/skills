@@ -11,7 +11,7 @@ metadata:
   createdBy: "github-copilot/gpt-6.1-sol"
   createdAt: "2026-11-07T19:45:15+01:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-22T18:48:56+01:00"
+  updatedAt: "2026-12-22T19:03:24+01:00"
 ---
 
 # Mobile power profiling
@@ -64,6 +64,8 @@ DONE: a reproducible result is tied to the same metric/device/ROI, individual ca
 3. Close owned profiler/recording/query sessions and remove disposable smoke outputs. Preserve user traces and requested results. State unavailable platform, device, UI and production-monitoring paths explicitly.
 
 ## Available Scripts
+
+Finn code mode: if `run_script` lists `bash`, set `code` to `bash(command=...)` with the shell example and its required working directory. Otherwise use the CLI directly. Stop on denial.
 
 | Script | Command from the skill root | Result |
 | --- | --- | --- |

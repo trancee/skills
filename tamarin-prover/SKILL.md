@@ -11,7 +11,7 @@ metadata:
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-10-06T14:44:36+02:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-22T18:48:56+01:00"
+  updatedAt: "2026-12-22T19:03:24+01:00"
 ---
 
 # Tamarin Prover
@@ -109,6 +109,8 @@ Gate: every target lemma has a proof, an understood symbolic counterexample, or 
 Gate: each claim has reproducible evidence; correspondence and unresolved risks explicit.
 
 ## Available Scripts
+
+Finn code mode: if `run_script` lists `bash`, set `code` to `bash(command=...)` with the shell example and its required working directory. Otherwise use the CLI directly. Stop on denial.
 
 | Script | Command from the skill root | Result |
 | --- | --- | --- |

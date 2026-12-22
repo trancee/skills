@@ -4,7 +4,7 @@
   "rules": [],
   "fingerprints": [
     {
-      "hash": "sha256:2fb2c14b40cc51017d3b89ee6cf472118a845998d1162358f4337db8132d51d1",
+      "hash": "sha256:ebd566d4a08e7d9614c18fdac2fc1661aa897c0e69c4885200f7206cb92e3edb",
       "rule_id": "LP3",
       "file": "SKILL.md",
       "reason": "The skill reads explicitly selected ACVP JSON artifacts; normal tool approvals still apply."

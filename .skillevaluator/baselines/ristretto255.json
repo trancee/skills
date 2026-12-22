@@ -10,7 +10,7 @@
       "reason": "The smoke checker invokes the explicitly supplied adapter argv without a shell; only reviewed adapters are in scope."
     },
     {
-      "hash": "sha256:697576ce3b49f3a68c1579801384fa4b258f029a1fece3fd15ac9222dcdb978d",
+      "hash": "sha256:78ff9bfe93bb4d534afeaa8313ef0e882639ee1e8a9755414184dc758c84966c",
       "rule_id": "LP3",
       "file": "SKILL.md",
       "reason": "The vector helper runs the caller-selected adapter; normal tool approvals still apply."

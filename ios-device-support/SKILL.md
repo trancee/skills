@@ -11,7 +11,7 @@ metadata:
   createdBy: "github-copilot/gpt-6.1-sol"
   createdAt: "2026-10-27T21:07:39+00:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-22T18:48:56+01:00"
+  updatedAt: "2026-12-22T19:03:24+01:00"
 ---
 
 # Find the right iPhone DeviceSupport candidate
@@ -70,6 +70,8 @@ Gate: actual device behavior is observed; otherwise label installation/debug com
 Copy `assets/device-support-report.md`. Fill device version/build without private identifiers, selected Xcode/macOS, Apple support range, source revisions, ranked choice, payload checks, authorized changes, physical-device outcome and rollback. Distinguish **file found**, **package verified**, **Xcode support established**, and **device operation exercised**.
 
 ## Available Scripts
+
+Finn code mode: if `run_script` lists `bash`, set `code` to `bash(command=...)` with the shell example and its required working directory. Otherwise use the CLI directly. Stop on denial.
 
 Run from the skill package. Keep saved device metadata and UDIDs private. Pin `--filsv-ref` and `--ighibli-ref` to repeat a lookup; keep both sources for a complete legacy search.
 
