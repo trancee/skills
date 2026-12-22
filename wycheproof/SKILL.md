@@ -1,6 +1,7 @@
 ---
 name: wycheproof
-description: "Integrates/audits Project Wycheproof vectors. Use for current corpus selection, schema validation, crypto-API adapters, valid/invalid/acceptable policy, or regression coverage. Don't use for NIST certification, vector generation, benchmarks, or general crypto design."
+description: "Integrates published Wycheproof vectors. Use when selecting a corpus, validating schemas, or checking crypto API regression tests. Do not use for vector generation or cryptanalysis."
+compatibility: "Bundled structural checker uses Python 3. For vendored vectors, also use a JSON Schema validator; for a full checkout, use the Go toolchain declared by the pinned revision."
 metadata:
   category: "cryptography"
   source: "https://github.com/C2SP/wycheproof"
@@ -8,75 +9,83 @@ metadata:
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-28T19:26:56+02:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-18T22:07:16+01:00"
+  updatedAt: "2026-12-22T18:37:00+01:00"
 ---
 
 # Wycheproof
 
-## 1. Boundary+source
+## Purpose
 
-1. DEFINE primitive, public operation, params, encodings, sizes, implementation version; test caller API including parsers.
-2. Distinguish encrypt/decrypt, sign/verify, keygen/key-validation, encaps/decaps.
-3. PIN full `C2SP/wycheproof` commit via submodule/vendor/versioned package; no default branch in CI.
-4. Current=`testvectors_v1/`; v0 tag only explicit legacy.
-5. RECORD commit, vectors, schemas, update mechanism.
-6. READ `references/integration.md` before selection/vendor work.
+Select published Wycheproof vectors, validate the corpus, and assert published outcomes through the maintained public API and its parsers. Report verified cases and unsupported capabilities.
 
-## 2. Validate corpus
+## Prerequisites
 
-1. READ `references/vector-format.md`.
-2. Each vector `schema` -> exact `schemas/` file + transitive refs at same commit. Unknown => reject.
-3. Current schema authoritative; `doc/` may be stale.
-4. Full clone -> pinned Go/tool commands in `references/vector-format.md`.
-5. Vendor/package: JSON Schema validator +:
-   ```bash
-   python3 scripts/check-vectors.py \
-     --schemas-dir path/to/wycheproof/schemas \
-     path/to/wycheproof/testvectors_v1
-   ```
-6. STOP on duplicate JSON keys, missing schema, count mismatch, duplicate/noncontiguous `tcId`, unknown result, undefined flag.
+- Fix API/version, operation, parameters, encodings, sizes, and approved `acceptable` policy.
+- Obtain vectors, declared schemas and transitive refs at one pin. Use a JSON Schema validator for subsets/packages or the pinned Go toolchain for full checkout format checks. Structural helper: Python 3 standard library.
 
-## 3. Adapter
+## Limitations
 
-- dispatch by declared schema + group `type`; unknown => reject
-- generic JSON parse separate from operation/encoding adapter
-- group params apply to every case
-- preserve raw bytes: empty, leading zeros, malformed ASN.1, signed bigint, unusual lengths
-- parser in public boundary receives raw key/signature/ciphertext; no normalization
-- distinguish rejection vs crash/timeout/resource/unsupported/adapter bug
+- Functional checking only: unchanged published cases. For suspected vulnerabilities, retain evidence privately and coordinate with the affected maintainer; no exploitability investigation, vector mutation or publication.
+- Helper checks structure only, not schema conformance or cryptographic results. A pass establishes scoped regression evidence, not security proof, NIST certification, a benchmark, or design guidance.
 
-## 4. Result policy
+## Available Scripts
 
-- `valid` => accept + exact expected output/behavior
-- `invalid` => documented reject; no unauthorized plaintext/key/shared secret/verified result
-- `acceptable` => resolve flags via root `notes`; apply named project policy; report accepted/rejected separately; if accepted require expected output+safety
-- failure record: file, commit, schema, group type/source, `tcId`, result, flags, expected, observed
+Run from the skill package. Pass paths to the vectors and the matching schemas in the pinned corpus.
 
-## 5. Coverage
+| Script | When to run | CLI |
+| --- | --- | --- |
+| [check-vectors.py](scripts/check-vectors.py) | Check the structure of vendored vector files or directories alongside schema validation. | `python3 scripts/check-vectors.py --schemas-dir /path/to/wycheproof/schemas /path/to/wycheproof/testvectors_v1` |
 
-1. RUN every applicable group for each claimed parameter, encoding, direction, operation.
-2. Unsupported groups explicit + API limitation; no filtering.
-3. Positive + negative required; each exposed direction tested.
-4. Fast subset allowed only with defined full selected corpus CI job.
-5. Corpus updates pinned+reviewed for add/remove/reclassification/schema change.
+## Step 1: Pin and select the corpus
 
-## 6. Diagnose+report
+Read [integration guidance](references/integration.md) before selecting or vendoring vectors; use it for established-vector integration only.
 
-- resolve flags via `notes`; not root-cause proof
-- reproduce one `tcId` through same public adapter; minimize outside source vector only
-- compare independent implementation when spec permits variance
-- accepted invalid => potential security issue; private coordinated disclosure before public details/vectors
-- OUT: copy `assets/integration-report.md`; commit/files/schemas/API/version/groups/policy/counts/exact commands
-- verify all selected cases asserted or explicitly unsupported
-- result = regression/security evidence, never certification/design proof
+1. Pin the full `C2SP/wycheproof` commit in the submodule, vendor record, or versioned package. Do not fetch a moving default branch in CI.
+2. Select by public operation, not just primitive: distinguish encrypt/decrypt, sign/verify, key generation/key validation, and encapsulation/decapsulation.
+3. Use `testvectors_v1/` for the current format. Use the v0 tag only for explicit legacy support and do not mix loaders.
+4. Record the commit, selected vectors, schemas, and update mechanism.
 
-## Fail
+## Step 2: Validate before running tests
 
-- old filename absent => select current by schema+algorithm
-- unknown schema => update loader OR pin prior corpus; never substitute schema
-- `vectorgen` missing JSON v2 packages => use the Go toolchain declared by the pinned checkout
-- structural pass + schema fail => fix schema mismatch
-- output released before invalid error => FAIL
-- acceptable without policy => unresolved
-- unknown group => record unsupported; ensure capability not claimed
-- possible vulnerability => restrict details; coordinate
+Read [vector format](references/vector-format.md) to find the schema and encoding rules. Use the schema declared by each vector, not a filename guess or potentially stale `doc/` guidance.
+
+- Full checkout: run only the documented upstream format check and lint at the pinned revision; do not generate or rewrite vectors.
+- Vendored subset or package: validate against the exact declared schema and transitive references, then run the bundled structural checker with `--schemas-dir`.
+- Stop on duplicate JSON keys, missing or unknown schemas, count mismatches, duplicate or noncontiguous `tcId` values, unknown results, or undefined flags.
+
+## Step 3: Run cases through the public API
+
+- Separate generic JSON parsing from the operation/encoding adapter. Dispatch by declared schema and group `type`; reject unknown types rather than falling back to another adapter. Apply group parameters to each case.
+- Preserve empty values, leading zeros, malformed ASN.1, signed integers, and unusual lengths as specified. Pass the original key, signature, or ciphertext encoding to the public parser without normalization.
+- Distinguish a documented API rejection from a crash, timeout, resource error, unsupported group, or adapter failure.
+
+## Step 4: Assert the published result
+
+| Result | Required assertion |
+| --- | --- |
+| `valid` | Accept and match the exact expected output or behavior. |
+| `invalid` | Reject as documented without releasing unauthorized plaintext, a key or shared secret, or a successful verification result. |
+| `acceptable` | Resolve flags through root `notes` and apply the named project policy. Count acceptance and rejection separately; if accepted, assert the expected output and safety conditions. |
+
+Use the operation and schema to interpret the result, not a case filename or flag alone. For example, when a `valid` case specifies a fallback output, assert that exact output rather than requiring an error.
+
+## Step 5: Account for coverage
+
+1. Run all applicable positive and negative groups for every claimed parameter, encoding, operation, and direction. List unsupported groups with the API limitation; do not silently filter them.
+2. Use a fast subset only when CI also runs the full selected corpus.
+3. Review added, removed, or reclassified cases and schema changes before adopting a new pinned corpus.
+
+## Step 6: Record evidence
+
+Use the [integration report](assets/integration-report.md) for the pin, files, schemas, API version, groups, policy, counts, and exact commands. Verify that every selected case was asserted or explicitly recorded as unsupported. For a mismatch, record the file, commit, schema, group type/source, `tcId`, result, flags, expected and observed behavior, and disposition. Flag notes describe the case; they do not prove root cause.
+
+## Troubleshooting
+
+| Symptom | Resolution |
+| --- | --- |
+| An old filename is absent | Select the current file by the algorithm and declared schema. |
+| The schema is unknown or schema validation fails after a structural pass | Confirm vector/schema revisions and reference files. Update the loader or pin a supported corpus; never substitute a different schema. |
+| The upstream check cannot import JSON v2 packages | Use the Go toolchain declared in the pinned checkout. |
+| A test group has no adapter | Record it as unsupported and exclude its capability from coverage claims, not from the report. |
+| An `acceptable` case has no project policy | Mark it unresolved; do not count it as a pass. |
+| A result differs from the published expectation | Check revision, group parameters, adapter, and assertion against the unchanged case. If the suite observes acceptance or unauthorized output for an `invalid` case, record a failure even if the API later returns an error. Apply the private handling rule above if a vulnerability is suspected. |

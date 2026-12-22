@@ -1,7 +1,7 @@
 ---
 name: kotlinx-serialization
-description: "Designs, implements, configures, tests, and troubleshoots kotlinx.serialization across JSON and other formats. Use when applying the serialization compiler plugin and runtime, annotating models, configuring Json, writing custom or contextual serializers, modeling polymorphism, evolving wire schemas, supporting multiplatform formats, or diagnosing missing serializers and decoding failures. Don't use for Java Serializable, Android Parcelize, database ORM mapping, reflection-only object mappers, protocol-schema compiler design, or general Kotlin models with no serialization boundary."
-compatibility: "Current kotlinx.serialization runtime 1.13.0 is based on Kotlin 2.4.10. The serialization compiler plugin version matches the Kotlin compiler, while runtime/format libraries use independent kotlinx.serialization versions. JSON is stable; bundled non-JSON formats are experimental. Helper requires Python 3.11+ and defusedxml; run with uv."
+description: "Configures kotlinx.serialization: compiler plugin, @Serializable, Json and KMP formats, custom/contextual serializers, polymorphism, schema evolution, and decoder failures. Not for ORM."
+compatibility: "Matching Kotlin compiler and serialization plugin, plus a compatible independently versioned runtime/format. The inspector uses uv, Python 3.11+, and inline defusedxml dependencies."
 metadata:
   category: "kotlin-multiplatform"
   source: "https://kotlinlang.org/docs/serialization.html"
@@ -9,29 +9,30 @@ metadata:
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-30T15:10:58+02:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-22T15:53:50+01:00"
+  updatedAt: "2026-12-22T18:33:23+01:00"
 ---
 
 # kotlinx.serialization
 
+## Purpose
+
+Configure serializer generation and format policy, design or evolve wire models, and diagnose missing serializers or decoding failures. Route build-only work to `kotlin-gradle`, target design to `kotlin-multiplatform`, and API lookup to `kotlin-api-reference`. Java `Serializable`, Android Parcelize, reflection-only mappers, ORM, protocol-schema compiler design, and models without a wire boundary are out of scope.
+
+## Prerequisites
+
+Identify the exact format and relevant payload/schema, producer/consumer versions, supported Kotlin targets, compatibility directions, trust/privacy boundaries, model ownership, and persistence/transport lifetime. Runtime 1.13.0 is based on Kotlin 2.4.10; verify the selected compiler/runtime pair rather than matching their version numbers.
+
+## Limitations
+
+JSON is stable; bundled non-JSON formats are Experimental, and HOCON is JVM-only. Serialization does not preserve object identity or reference cycles. A round-trip can hide symmetric schema drift; verify compatibility against independently produced or historical payloads.
+
 ## Step 1: Establish the wire contract
 
-1. DEFINE setup | model | JSON policy | custom/contextual serializer | polymorphism | schema evolution | alternative format | failure diagnosis.
-2. IDENTIFY producer/consumer versions, format, exact payload/schema, Kotlin targets, trust boundary, compatibility direction, model ownership, compiler plugin/Kotlin/runtime versions, and persistence/transport lifetime.
-3. READ the current [serialization guide](https://kotlinlang.org/docs/serialization.html), exact format/API pages, and [release notes](https://github.com/Kotlin/kotlinx.serialization/releases/latest) before version or wire-format changes.
-4. TREAT serialized names, discriminator values, field numbers, defaults, nullability, requiredness, and custom descriptor shape as public wire schema.
-5. ROUTE build-only Kotlin/Gradle work to `kotlin-gradle`; route API lookup to `kotlin-api-reference`.
-
-Completion: format, schema, compatibility directions, trust/privacy constraints, and all participating versions are explicit.
+READ the [serialization guide](https://kotlinlang.org/docs/serialization.html), version-matched format/API pages, and [release notes](https://github.com/Kotlin/kotlinx.serialization/releases/latest) before version or wire changes. Treat serialized names, discriminator values, field numbers, defaults, nullability, requiredness, and custom descriptor shape as wire schema.
 
 ## Step 2: Inspect configuration and serialization sites
 
-RUN from the skill package, with `--root` pointing to the target project:
-```bash
-uv run --script scripts/inspect-project.py --root /path/to/target/project
-```
-
-CONFIRM compiler plugin/Kotlin version alignment, runtime format modules/versions/scopes, targets, `@Serializable` models, serial names/defaults/contextual/polymorphic/custom serializers, Json options, alternative formats, and shrinker risks. Treat source findings as candidates; inspect enclosing model/format instance before claims.
+Use the [inspector](#scripts) to locate compiler/runtime versions and scopes, target declarations, format options, serializers, and shrinker risks. Treat text matches as candidates; inspect the actual enclosing model and format instance before drawing conclusions.
 
 Completion: every changed encoder/decoder and model maps to one effective format instance and dependency set.
 
@@ -56,7 +57,6 @@ READ `references/models-evolution.md`.
 3. USE stable `@SerialName` values for externally persisted fields/types and polymorphic discriminators; preserve them across source renames.
 4. EXCLUDE derived/secret/transient state intentionally with `@Transient` plus a valid default where required.
 5. VERIFY generic type serializers and descriptors with concrete type arguments.
-6. Avoid expecting object identity/reference cycles to round-trip; kotlinx.serialization encodes plain data graphs.
 
 Completion: descriptor and golden payload express the intended wire schema exactly.
 
@@ -99,7 +99,7 @@ Completion: old/new compatibility tests cover every supported upgrade direction 
 
 READ `references/testing-troubleshooting.md`.
 
-1. ASSERT canonical encoded bytes/text against golden fixtures; round-trip alone can hide symmetric schema drift.
+1. ASSERT canonical encoded bytes/text against golden fixtures.
 2. DECODE oldest supported fixtures and payloads from other implementations.
 3. TEST missing required/optional fields, explicit null, unknown/duplicate keys, defaults, malformed/deeply nested input, polymorphic unknown subtype, numeric boundaries, Unicode, custom serializer/constructor exception propagation, and privacy-safe errors as applicable.
 4. TEST custom serializer descriptor and encode/decode symmetry; fuzz/property-test untrusted decoders where supported.
@@ -107,24 +107,24 @@ READ `references/testing-troubleshooting.md`.
 
 Completion: tests fail on plausible wire breakage and prove supported compatibility directions.
 
-## Step 9: Diagnose failures
-
-1. CLASSIFY missing compiler plugin | missing serializer | module registration | static type | discriminator | field/default/null | format option | version linkage | shrinker | malformed/untrusted input.
-2. REPRODUCE with the exact format instance, serializer, static type, payload, dependency version, and platform.
-3. INSPECT generated serializer descriptor and registered `SerializersModule` before adding reflection/contextual fallbacks.
-4. FIX schema/configuration root cause; never solve an unknown-key or subtype failure by globally weakening unrelated boundaries.
-5. RE-RUN focused fixtures, round-trip, cross-version, and full module tests.
-
-Completion: original payload succeeds or fails according to explicit schema policy with no broader relaxation.
-
-## Step 10: Verify and report
+## Step 9: Verify and report
 
 1. COMPILE serializer generation on every intended target.
 2. RUN golden encode, old-fixture decode, invalid-input rejection, polymorphic/custom serializer, and shrinker/release build where relevant.
 3. INSPECT descriptor names/elements and exact encoded form.
 4. COPY `assets/serialization-report.md`; fill versions, format instance/options, schema table, compatibility matrix, serializers/modules, payload fixtures, commands/results, security/privacy controls, and limitations.
 
-## Error Handling
+## Scripts
+
+Run from the skill package; `--root` points to the target repository.
+
+| Script | When to run | Command |
+| --- | --- | --- |
+| `scripts/inspect-project.py` | Find serializer plugin/runtime setup and candidate wire call sites before diagnosis or migration. | `uv run --script scripts/inspect-project.py --root path/to/target-project --json` |
+
+## Troubleshooting
+
+Reproduce using the exact format instance, serializer, static type, payload, version, and platform. Check the descriptor and registered `SerializersModule` before adding contextual fallbacks. Fix the schema/configuration at the failing boundary; never relax unrelated boundaries. Re-run the focused fixture and checks for supported compatibility directions.
 
 - `.serializer()` unresolved -> apply matching Kotlin serialization compiler plugin to the compiling module/source set and rebuild.
 - `Serializer for class ... is not found` -> verify annotation/generated serializer, static type, contextual/polymorphic registration, and plugin execution.

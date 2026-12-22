@@ -1,7 +1,7 @@
 ---
 name: skie
-description: "Installs, migrates, configures, and troubleshoots Touchlab SKIE for Kotlin Multiplatform Swift interop. Use when adding co.touchlab.skie to an Apple framework module, exposing Kotlin Flow, suspend functions, enums, sealed types, or default arguments to Swift, tuning SKIE features or analytics, or fixing SKIE build and migration failures. Don't use for general Kotlin or Swift work without SKIE, non-Apple KMP targets, or Swift-only projects."
-compatibility: "Requires a Gradle Kotlin Multiplatform module producing Apple frameworks. Framework/Swift verification requires macOS, Xcode, and a supported Kotlin/Swift/SKIE combination. Helper requires Python 3.11+."
+description: "Installs and migrates Touchlab SKIE for Swift/KMP: co.touchlab.skie, Flow, suspend, enums, sealed types, defaults, feature flags, analytics, and failures. Not for Apple interop without SKIE."
+compatibility: "Gradle Kotlin Multiplatform with Apple framework targets; macOS and Xcode for Swift verification; Python 3.11+ for the inspector."
 metadata:
   category: "kotlin-multiplatform"
   source: "https://skie.touchlab.co/intro"
@@ -9,27 +9,31 @@ metadata:
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-30T13:07:08+02:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-18T22:05:54+01:00"
+  updatedAt: "2026-12-22T18:33:23+01:00"
 ---
 
 # SKIE
 
-## 1. Scope+refresh
+## Purpose
 
-1. DEFINE new install | existing migration | config | interop API | build/runtime failure.
-2. IDENTIFY framework-producing KMP module, Apple targets, framework/XCFramework path, Swift consumer, Kotlin/Swift/Xcode/SKIE versions, distribution method.
-3. READ current [intro](https://skie.touchlab.co/intro), [Installation](https://skie.touchlab.co/Installation), relevant [changelog](https://skie.touchlab.co/category/changelog), and feature page before version/config edits. Metadata version=authoring snapshot only.
-4. Existing project -> READ [migration](https://skie.touchlab.co/migration) + `references/migration-troubleshooting.md` before plugin application.
+Install, configure, or migrate SKIE-generated Swift APIs and diagnose SKIE build/runtime failures. Route Kotlin/Native frameworks, CocoaPods, or Swift export without SKIE to `kotlin-native-apple-interop`; route non-Apple target design to `kotlin-multiplatform`. Swift-only work is out of scope.
+
+## Prerequisites
+
+Identify the Apple framework-producing module and link task, Apple targets, framework/XCFramework path, Swift consumer, distribution method, and Kotlin/Swift/Xcode/SKIE versions. Require Swift ≥5.8 and Xcode ≥14.3 plus an exact supported version tuple; never bypass SKIE's compatibility checks. SKIE 0.10.15 adds Kotlin 2.4.20 support; [0.10.16](https://skie.touchlab.co/changelog/0.10.16) adds Kotlin 2.4.21, not confirmed 2.5.0 support. Retain a confirmed Kotlin pin until a release supports the requested version.
+
+## Limitations
+
+Apply SKIE only to framework-producing modules; it also transforms declarations from exported dependencies. Use the actual generated Swift interface, not guessed names. Without macOS/Xcode, report static inspection only; Apple linking and Swift behavior remain unverified.
+
+## 1. Refresh guidance
+
+1. READ [Installation](https://skie.touchlab.co/Installation), the [changelog](https://skie.touchlab.co/category/changelog), and the relevant feature page before version/configuration edits. Metadata records an authoring snapshot.
+2. Existing project -> READ [migration](https://skie.touchlab.co/migration) and `references/migration-troubleshooting.md` before applying the plugin.
 
 ## 2. Inspect
 
-RUN from the activated skill package; `--root` points to the target repository:
-```bash
-python3 scripts/inspect-project.py --root path/to/target-project --json
-```
-CONFIRM: KMP module; `framework`/CocoaPods signal; plugin application location/version; Kotlin version; annotations version; repositories; SKIE config; Swift source/tests.
-
-Plugin must apply only to modules producing Xcode frameworks. Exported dependencies are also transformed.
+Use the [inspector](#scripts) to locate `framework`/CocoaPods declarations, plugin and annotations versions, repositories, SKIE configuration, and Swift sources/tests. Resolve catalog aliases and convention plugins before choosing where to edit.
 
 ## 3. Establish baseline
 
@@ -50,8 +54,7 @@ New project: keep SKIE defaults unless a verified requirement differs.
    }
    ```
 2. If unresolved, ensure `pluginManagement.repositories` includes `mavenCentral()`; preserve existing `google()`/`gradlePluginPortal()` policy.
-3. RUN wrapper framework link task. Never add undocumented runtime dependencies; plugin manages generated/runtime artifacts.
-4. Version gate: SKIE 0.10.15 adds Kotlin 2.4.20 support; [0.10.16](https://skie.touchlab.co/changelog/0.10.16) adds Kotlin 2.4.21 support, not a confirmed Kotlin 2.5.0 pairing. Retain a confirmed Kotlin pin until an exact SKIE release supports the requested Kotlin version. Keep Swift >=5.8/Xcode >=14.3 floors and the live Kotlin/Xcode compatibility tuple; never bypass SKIE's checks.
+3. RUN the module's framework link task with the wrapper (for example `./gradlew :shared:linkDebugFrameworkIosSimulatorArm64` for that module and target). SKIE manages generated/runtime artifacts; do not add undocumented dependencies.
 
 ## 5. Configure
 
@@ -76,8 +79,6 @@ READ `references/interop.md` for selected features.
 - global/interface extensions/overloads: update generated Swift call names
 - default arguments: disabled by default; deprecated implementation; enable only selected declarations after size/cache review
 
-Treat generated Swift API and compiler diagnostics as source truth. Do not guess generated names.
-
 ## 7. Verify
 
 1. RUN affected framework link task; then all Apple framework/XCFramework tasks changed by shared config.
@@ -89,19 +90,25 @@ Treat generated Swift API and compiler diagnostics as source truth. Do not guess
    - Flow elements/generic types/cancel/error/conversion limitations
    - exported dependency and cinterop declarations
    - static/dynamic/distributable framework import on intended machine
-5. Compare API snapshot/binary distribution expectations. No macOS/Xcode => report config inspection only; Apple build+Swift use unverified.
+5. Compare API snapshot and binary distribution expectations.
 
-## 8. Diagnose+report
+## 8. Report
 
-READ `references/migration-troubleshooting.md`. Fix first failing boundary: plugin resolution -> Kotlin compatibility -> framework link -> Swift compile -> runtime semantics.
+Copy `assets/integration-report.md`; record versions, module, tasks, artifacts, configuration, changed Swift APIs, tests, and unverified targets. Remove disposable artifacts.
 
-OUT: copy `assets/integration-report.md`; record exact versions/module/tasks/artifacts/config/features/API changes/Swift tests/limits. Remove disposable artifacts.
+## Scripts
 
-## Fail
+Run from the skill package; `--root` points to the target repository.
 
-- no Apple framework-producing module => SKIE not applicable
-- unsupported Kotlin/SKIE/Swift => select documented compatible versions; no check bypass
-- cached artifact 404/ClassNotFound => `./gradlew <task> --refresh-dependencies`; persistent regional cache => wait/retry, then upstream issue
-- existing Swift source breaks => staged feature migration, not Kotlin rewrite
-- custom cinterop unknown framework => configure exact framework name or use original Kotlin declaration
-- host cannot link Apple framework => finish static inspection; mark runtime/Swift proof unavailable
+| Script | When to run | Command |
+| --- | --- | --- |
+| `scripts/inspect-project.py` | Find SKIE placement and version signals without running Gradle. | `python3 scripts/inspect-project.py --root path/to/target-project --json` |
+
+## Troubleshooting
+
+Read `references/migration-troubleshooting.md`; fix the first failure: plugin resolution → Kotlin compatibility → framework link → Swift compile → runtime semantics.
+
+- Unsupported Kotlin/SKIE/Swift tuple → restore a documented compatible tuple.
+- Artifact 404 or `ClassNotFoundException` after a release → rerun the link task with `--refresh-dependencies` to rule out stale local metadata; follow the upstream cache guidance if it persists.
+- Existing Swift source breaks → check the generated signature and stage feature adoption rather than rewriting the Kotlin API.
+- Unknown cinterop framework → configure its exact framework name or use the original Kotlin declaration.

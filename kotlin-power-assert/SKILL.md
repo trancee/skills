@@ -1,7 +1,7 @@
 ---
 name: kotlin-power-assert
-description: "Configures, uses, debugs, and exposes Kotlin Power-assert integrations. Use when applying the Power-assert compiler plugin in Gradle, Maven, JVM, or Multiplatform builds; selecting transformed functions or compilations; interpreting expression-value diagrams; authoring @PowerAssert assertion APIs, soft assertions, or CallExplanation renderers; and diagnosing missing transformations or runtime intrinsic failures. Don't use for general Kotlin tests, assertion-library selection without Power-assert, compiler-plugin implementation, or non-Kotlin assertions."
-compatibility: "Power-assert is Experimental in Kotlin 2.4.21. Keep the compiler plugin, Kotlin compiler, Gradle plugin, Maven plugin artifact, and runtime library on one Kotlin version. Kotlin 2.4.21 selects compilations with `compilationFilter` (`PowerAssertCompilationFilter.TESTS` default, `ALL`, or a predicate); `includedSourceSets` is deprecated. Helper requires Python 3.11+ and defusedxml; run with uv."
+description: "Instruments Kotlin assertions with Power-assert: Gradle/Maven, KMP compilations, missing diagrams, runtime intrinsics, @PowerAssert APIs, soft assertions, and CallExplanation. Not for test design."
+compatibility: "Gradle or Maven with compiler, Power-assert plugin, and runtime on one Kotlin version. The inspector uses uv, Python 3.11+, and inline defusedxml dependencies."
 metadata:
   category: "testing-quality"
   source: "https://kotlinlang.org/docs/power-assert.html"
@@ -9,29 +9,30 @@ metadata:
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-30T17:43:53+02:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-22T15:53:50+01:00"
+  updatedAt: "2026-12-22T18:33:23+01:00"
 ---
 
 # Kotlin Power-assert
 
+## Purpose
+
+Select transformed assertion calls, diagnose value diagrams, or publish Power-assert-aware APIs/renderers. Route build/toolchain work to `kotlin-gradle`, test behavior to `kotlin-development`, and target hierarchy to `kotlin-multiplatform`. Assertion-library choice without Power-assert, compiler-plugin development, and non-Kotlin assertions are out of scope.
+
+## Prerequisites
+
+Identify the Kotlin version owner, modules and compilations that compile the call sites, assertion overloads, runtime dependencies, and any library consumers. Before adoption or upgrade, read the [Power-assert guide](https://kotlinlang.org/docs/power-assert.html), [stability status](https://kotlinlang.org/docs/components-stability.html), and release notes. Obtain explicit acceptance before relying on Experimental APIs in production/library code.
+
+## Limitations
+
+Selection is by callable name, not overload signature; verify each used overload. Precomputed Booleans hide inner values, and transformation does not enable assertions at runtime. Published assertions must still behave intentionally for consumers without call-site transformation.
+
 ## Step 1: Define the diagnostic contract
 
-1. DEFINE enable plugin | select function | select compilation | improve assertion expression | author assertion API | soft assertions | Maven integration | migration | missing diagram | intrinsic failure.
-2. IDENTIFY modules, Kotlin targets/compilations, build system, Kotlin/KGP version owner, assertion functions and overloads, test/runtime source sets, library consumers, and expected failure output.
-3. READ the current [Power-assert guide](https://kotlinlang.org/docs/power-assert.html), [component stability](https://kotlinlang.org/docs/components-stability.html), and Kotlin release/migration notes before adoption or upgrade. Power-assert is Experimental; obtain explicit acceptance for production/library API reliance.
-4. PRESERVE the repository's plugin/version ownership, test framework, assertion semantics, source-set hierarchy, and failure type unless the request changes them.
-5. ROUTE general build/toolchain work to `kotlin-gradle`, source/test behavior to `kotlin-development`, and target/source-set design to `kotlin-multiplatform`.
-
-Completion: owning module, transformed compilations/functions, failure semantics, stability acceptance, version owner, and proof command are explicit.
+State which calls should transform and the expected failure type, message, and diagram. Preserve the test framework, assertion semantics, source-set hierarchy, and version owner unless the request changes them.
 
 ## Step 2: Inspect current integration
 
-RUN from the activated skill package; `--root` points to the target repository:
-```bash
-uv run --script scripts/inspect-project.py --root path/to/target-project --json
-```
-
-CONFIRM Gradle/Maven plugin application, Kotlin and Power-assert versions, `powerAssert` options, transformed functions, source-set/compilation selectors, runtime dependencies, annotated APIs, explanation consumers, assertion call sites, and production-source instrumentation.
+Use the [inspector](#scripts) to locate Gradle/Maven application, plugin versions, compile selectors, runtime dependencies, annotated APIs, and explanation consumers. Confirm whether each call site is compiled with the plugin, including production sources only when intended.
 
 Completion: static configuration and every relevant call site are mapped to the compilation that compiles it.
 
@@ -64,7 +65,7 @@ Completion: each intended call is selected once and each unintended compilation 
 1. KEEP the causal expression inside the transformed call; precomputed Boolean variables hide their subexpressions.
 2. USE stable values and side-effect-free predicates so captured intermediate values explain one evaluation clearly.
 3. RETAIN meaningful custom messages; Power-assert appends expression context rather than replacing domain intent.
-4. USE `require`/`check` for always-enforced preconditions/invariants. Treat `kotlin.assert` according to platform assertion-enable semantics; Power-assert does not turn disabled assertions into enforcement.
+4. USE `require`/`check` when a precondition or invariant must be enforced unconditionally, rather than relying on `kotlin.assert`.
 5. VERIFY null, short-circuit, property getter, collection, string, and multiline rendering cases relevant to the assertion.
 
 Completion: a deliberate failure shows the failing expression and the values needed to identify its cause without changing assertion semantics.
@@ -91,27 +92,25 @@ Completion: published annotation/runtime metadata lets enabled consumers transfo
 
 Completion: all expected failures and expression diagrams appear once in one aggregate result.
 
-## Step 8: Diagnose missing or broken output
-
-READ `references/troubleshooting.md`.
-
-1. CLASSIFY plugin not applied | version mismatch | compilation excluded | callable name mismatch | unsupported function shape | precomputed expression | assertions disabled | runtime missing | intrinsic access | renderer defect.
-2. RUN the narrow compile/test/application task with one deliberate failure.
-3. CHECK the call site's owning module and compilation, not only the assertion library module.
-4. FIX the first configuration/runtime boundary; do not replace diagnostic evidence with hand-built message duplication.
-5. RE-RUN the deliberate failure, then the affected test suite with the deliberate failure restored to passing.
-
-Completion: the original assertion path emits the expected diagram and the normal suite passes.
-
-## Step 9: Verify and report
+## Step 8: Verify and report
 
 1. COMPILE every transformed target/compilation.
-2. RUN a deliberate failing assertion and capture exception type, custom message, source expression, and intermediate values.
+2. RUN one deliberate failing assertion using the owning test task (for example `./gradlew :library:test --tests 'example.DiagnosticTest'` for JVM, or `./mvnw -Dtest=DiagnosticTest test` with Maven Surefire). Capture exception type, custom message, source expression, and intermediate values.
 3. RUN normal tests after removing/reversing the deliberate failure.
 4. VERIFY plugin-disabled/fallback behavior for published assertion APIs.
 5. COPY `assets/power-assert-report.md`; fill versions, configuration, functions, compilations, failure evidence, runtime API, and Experimental limitations.
 
-## Error Handling
+## Scripts
+
+Run from the skill package; `--root` points to the target repository.
+
+| Script | When to run | Command |
+| --- | --- | --- |
+| `scripts/inspect-project.py` | Locate Power-assert plugin, runtime, and compilation selection before edits. | `uv run --script scripts/inspect-project.py --root path/to/target-project --json` |
+
+## Troubleshooting
+
+Read `references/troubleshooting.md`. Reproduce with one failing assertion in the caller's owning compilation, not just the assertion library. Fix the first configuration/runtime failure rather than reconstructing diagrams by hand; re-run the failure, then restore and run the affected tests.
 
 - Plugin ID unresolved -> align repositories/plugin management and use the Kotlin plugin's exact version.
 - No value diagram -> inspect caller module, source-set/compilation selection, exact fully-qualified function name, supported shape, and expression structure.

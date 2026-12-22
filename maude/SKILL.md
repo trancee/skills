@@ -1,7 +1,7 @@
 ---
 name: maude
-description: "Installs, models, executes, and analyzes Maude rewriting-logic specifications. Use when writing functional or system modules, debugging equations and rewrite rules, exploring reachable states, checking LTL properties, controlling rewriting strategies, or using Maude reflection and symbolic narrowing. Don't use for FDA MAUDE medical-device reports, general-purpose theorem-prover claims, or Tamarin-specific security protocol workflows."
-compatibility: "Baseline: Core Maude 3.5.1 with matching prelude/model-checker libraries. Official binaries: Linux x86_64 and macOS x86_64/arm64; Windows via WSL or separately verified build. Batch helper requires Python 3.9+. Full Maude, strategy-aware model checking, SMT and external proof tools require separately verified environments."
+description: "Installs Maude and analyzes rewriting-logic models: equations, rules, reachability, LTL, strategies, reflection and symbolic narrowing. Do not use for FDA MAUDE or Tamarin protocols."
+compatibility: "Baseline: Core Maude 3.5.1 with matching libraries. Official binaries: Linux x86_64 and macOS x86_64/arm64; Windows via WSL or separately verified build. Batch helper requires Python 3.9+."
 metadata:
   category: "formal-methods"
   source: "https://maude.cs.illinois.edu/manual/"
@@ -9,17 +9,36 @@ metadata:
   createdBy: "github-copilot/gpt-6.1-sol"
   createdAt: "2026-10-14T15:49:23+02:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-18T22:06:02+01:00"
+  updatedAt: "2026-12-22T18:32:34+01:00"
 ---
 
 # Maude executable specifications and analysis
 
+## Purpose
+
+Build and debug Maude functional or system modules and choose the analysis that answers the model question: data evaluation, sample execution, reachability, invariants, LTL, strategy control, or symbolic solutions. Route Tamarin security-protocol workflows to `tamarin-prover`; FDA MAUDE reports are unrelated.
+
+## Prerequisites
+
+- Use a pinned Maude release with its matching `prelude.maude` and `model-checker.maude`; only use a separately verified environment for Full Maude, strategy-aware model checking, SMT, or external proof tools. The batch helper requires Python 3.9+.
+- Review the command file and its imports before running them. Files can execute commands and IO. For pure specifications, leave `-trust`, `-allow-files`, `-allow-dir` and `-allow-processes` off; these controls are not an OS sandbox. Use a disposable workspace and bound both the query and elapsed time.
+
+## Limitations
+
+A successful load, `true`, `No solution.`, or a matching transcript does not by itself establish a proof. Core Maude does not check equation termination, confluence, sort-decreasingness, or rule coherence merely by loading a module. A bounded or interrupted search cannot rule out witnesses outside the explored scope. For infinite-state systems, justify a sound abstraction or use a suitable external proof technique for unbounded claims. Running a strategy does not make ordinary `modelCheck` strategy-aware.
+
+## Scripts
+
+| Script | Run when | Command from the skill root |
+| --- | --- | --- |
+| `scripts/run-maude.py` | Check ordered results, required witness text and diagnostics from a trusted command file. | `python3 scripts/run-maude.py --help`; see the smoke command below for a complete invocation. |
+
+The helper defaults cwd to the command file's parent; set `--cwd` only when imports require a different load root. Use `--timeout` to cap wall-clock time and `--json` to keep parsed evidence and the full transcript. It checks transcript evidence, not formal validity.
+
 ## Step 1: Define the semantics and claim
 
-1. Record the model files/imports, initial states, state sort, environment/fairness assumptions, and required claim: data evaluation, sample execution, reachability, invariant, LTL, strategy-restricted behavior, or symbolic solutions.
-2. Separate equations/axioms (state equality and normalization) from rules (transitions). Record equation termination/confluence/sort-decreasingness and rule coherence evidence or assumptions; Maude accepting a module proves none of these.
-3. Read `references/install-model-execute.md`. Distinguish Core Maude from separately loaded Full Maude and extension tools; route Tamarin security-protocol work to `tamarin-prover` rather than translating its claims silently.
-4. Review command files before loading. Files can contain arbitrary interpreter commands and IO; keep risky execution capabilities disabled for pure specifications. Bound potentially infinite computation and use a disposable workspace.
+1. Record the model files/imports, initial states, state sort, environment/fairness assumptions, and required claim.
+2. Separate equations/axioms (state equality and normalization) from rules (transitions). Record evidence or assumptions for the model obligations above.
 
 Gate: the model semantics, analysis mode, scope, assumptions, and executable trust boundary are explicit.
 
@@ -27,15 +46,14 @@ Gate: the model semantics, analysis mode, scope, assumptions, and executable tru
 
 1. Install a deliberately selected release using the installation branch in `references/install-model-execute.md`; verify archive/source identity and run `maude --version` / `maude --help`.
 2. Preserve the matching distribution libraries. Set MAUDE_LIB when needed and verify `prelude.maude` and `model-checker.maude` resolution from the actual cwd; a lone binary or stale prelude is not a valid setup.
-3. New environment -> copy `assets/finite-state.maude` and `assets/smoke.maude` into one disposable directory. Run from that directory with the skill's helper:
+3. New environment -> copy `assets/finite-state.maude` and `assets/smoke.maude` into one disposable directory. Run the helper from the skill root, passing the copied command file and the real executable:
    ```bash
    python3 scripts/run-maude.py path/to/smoke.maude --maude path/to/maude \
      --expect-result Bool=true --expect-result CounterState=q1 \
      --expect-result Bool=true --expect-result CounterState=q2 \
      --expect-result Bool=true --counterexamples 1 --require 'No solution.' --json
    ```
-   Resolve helper/assets from the skill root; input/model paths are consumer paths. The helper defaults cwd to the command file's parent. Use `--cwd` for a different load root.
-4. Confirm actual values, the reachability path, a safe LTL result, and the expected liveness counterexample. Treat helper PASS as transcript evidence only, not formal validity or exhaustive-search certification.
+   Inspect the printed reachability path as well as result values and the expected liveness counterexample.
 
 Gate: the real interpreter loads matching libraries and executes reductions, rules, search, strategy, reflection, and both LTL verdict branches without diagnostics.
 
@@ -52,21 +70,19 @@ Gate: changed declarations and transitions produce intended values/matches; unre
 ## Step 4: Select the analysis branch
 
 1. Sample behavior -> bounded rewrite/frewrite; report it as one execution, not all reachable behavior.
-2. Reachability/invariants -> read `references/search-model-checking.md`. Specify search arrow, solution/depth bounds, target predicate, and exhaustion status. Retrieve/replay witness paths. A bounded or interrupted no-witness search is inconclusive outside its explored scope.
+2. Reachability/invariants -> read `references/search-model-checking.md`. Specify search arrow, solution/depth bounds, target predicate, and exhaustion status. Retrieve and replay witness paths.
 3. LTL -> read `references/search-model-checking.md`. Define total state predicates, select the initial state and exact formula, verify finite reachable state space and normalization/coherence assumptions, and interpret counterexample prefix/cycle. Keep positive and negative controls to catch a vacuous or reversed property.
-4. Strategies, unification/variants/narrowing, reflection, or SMT -> read `references/strategies-symbolic-meta.md` **only for the selected branch**. Check its executability/completeness/tool prerequisites before claiming results. Strategy execution does not make ordinary modelCheck strategy-aware.
-   Symbolic setup proof -> run `assets/symbolic.maude`; confirm the B -> zero unifier, both concrete flip variants, and the narrowing goal unifier. Apply the reported accumulated substitution **and** goal unifier; a printed symbolic state alone is not the concrete witness.
-5. Infinite-state model -> justify a sound abstraction or use a suitable external proof technique; do not relabel bounded exploration as unbounded verification.
+4. Strategies, unification/variants/narrowing, reflection, or SMT -> read `references/strategies-symbolic-meta.md` **only for the selected branch**. Check its executability/completeness/tool prerequisites before claiming results.
+   Symbolic setup check -> run `assets/symbolic.maude`; confirm the B -> zero unifier, both concrete flip variants, and the narrowing goal unifier. Apply the reported accumulated substitution **and** goal unifier; a printed symbolic state alone is not the concrete witness.
 
 Gate: the chosen command matches the requested semantics; bounds, fairness, state space, and evidence support exactly the reported claim.
 
 ## Step 5: Validate and report
 
-1. Execute the changed model path and a meaningful counterexample/negative control. For automation, run reviewed command files through `scripts/run-maude.py` with exact expected result sequences and required witness text; preserve transcripts and wall-clock limits.
-2. Inspect helper JSON fields and raw interpreter output. `No solution.`, true, an exit code, or a counterexample count alone does not establish the modeling assumptions or a completed exhaustive proof.
-3. Copy `assets/analysis-report.md`; report interpreter/manual/source identity, model equations/rules, analysis mode/formula, initial states, all bounds, exhaustion status, witnesses, assumptions, and unavailable evidence. Distinguish proven finite-model claims from bounded observations and external-tool obligations.
+1. Execute the changed model path and a meaningful counterexample or negative control. For automated runs, inspect the helper's verdict and raw interpreter output, including any diagnostics. Preserve the transcript.
+2. Copy `assets/analysis-report.md`; report interpreter/manual/source identity, model equations/rules, analysis mode/formula, initial states, all bounds, exhaustion status, witnesses, assumptions, and unavailable evidence. Distinguish proven finite-model claims from bounded observations and external-tool obligations.
 
-## Error Handling
+## Troubleshooting
 
 - Missing prelude/import/library -> verify MAUDE_LIB, actual cwd, distribution version, and load path; follow the installation reference.
 - Parse warning/ambiguous term/kind result -> inspect exact module/sorts/operator syntax and declarations; fix the first diagnostic before accepting later results.

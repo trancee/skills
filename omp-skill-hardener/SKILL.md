@@ -1,7 +1,8 @@
 ---
 name: omp-skill-hardener
-description: "Hardens OMP skills/AGENTS.md from repeated persisted-session failures. Use to mine, attribute, propose approved guardrails, and add regressions. Don't use for one-off errors, new skills without history, general debugging, or automatic edits."
+description: "Mines recurring OMP session failures to attribute, propose and regression-test skill or AGENTS.md guardrails with approval. Do not use for one-off errors or skills without history."
 license: MIT
+compatibility: "OMP persisted JSONL v3; local POSIX environment with Python 3 and fcntl. Behavioral replay requires OMP CLI and a configured model."
 metadata:
   category: "agent-tooling"
   source: "https://github.com/eristoddle/agent-skills/tree/main/skills/skill-hardener"
@@ -9,48 +10,60 @@ metadata:
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-29T18:07:51+02:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-18T22:07:16+01:00"
+  updatedAt: "2026-12-22T18:37:00+01:00"
 ---
 
 # OMP skill hardener
 
-## Gates
+## Purpose
 
-- recurrence >=3 matching events AND >=2 sessions
-- post-fix: 1 event => inspect; >=2 independent => review
-- source lines + effective target read before proposal
-- exclude environment/user indecision/tool outage/already-forbidden behavior
-- before edit: show evidence,target,path,exact text,before/after,replay; require explicit wording+target approval
-- max 3 narrow instruction edits/pass
-- raw/events/report/ledger: outside skill dir; mode `0600`; never share without manual redaction
+Turn a controllable, recurring agent decision failure into one approved guardrail at the effective skill or `AGENTS.md`, with a regression that distinguishes old and desired behavior. This is not general debugging or automatic edits.
 
-READ `references/omp-session-format.md` for unusual records/miner changes. READ `references/signatures.md` before accepting clusters.
+## Prerequisites
+
+- Require local OMP JSONL v3 and effective instructions. For unusual records or miner changes read `references/omp-session-format.md`; fixture-check newer formats.
+- Python 3/POSIX (`fcntl`); replay needs OMP CLI/model under normal sandbox and approval controls.
+- Keep sessions, events, reports, replay artifacts and ledger local, outside the skill, mode `0600`. Manually redact shared excerpts and model replay inputs.
+
+## Limitations
+
+- `--days` uses file mtime. Incomplete branches, heuristics and multiple active skills can misattribute leads; confirm source lines and effective target.
+- Gate: **3 matches across 2 sessions**; exclude environmental failures, user indecision, outages and behavior already forbidden. After a fix: one recurrence → inspect; two independent recurrences → review; no automatic edits.
+
+## Scripts
+
+Run the listed Python entry points with `--help` for flags. Set `skill_dir` to the absolute path of the activated hardener package and run the examples in the same shell from the affected project.
+
+| Script | Run when | Input → output |
+| --- | --- | --- |
+| `scripts/mine_friction.py` | Find candidate friction in persisted sessions. | `--project` / `--sessions-dir` or `--session` → private events via `--json`. |
+| `scripts/report.py` | Rank candidate clusters and compare against previous fixes. | Events and `--ledger` → private report via `--output`. |
+| `scripts/run_regression.py` | Prove a difference before and after the approved edit. | Spec and `--root` → structural checks (`--skip-replay`) or selected OMP replay (`--replay`). |
+| `scripts/record_fix.py` | Record a verified, approved fix. | `--target`, `--signature` and `--guardrail` → private `--ledger` entry. |
 
 ## 1. Private state
 
 ```bash
 umask 077
-mkdir -p "${OMP_SKILL_HARDENER_STATE:-$HOME/.local/state/omp-skill-hardener}"
+state="${OMP_SKILL_HARDENER_STATE:-$HOME/.local/state/omp-skill-hardener}"
+mkdir -p "$state"
 ```
 
 ## 2. Mine
 
 ```bash
-python3 <skill-directory>/scripts/mine_friction.py \
+python3 "$skill_dir/scripts/mine_friction.py" \
   --project "$(basename "$PWD")" --days 30 --min-cluster 3 \
-  --json "${OMP_SKILL_HARDENER_STATE:-$HOME/.local/state/omp-skill-hardener}/events.json"
+  --json "$state/events.json"
 ```
 
-Options: `--session FILE`; `--sessions-dir DIR`; intentional all-history=`--days 0`.
-Signals: frustration, interrupt, same-tool error loop, post-plan reversal, hook/approval block, same-file edit loop, done-without-verifier.
+Use `--days 0` only for intentional all-history review. Read `references/signatures.md` for signal definitions and false positives before accepting a cluster.
 
 ## 3. Rank+confirm
 
 ```bash
-python3 <skill-directory>/scripts/report.py \
-  "${OMP_SKILL_HARDENER_STATE:-$HOME/.local/state/omp-skill-hardener}/events.json" \
-  --ledger "${OMP_SKILL_HARDENER_STATE:-$HOME/.local/state/omp-skill-hardener}/ledger.json" \
-  --output "${OMP_SKILL_HARDENER_STATE:-$HOME/.local/state/omp-skill-hardener}/report.md"
+python3 "$skill_dir/scripts/report.py" "$state/events.json" \
+  --ledger "$state/ledger.json" --output "$state/report.md"
 ```
 
 For each gated cluster:
@@ -66,42 +79,44 @@ For each gated cluster:
 - duplicate skill names => BLOCK
 - parent rule caused failure => edit parent, not duplicate child rule
 
-## 5. Propose+approve
+## 5. Prove the regression fails before editing
 
-Root cause form: `WHEN <condition>, agent does <failure> vs <required>`.
-Guardrail: imperative+observable at failed decision; no generic advice.
-Present: counts; 2-3 excerpts; root cause+rejected alternatives; effective target; exact patch; behavior delta; red regression.
-ASK approval. Tool approval != behavioral-rule approval.
-
-## 6. Edit
-
-1. CAPTURE tree status + original affected lines; preserve pre-existing work; inseparable dirty patch => STOP.
-2. READ full affected section + referenced controlling rules.
-3. APPLY <=3 narrow edits; remove direct contradictions; show diff/lines.
-4. Broader restructure => separate approval.
-
-## 7. Regression
-
-Copy `assets/regression-test.json` outside installed skill; READ `references/regression-testing.md`.
+Read `references/regression-testing.md`. Copy `assets/regression-test.json` to private state as `regression-test.json`; encode a redacted real scenario and assertions on the required behavior. Set `target_root` to the workspace containing the affected instructions, and `scenario` to the replay name to select.
 
 ```bash
-python3 <skill-directory>/scripts/run_regression.py SPEC --root TARGET --skip-replay
-python3 <skill-directory>/scripts/run_regression.py SPEC --root TARGET --replay "SCENARIO"
+python3 "$skill_dir/scripts/run_regression.py" "$state/regression-test.json" --root "$target_root" --skip-replay
+python3 "$skill_dir/scripts/run_regression.py" "$state/regression-test.json" --root "$target_root" --replay "$scenario"
 ```
 
-GATE: red before edit; green after; target `skill://` read observed. Never weaken assertion to pass.
-Edit-caused failure => restore only captured lines; never reset/checkout broad user work. Flaky/unrelated => diagnose, keep approved text.
+Require a material failure in the old state. If replaying that state would destroy work, use the cited pre-fix session plus the missing structural rule as described in the regression reference.
+
+## 6. Propose and obtain approval
+
+State `WHEN <condition>, agent does <failure> vs <required>`. Draft an imperative, observable rule at the failed decision. Present counts, 2–3 manually redacted excerpts, root cause and rejected alternatives, the effective target and path, exact before/after text, behavior delta, and the red regression. Obtain explicit approval of the wording **and** target before editing. Tool approval is not behavioral-rule approval.
+
+## 7. Edit and verify green
+
+1. Capture tree status and original affected lines. Preserve pre-existing work; stop if the approved edit cannot be separated from a dirty patch.
+2. Read the full affected section and controlling rules. Apply at most three narrow instruction edits, remove direct contradictions, and show the changed lines. Obtain separate approval for a broader restructure.
+3. Rerun both regression commands. Require passing assertions and an observed `read skill://name` for the selected skill. Never weaken an assertion to pass. If the edit caused failure, restore only the captured lines, never broad user work.
 
 ## 8. Record
 
+Record only an approved fix with passing structural and behavioral evidence.
+
 ```bash
-python3 <skill-directory>/scripts/record_fix.py \
-  --ledger "${OMP_SKILL_HARDENER_STATE:-$HOME/.local/state/omp-skill-hardener}/ledger.json" \
+python3 "$skill_dir/scripts/record_fix.py" \
+  --ledger "$state/ledger.json" \
   --target 'skill:<name>' --signature '<signature>' \
   --guardrail '<approved text/change>' --changed-file '<path>' \
   --source-report '<private report>'
 ```
 
-STOP without edit if: unresolved attribution; recurrence gate miss; environmental cause; duplicate stronger rule; rejected wording; no distinguishing regression.
+## Troubleshooting
+
+- **No eligible cluster** → report the reviewed scope and stop; do not lower the recurrence gate.
+- **Ambiguous provider or conflicting session evidence** → inspect the active branch and effective instruction before proposing. Stop if attribution stays unresolved or the behavior is already forbidden.
+- **Rejected wording or no distinguishing regression** → stop without editing or recording a fix.
+- **Flaky or unrelated replay failure** → diagnose without reverting approved text; rerun once only for an identified transient. If it stays unreliable, report the gap and do not record a fix.
 
 Provenance: OMP port of Stephan Miller's `skill-hardener` at `eristoddle/agent-skills@0bb8bd82e0db`; MIT in `references/upstream-license.txt`. Upstream now maintains [artifact-tuneup/harden](https://github.com/eristoddle/agent-skills/blob/c423bef8446009e7a2063feca90e01ecbb5da03a/skills/artifact-tuneup/workflows/harden.md) for Claude Code. Compare workflow changes there; keep the OMP transcript parser, private state, and approval/replay gates independent.

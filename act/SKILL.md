@@ -1,6 +1,6 @@
 ---
 name: act
-description: "Installs, configures, runs, and troubleshoots nektos act for local GitHub Actions execution. Use when selecting workflows, events, jobs or matrix cells, configuring runner images and Docker access, supplying local inputs/secrets, or investigating differences from GitHub-hosted runs. Don't use for Arrange-Act-Assert testing, general Docker administration, or operating production GitHub runners."
+description: "Runs GitHub Actions locally with nektos act. Use for events, jobs, matrices, runner images, local secrets, and GitHub parity. Not for Arrange-Act-Assert tests or production runners."
 compatibility: "Baseline: act 0.2.99. Container execution requires a reachable Docker Engine API; host execution requires the actual OS/toolchains and is not isolated. Podman is experimental, not a supported-equivalence guarantee. Event helper requires Python 3.9+; downloads and uncached actions/images require network access."
 metadata:
   category: "build-delivery"
@@ -9,12 +9,12 @@ metadata:
   createdBy: "github-copilot/gpt-6.1-sol"
   createdAt: "2026-10-09T11:18:41+02:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-22T16:06:10+01:00"
+  updatedAt: "2026-12-22T18:32:49+01:00"
 ---
 
 # act: local GitHub Actions
 
-## Step 1: Bound the run
+## Purpose
 
 1. Identify the repository, workflow file, explicit event, job IDs, dependency jobs, matrix cells, host OS/architecture, and required toolchains. Read every selected job/action before execution, including reusable workflows and local actions.
 2. Read `references/security-parity.md`. Treat workflow code as executable code with local file/network access; approve deployment, publication, destructive steps, and credential exposure separately from a local test.
@@ -23,7 +23,7 @@ metadata:
 
 Gate: exact execution scope, transitive actions, side effects, configuration, and credential boundary are known.
 
-## Step 2: Install and select the runner
+## Prerequisites
 
 1. Read `references/installation-runners.md`. Establish `act --version` and installed `act --help`; the released binary and pinned source take precedence over stale documentation snippets.
 2. Container path -> verify Docker daemon/API access, select an image for each exact `runs-on` label with `-P`, and establish architecture/tool availability. macOS/Windows labels do not become those operating systems inside a Linux image.
@@ -32,7 +32,7 @@ Gate: exact execution scope, transitive actions, side effects, configuration, an
 
 Gate: the selected runner backend executes on the intended OS/architecture; every required label/tool has a deliberate mapping.
 
-## Step 3: Select and prepare the event
+## Select and prepare the event
 
 1. Read `references/usage-events.md`. In the target repository, set `workflow` to the reviewed workflow path and `job` to its YAML job ID. Pair `-W` with `-j` to avoid matching that ID in unrelated files:
    ```bash
@@ -40,19 +40,23 @@ Gate: the selected runner backend executes on the intended OS/architecture; ever
    act push -W "$workflow" -j "$job" --graph -s GITHUB_TOKEN=
    ```
 2. Always name the event. No-argument runs usually select push but can select the sole available event; `-j` plans a job and its dependencies rather than reproducing GitHub's entire trigger filtering.
-3. Event-dependent conditions -> use a sanitized real payload or generate a minimal local payload from this skill:
-   ```bash
-   python3 scripts/make-event.py workflow_dispatch --input MESSAGE=local > local-event.json
-   ```
-   Read helper `--help`; it emits JSON with `act:true`, not a complete GitHub delivery. Add every field actually accessed by the workflow. Validate custom JSON with `python3 -m json.tool local-event.json`.
+3. Event-dependent conditions -> use a sanitized real payload or generate a minimal local payload with the helper below. Add every field the workflow accesses; validate with `python3 -m json.tool local-event.json`.
 4. Supply inputs, repository vars, step env, and secrets through their distinct flags/files. Use `-s GITHUB_TOKEN=` for credential-free runs, including planning; omitting it can import the GitHub CLI credential. For approved authenticated runs, use a protected secret file outside the workspace or supply the secret by name via prompt/environment. Keep values out of argv, logs, and version control.
 5. Optional matrix narrowing -> repeat `--matrix axis:value` for existing combinations. Inspect logs to confirm a selected cell actually ran; exclusions or absent values can select nothing.
 
 Gate: the plan, event values, config sources, and required contexts match the intended scenario without accidental token injection.
 
-## Step 4: Plan, execute, and inspect
+## Available Scripts
 
-1. Validate schema/plan with `act --validate --strict -W "$workflow" -s GITHUB_TOKEN=`, list, and graph. For reviewed container runs, `-n` requests no container creation but is not a sandbox. **On act 0.2.89, host-runner steps execute even with `-n`** (observed); never use host dry-run as a no-execution safety gate. Planning/schema success does not prove runtime behavior or GitHub parity.
+Use `scripts/make-event.py` from this skill's root to seed a local event. Pass the resulting file by absolute path to `act -e` from the workflow repository. The helper emits JSON with `act:true`, not a complete GitHub delivery; see `--help` for supported events.
+
+```bash
+python3 scripts/make-event.py workflow_dispatch --input MESSAGE=local > local-event.json
+```
+
+## Plan, execute, and inspect
+
+1. Validate schema/plan with `act --validate --strict -W "$workflow" -s GITHUB_TOKEN=`, list, and graph. Then apply the execution limits below.
 2. Execute one scoped scenario using an explicit runner mapping, event payload, and non-production credentials. For a container shell-only job:
    ```bash
    act workflow_dispatch -W "$workflow" -j "$job" \
@@ -66,13 +70,14 @@ Gate: the plan, event values, config sources, and required contexts match the in
 
 Gate: the intended job/cells and dependency path actually executed; expected values/artifacts and a relevant failure path were observed.
 
-## Step 5: Resolve gaps and report
+## Limitations
 
-1. Locate the first failed boundary: event/selection, runner image/tool, engine/mount, action source/checkout, secret/context, or application command. Use focused corrections in the owning workflow/config; avoid blanket cache wipes and hidden local-only bypasses.
-2. Read `references/security-parity.md` for GitHub-only features. Keep actual GitHub verification for permissions/OIDC, environment approvals/secrets, concurrency/cancellation, hosted OS/tool images, and cross-run services. Local success is not a CI green claim.
-3. Copy `assets/run-report.md`; record act/source version, effective config, exact event/job/matrix, runner image/host, non-secret context sources, exit/output/artifact evidence, and unverified parity. Redact diagnostics before sharing.
+- `-n` requests no container creation, not a sandbox. With act 0.2.89, host steps ran even with `-n`; use list, graph or schema validation for planning. Planning cannot prove runtime behavior.
+- Local success cannot verify GitHub permissions/OIDC, environment approvals/secrets, concurrency/cancellation, hosted OS/tool images, or cross-run services. Read `references/security-parity.md`; keep actual GitHub verification for these features.
 
-## Error Handling
+## Troubleshooting
+
+Locate the first failed boundary: event/job selection, runner/tool, engine/mount, action source/checkout, secret/context, or application command. Fix the owning config or code rather than wiping caches or adding local bypasses. Copy `assets/run-report.md`; record act version, effective config, event/job/matrix, runner, non-secret inputs, observed output and unverified parity. Redact diagnostics before sharing.
 
 - Missing act/daemon/architecture/tool -> follow `references/installation-runners.md`; repair the evidenced prerequisite rather than silently running on the host.
 - No stages, skipped cells, unexpected job -> name the event, check `-W`, job ID/needs, event conditions, and matrix exclusions; compare list/graph with actual logs.

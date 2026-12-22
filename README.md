@@ -8,121 +8,117 @@ The repository uses the Agent Skills layout understood by Oh My Pi and compatibl
 
 ### Agent tooling
 
-| Skill | Context tokens | Purpose |
-| --- | ---: | --- |
-| [`agent-skills-standard`](agent-skills-standard/) | 2,931 | Audit new and updated Agent Skills packages, gate skill repository commits, migrate catalogs, and add standards-compatible discovery and activation to agent clients. |
-| [`omp-skill-hardener`](omp-skill-hardener/) | 2,505 | Mine repeated failures from OMP sessions, turn them into approved skill or `AGENTS.md` changes, and test the new rules. |
+| Skill | Context tokens | Tier 1 quality | Purpose |
+| --- | ---: | ---: | --- |
+| [`agent-skills-standard`](agent-skills-standard/) | 2,931 | 83.2 (B) | Audit new and updated Agent Skills packages, gate skill repository commits, migrate catalogs, and add standards-compatible discovery and activation to agent clients. |
+| [`omp-skill-hardener`](omp-skill-hardener/) | 2,943 | 93.0 (A) | Mine repeated failures from OMP sessions, turn them into approved skill or `AGENTS.md` changes, and test the new rules. |
 
 ### Cryptography
 
-| Skill | Context tokens | Purpose |
-| --- | ---: | --- |
-| [`aws-lc`](aws-lc/) | 10,835 | Build, integrate, port, test, and troubleshoot AWS-LC libcrypto/libssl, OpenSSL 3 providers, target toolchains, and FIPS build/approval boundaries. |
-| [`csidh-ctidh`](csidh-ctidh/) | 7,247 | Design, integrate, implement, review, and test CSIDH-family isogeny group actions, NIKE protocols, and hardware golden models. |
-| [`falcon-fn-dsa`](falcon-fn-dsa/) | 8,508 | Implement, integrate, test, and audit Falcon signatures and provisional FN-DSA using the active c-fn-dsa reference. |
-| [`libacvp-json-kotlin`](libacvp-json-kotlin/) | 7,865 | Model, parse, validate, and test libacvp and ACVP JSON artifacts in Kotlin. |
-| [`nist-cavp`](nist-cavp/) | 3,206 | Find, download, parse, and integrate NIST CAVP archives and ACVP vector sets for cryptographic primitives and components. |
-| [`noise-protocol`](noise-protocol/) | 4,441 | Design, integrate, test, and review Noise handshakes, protocol suites, transport states, and key lifecycles. |
-| [`ristretto255`](ristretto255/) | 2,817 | Implement, integrate, and review ristretto255, including canonical encoding, hash-to-group, scalars, constant-time operations, protocol use, and RFC vectors. |
-| [`wycheproof`](wycheproof/) | 2,165 | Integrate and audit current Project Wycheproof vectors against cryptographic implementations, schemas, and result semantics. |
+| Skill | Context tokens | Tier 1 quality | Purpose |
+| --- | ---: | ---: | --- |
+| [`aws-lc`](aws-lc/) | 10,835 | 88.5 (B) | Build, integrate, port, test, and troubleshoot AWS-LC libcrypto/libssl, OpenSSL 3 providers, target toolchains, and FIPS build/approval boundaries. |
+| [`csidh-ctidh`](csidh-ctidh/) | 7,247 | 83.2 (B) | Design, integrate, implement, review, and test CSIDH-family isogeny group actions, NIKE protocols, and hardware golden models. |
+| [`falcon-fn-dsa`](falcon-fn-dsa/) | 8,508 | 83.2 (B) | Implement, integrate, test, and audit Falcon signatures and provisional FN-DSA using the active c-fn-dsa reference. |
+| [`libacvp-json-kotlin`](libacvp-json-kotlin/) | 7,865 | 82.0 (B) | Model, parse, validate, and test libacvp and ACVP JSON artifacts in Kotlin. |
+| [`nist-cavp`](nist-cavp/) | 3,206 | 81.5 (B) | Find, download, parse, and integrate NIST CAVP archives and ACVP vector sets for cryptographic primitives and components. |
+| [`noise-protocol`](noise-protocol/) | 4,441 | 83.2 (B) | Design, integrate, test, and review Noise handshakes, protocol suites, transport states, and key lifecycles. |
+| [`ristretto255`](ristretto255/) | 2,817 | 83.2 (B) | Implement, integrate, and review ristretto255, including canonical encoding, hash-to-group, scalars, constant-time operations, protocol use, and RFC vectors. |
+| [`wycheproof`](wycheproof/) | 2,650 | 91.2 (A) | Integrate and audit current Project Wycheproof vectors against cryptographic implementations, schemas, and result semantics. |
 
 ### Formal methods
 
-| Skill | Context tokens | Purpose |
-| --- | ---: | --- |
-| [`bend`](bend/) | 8,180 | Install and develop Bend 2 programs, preserve and prove LAWS.bend contracts with BendTT, and validate native/JavaScript execution, parallelism, and foreign effects. |
-| [`lean`](lean/) | 9,206 | Install and use Lean 4, manage elan/Lake projects, write programs and proofs, integrate Mathlib, and validate theorem axioms and trust boundaries. |
-| [`maude`](maude/) | 10,034 | Install, model, execute, and analyze Maude rewriting-logic specifications with search, LTL checking, strategies, symbolic narrowing, reflection, and SMT prerequisites. |
-| [`tamarin-prover`](tamarin-prover/) | 4,525 | Install and use Tamarin Prover to model, prove, inspect, and troubleshoot symbolic security protocol properties. |
-| [`verus`](verus/) | 4,220 | Verify Rust with Verus contracts, invariants, and Cargo; use Vermilion for Lean proofs or Charon/Aeneas for functional translation. |
+| Skill | Context tokens | Tier 1 quality | Purpose |
+| --- | ---: | ---: | --- |
+| [`bend`](bend/) | 8,180 | 80.8 (B) | Install and develop Bend 2 programs, preserve and prove LAWS.bend contracts with BendTT, and validate native/JavaScript execution, parallelism, and foreign effects. |
+| [`lean`](lean/) | 9,206 | 80.8 (B) | Install and use Lean 4, manage elan/Lake projects, write programs and proofs, integrate Mathlib, and validate theorem axioms and trust boundaries. |
+| [`maude`](maude/) | 10,120 | 93.0 (A) | Install, model, execute, and analyze Maude rewriting-logic specifications with search, LTL checking, strategies, symbolic narrowing, reflection, and SMT prerequisites. |
+| [`tamarin-prover`](tamarin-prover/) | 4,525 | 83.2 (B) | Install and use Tamarin Prover to model, prove, inspect, and troubleshoot symbolic security protocol properties. |
+| [`verus`](verus/) | 4,220 | 88.5 (B) | Verify Rust with Verus contracts, invariants, and Cargo; use Vermilion for Lean proofs or Charon/Aeneas for functional translation. |
 
 ### Android & Compose
 
-| Skill | Context tokens | Purpose |
-| --- | ---: | --- |
-| [`android-debug-bridge`](android-debug-bridge/) | 5,698 | Install, configure, use, and troubleshoot adb device targeting, USB/Wi-Fi transports, shell commands, apps, files, ports, and diagnostics. |
-| [`android-material3-compose`](android-material3-compose/) | 7,530 | Design, implement, review, test, and migrate Android Material 3 interfaces with Jetpack Compose. |
-| [`compose-multiplatform`](compose-multiplatform/) | 5,864 | Design, implement, test, and ship shared Compose UI across Android, iOS, desktop, and web. |
+| Skill | Context tokens | Tier 1 quality | Purpose |
+| --- | ---: | ---: | --- |
+| [`android-debug-bridge`](android-debug-bridge/) | 5,698 | 82.0 (B) | Install, configure, use, and troubleshoot adb device targeting, USB/Wi-Fi transports, shell commands, apps, files, ports, and diagnostics. |
+| [`android-material3-compose`](android-material3-compose/) | 7,530 | 83.2 (B) | Design, implement, review, test, and migrate Android Material 3 interfaces with Jetpack Compose. |
+| [`compose-multiplatform`](compose-multiplatform/) | 5,864 | 83.2 (B) | Design, implement, test, and ship shared Compose UI across Android, iOS, desktop, and web. |
 
 ### Bluetooth
 
-| Skill | Context tokens | Purpose |
-| --- | ---: | --- |
-| [`android-ble`](android-ble/) | 6,794 | Implement, migrate, test, and troubleshoot Android BLE scanning, GATT lifecycle, background, permissions, and Android 17 behavior. |
-| [`android-ble-gatt-queue`](android-ble-gatt-queue/) | 4,893 | Implement, review, test, and debug coroutine-serialized Android GATT client operations, callbacks, cancellation, and timeout reset. |
-| [`android-ble-gatt-server`](android-ble-gatt-server/) | 5,369 | Implement, review, test, and troubleshoot Android local GATT databases, ATT requests, prepared writes, subscriptions, and updates. |
-| [`android-ble-gatt-status`](android-ble-gatt-status/) | 5,447 | Diagnose, mitigate, and test Android GATT connection/status failures, including opaque legacy status 133. |
-| [`android-ble-inspector`](android-ble-inspector/) | 5,017 | Build, review, test, and troubleshoot Android Compose BLE scanners, GATT trees, operation controls, and value decoders. |
-| [`android-bluetooth-sockets`](android-bluetooth-sockets/) | 5,470 | Implement, review, test, and troubleshoot Android RFCOMM and LE CoC socket clients, servers, streams, and lifecycle. |
-| [`ble-protocol-stack`](ble-protocol-stack/) | 5,763 | Design, validate, and troubleshoot BLE GAP, GATT, ATT, L2CAP schemas, procedures, caching, and channels. |
-| [`ble-throughput`](ble-throughput/) | 5,234 | Measure, model, diagnose, and optimize BLE throughput across PHY, Link Layer, ATT/GATT, mobile, and application queues. |
-| [`corebluetooth`](corebluetooth/) | 5,782 | Implement, review, test, and troubleshoot Apple Core Bluetooth central/peripheral apps, lifecycle, data flow, and restoration. |
+| Skill | Context tokens | Tier 1 quality | Purpose |
+| --- | ---: | ---: | --- |
+| [`android-ble`](android-ble/) | 6,794 | 82.0 (B) | Implement, migrate, test, and troubleshoot Android BLE scanning, GATT lifecycle, background, permissions, and Android 17 behavior. |
+| [`android-ble-gatt-queue`](android-ble-gatt-queue/) | 4,893 | 83.2 (B) | Implement, review, test, and debug coroutine-serialized Android GATT client operations, callbacks, cancellation, and timeout reset. |
+| [`android-ble-gatt-server`](android-ble-gatt-server/) | 5,369 | 83.2 (B) | Implement, review, test, and troubleshoot Android local GATT databases, ATT requests, prepared writes, subscriptions, and updates. |
+| [`android-ble-gatt-status`](android-ble-gatt-status/) | 5,447 | 83.2 (B) | Diagnose, mitigate, and test Android GATT connection/status failures, including opaque legacy status 133. |
+| [`android-ble-inspector`](android-ble-inspector/) | 5,221 | 91.2 (A) | Build, review, test, and troubleshoot Android Compose BLE scanners, GATT trees, operation controls, and value decoders. |
+| [`android-bluetooth-sockets`](android-bluetooth-sockets/) | 5,470 | 83.2 (B) | Implement, review, test, and troubleshoot Android RFCOMM and LE CoC socket clients, servers, streams, and lifecycle. |
+| [`ble-protocol-stack`](ble-protocol-stack/) | 5,763 | 83.2 (B) | Design, validate, and troubleshoot BLE GAP, GATT, ATT, L2CAP schemas, procedures, caching, and channels. |
+| [`ble-throughput`](ble-throughput/) | 5,234 | 82.0 (B) | Measure, model, diagnose, and optimize BLE throughput across PHY, Link Layer, ATT/GATT, mobile, and application queues. |
+| [`corebluetooth`](corebluetooth/) | 5,782 | 83.2 (B) | Implement, review, test, and troubleshoot Apple Core Bluetooth central/peripheral apps, lifecycle, data flow, and restoration. |
 
 ### Build & delivery
 
-| Skill | Context tokens | Purpose |
-| --- | ---: | --- |
-| [`act`](act/) | 6,768 | Install, configure, run, and troubleshoot local GitHub Actions with nektos act; select events, jobs, matrices, runner images, and safe credentials while tracking GitHub parity gaps. |
-| [`ios-device-support`](ios-device-support/) | 5,495 | Find legacy iPhone DeviceSupport files across filsv and iGhibli using exact iOS/build metadata; distinguish missing images, dropped Xcode support, and modern personalized images. |
-| [`kotlin-gradle`](kotlin-gradle/) | 4,446 | Configure, migrate, optimize, and troubleshoot Kotlin Gradle builds, toolchains, compiler options, and caches. |
-| [`macos-runner`](macos-runner/) | 3,717 | Set up, harden, and troubleshoot self-hosted macOS GitHub Actions runners; verify launchd, trusted job routing, and Xcode from a smoke workflow. |
-| [`maven-central-publishing`](maven-central-publishing/) | 6,947 | Register, configure, validate, publish, and troubleshoot releases through the Sonatype Central Portal. |
-| [`remote-xcode-signing`](remote-xcode-signing/) | 10,784 | Build, sign, archive, and export iOS apps on remote Macs over SSH; configure keychain access and evaluate Xcode MCP orchestration. |
-| [`xtool`](xtool/) | 2,893 | Install, configure, use, and troubleshoot xtool for SwiftPM-driven iOS development and device deployment. |
+| Skill | Context tokens | Tier 1 quality | Purpose |
+| --- | ---: | ---: | --- |
+| [`act`](act/) | 6,702 | 90.5 (A) | Install, configure, run, and troubleshoot local GitHub Actions with nektos act; select events, jobs, matrices, runner images, and safe credentials while tracking GitHub parity gaps. |
+| [`ios-device-support`](ios-device-support/) | 5,495 | 82.0 (B) | Find legacy iPhone DeviceSupport files across filsv and iGhibli using exact iOS/build metadata; distinguish missing images, dropped Xcode support, and modern personalized images. |
+| [`kotlin-gradle`](kotlin-gradle/) | 4,367 | 91.2 (A) | Configure, migrate, optimize, and troubleshoot Kotlin Gradle builds, toolchains, compiler options, and caches. |
+| [`macos-runner`](macos-runner/) | 3,717 | 85.0 (B) | Set up, harden, and troubleshoot self-hosted macOS GitHub Actions runners; verify launchd, trusted job routing, and Xcode from a smoke workflow. |
+| [`maven-central-publishing`](maven-central-publishing/) | 6,947 | 83.2 (B) | Register, configure, validate, publish, and troubleshoot releases through the Sonatype Central Portal. |
+| [`remote-xcode-signing`](remote-xcode-signing/) | 10,784 | 83.2 (B) | Build, sign, archive, and export iOS apps on remote Macs over SSH; configure keychain access and evaluate Xcode MCP orchestration. |
+| [`xtool`](xtool/) | 2,893 | 83.2 (B) | Install, configure, use, and troubleshoot xtool for SwiftPM-driven iOS development and device deployment. |
 
 ### Kotlin & Multiplatform
 
-| Skill | Context tokens | Purpose |
-| --- | ---: | --- |
-| [`gobley`](gobley/) | 8,612 | Embed Rust in Kotlin Multiplatform with Gobley; generate UniFFI bindings, package native libraries, and diagnose interop builds and lifetimes. |
-| [`kotlin-api-reference`](kotlin-api-reference/) | 3,416 | Find and verify versioned, platform-specific Kotlin ecosystem API declarations and source. |
-| [`kotlin-coroutines`](kotlin-coroutines/) | 5,468 | Design, implement, test, and troubleshoot Kotlin coroutines, Flow, channels, cancellation, and structured concurrency. |
-| [`kotlin-development`](kotlin-development/) | 3,504 | Implement, review, build, test, and troubleshoot Kotlin projects across JVM, Android, Kotlin Multiplatform, JavaScript, Wasm, and Native. |
-| [`kotlin-multiplatform`](kotlin-multiplatform/) | 4,475 | Design, configure, migrate, test, publish, and troubleshoot Kotlin Multiplatform targets, source sets, hierarchies, and variants. |
-| [`kotlin-native-apple-interop`](kotlin-native-apple-interop/) | 5,057 | Configure, export, import, and troubleshoot Kotlin/Native interoperability with Swift, Objective-C, and Apple frameworks. |
-| [`kotlinpoet`](kotlinpoet/) | 6,710 | Generate, review, test, and troubleshoot deterministic Kotlin source with Square KotlinPoet. |
-| [`kotlinx-serialization`](kotlinx-serialization/) | 5,398 | Design, configure, evolve, test, and troubleshoot kotlinx.serialization wire formats and schemas. |
-| [`ksp`](ksp/) | 7,388 | Configure, author, test, migrate, and troubleshoot Kotlin Symbol Processing consumers and processors. |
-| [`skie`](skie/) | 3,453 | Install, migrate, configure, and troubleshoot Touchlab SKIE for Kotlin Multiplatform Swift interop. |
-| [`ubique-uniffi`](ubique-uniffi/) | 9,677 | Integrate Rust with Kotlin Multiplatform using OxiKT (formerly Ubique UniFFI); generate bindings, share types across modules, and package target binaries. |
+| Skill | Context tokens | Tier 1 quality | Purpose |
+| --- | ---: | ---: | --- |
+| [`gobley`](gobley/) | 8,612 | 83.2 (B) | Embed Rust in Kotlin Multiplatform with Gobley; generate UniFFI bindings, package native libraries, and diagnose interop builds and lifetimes. |
+| [`kotlin-api-reference`](kotlin-api-reference/) | 3,626 | 93.0 (A) | Find and verify versioned, platform-specific Kotlin ecosystem API declarations and source. |
+| [`kotlin-coroutines`](kotlin-coroutines/) | 5,468 | 83.2 (B) | Design, implement, test, and troubleshoot Kotlin coroutines, Flow, channels, cancellation, and structured concurrency. |
+| [`kotlin-development`](kotlin-development/) | 3,504 | 83.2 (B) | Implement, review, build, test, and troubleshoot Kotlin projects across JVM, Android, Kotlin Multiplatform, JavaScript, Wasm, and Native. |
+| [`kotlin-multiplatform`](kotlin-multiplatform/) | 4,475 | 83.2 (B) | Design, configure, migrate, test, publish, and troubleshoot Kotlin Multiplatform targets, source sets, hierarchies, and variants. |
+| [`kotlin-native-apple-interop`](kotlin-native-apple-interop/) | 5,057 | 83.2 (B) | Configure, export, import, and troubleshoot Kotlin/Native interoperability with Swift, Objective-C, and Apple frameworks. |
+| [`kotlinpoet`](kotlinpoet/) | 6,710 | 83.2 (B) | Generate, review, test, and troubleshoot deterministic Kotlin source with Square KotlinPoet. |
+| [`kotlinx-serialization`](kotlinx-serialization/) | 5,295 | 91.2 (A) | Design, configure, evolve, test, and troubleshoot kotlinx.serialization wire formats and schemas. |
+| [`ksp`](ksp/) | 7,388 | 80.8 (B) | Configure, author, test, migrate, and troubleshoot Kotlin Symbol Processing consumers and processors. |
+| [`skie`](skie/) | 3,485 | 90.5 (A) | Install, migrate, configure, and troubleshoot Touchlab SKIE for Kotlin Multiplatform Swift interop. |
+| [`ubique-uniffi`](ubique-uniffi/) | 9,677 | 83.2 (B) | Integrate Rust with Kotlin Multiplatform using OxiKT (formerly Ubique UniFFI); generate bindings, share types across modules, and package target binaries. |
 
 ### Testing & code quality
 
-| Skill | Context tokens | Purpose |
-| --- | ---: | --- |
-| [`arrange-act-assert`](arrange-act-assert/) | 3,159 | Structure, review, and refactor example-based tests into clear Arrange, Act, and Assert phases. |
-| [`detekt`](detekt/) | 3,793 | Configure, run, migrate, and troubleshoot detekt static analysis for Kotlin projects. |
-| [`gherkin`](gherkin/) | 4,242 | Formulate Gherkin acceptance scenarios, bind Cucumber steps, and verify executable business rules. |
-| [`jazzer`](jazzer/) | 8,375 | Integrate and run coverage-guided JVM fuzzing with JUnit or standalone targets, structured mutation, corpus management, and reproducible finding triage. |
-| [`kotlin-binary-compatibility`](kotlin-binary-compatibility/) | 4,590 | Configure, run, migrate, and review Kotlin ABI validation with built-in KGP or the legacy validator. |
-| [`kotlin-power-assert`](kotlin-power-assert/) | 3,924 | Configure, use, debug, and expose Kotlin Power-assert diagnostics, transformed functions, and assertion APIs. |
-| [`kotlinx-benchmark`](kotlinx-benchmark/) | 4,712 | Configure, run, compare, and troubleshoot multiplatform Kotlin microbenchmarks with kotlinx-benchmark. |
-| [`kover`](kover/) | 3,190 | Configure, verify, aggregate, and troubleshoot Kotlinx Kover JVM coverage for Kotlin projects. |
-| [`lincheck`](lincheck/) | 4,146 | Design, run, interpret, and troubleshoot JVM concurrency tests with Lincheck model checking and stress strategies. |
-| [`miri`](miri/) | 7,101 | Install, run, and troubleshoot Miri for Rust undefined-behavior detection, pointer provenance, aliasing, races, cross-target tests, and CI with explicit coverage limits. |
-| [`mobile-power-profiling`](mobile-power-profiling/) | 6,908 | Profile iOS/iPadOS and Android app power use, capture device traces, and compare controlled before/after measurements with explicit attribution limits. |
-| [`perfetto`](perfetto/) | 8,452 | Record Android/Linux traces, instrument applications, and analyze performance with Perfetto UI, Trace Processor, and PerfettoSQL. |
-| [`robolectric`](robolectric/) | 8,366 | Configure and test Android JVM behavior with Robolectric: resources, lifecycle, loopers, SDK matrices, AndroidX, shadows, native graphics, and CI. |
-| [`spotless`](spotless/) | 4,360 | Configure, apply, verify, migrate, and troubleshoot Spotless formatting for Gradle and Maven projects. |
+| Skill | Context tokens | Tier 1 quality | Purpose |
+| --- | ---: | ---: | --- |
+| [`arrange-act-assert`](arrange-act-assert/) | 3,159 | 83.2 (B) | Structure, review, and refactor example-based tests into clear Arrange, Act, and Assert phases. |
+| [`detekt`](detekt/) | 3,848 | 91.2 (A) | Configure, run, migrate, and troubleshoot detekt static analysis for Kotlin projects. |
+| [`gherkin`](gherkin/) | 4,242 | 87.2 (B) | Formulate Gherkin acceptance scenarios, bind Cucumber steps, and verify executable business rules. |
+| [`jazzer`](jazzer/) | 8,375 | 81.5 (B) | Integrate and run coverage-guided JVM fuzzing with JUnit or standalone targets, structured mutation, corpus management, and reproducible finding triage. |
+| [`kotlin-binary-compatibility`](kotlin-binary-compatibility/) | 4,610 | 91.2 (A) | Configure, run, migrate, and review Kotlin ABI validation with built-in KGP or the legacy validator. |
+| [`kotlin-power-assert`](kotlin-power-assert/) | 3,807 | 91.2 (A) | Configure, use, debug, and expose Kotlin Power-assert diagnostics, transformed functions, and assertion APIs. |
+| [`kotlinx-benchmark`](kotlinx-benchmark/) | 4,712 | 83.2 (B) | Configure, run, compare, and troubleshoot multiplatform Kotlin microbenchmarks with kotlinx-benchmark. |
+| [`kover`](kover/) | 3,190 | 83.2 (B) | Configure, verify, aggregate, and troubleshoot Kotlinx Kover JVM coverage for Kotlin projects. |
+| [`lincheck`](lincheck/) | 4,146 | 82.0 (B) | Design, run, interpret, and troubleshoot JVM concurrency tests with Lincheck model checking and stress strategies. |
+| [`miri`](miri/) | 7,134 | 90.5 (A) | Install, run, and troubleshoot Miri for Rust undefined-behavior detection, pointer provenance, aliasing, races, cross-target tests, and CI with explicit coverage limits. |
+| [`mobile-power-profiling`](mobile-power-profiling/) | 6,908 | 80.8 (B) | Profile iOS/iPadOS and Android app power use, capture device traces, and compare controlled before/after measurements with explicit attribution limits. |
+| [`perfetto`](perfetto/) | 8,452 | 87.2 (B) | Record Android/Linux traces, instrument applications, and analyze performance with Perfetto UI, Trace Processor, and PerfettoSQL. |
+| [`robolectric`](robolectric/) | 8,366 | 86.5 (B) | Configure and test Android JVM behavior with Robolectric: resources, lifecycle, loopers, SDK matrices, AndroidX, shadows, native graphics, and CI. |
+| [`spotless`](spotless/) | 4,553 | 91.2 (A) | Configure, apply, verify, migrate, and troubleshoot Spotless formatting for Gradle and Maven projects. |
 
 ### Documentation
 
-| Skill | Context tokens | Purpose |
-| --- | ---: | --- |
-| [`diataxis`](diataxis/) | 2,724 | Write, audit, and improve tutorials, how-to guides, reference, explanation, documentation architecture, and documentation quality. |
-| [`dokka`](dokka/) | 5,153 | Configure, generate, publish, migrate, and troubleshoot Dokka API documentation for Kotlin and mixed Java projects. |
-| [`terminal-diagrams`](terminal-diagrams/) | 4,611 | Design, render, and validate aligned ASCII, Unicode box-drawing, and ANSI-colored terminal or Markdown diagrams. |
-| [`zensical`](zensical/) | 6,334 | Install, configure, preview, build, and troubleshoot Zensical documentation sites; migrate MkDocs/Material and prepare static publishing. |
+| Skill | Context tokens | Tier 1 quality | Purpose |
+| --- | ---: | ---: | --- |
+| [`diataxis`](diataxis/) | 2,724 | 83.2 (B) | Write, audit, and improve tutorials, how-to guides, reference, explanation, documentation architecture, and documentation quality. |
+| [`dokka`](dokka/) | 5,152 | 93.0 (A) | Configure, generate, publish, migrate, and troubleshoot Dokka API documentation for Kotlin and mixed Java projects. |
+| [`terminal-diagrams`](terminal-diagrams/) | 4,611 | 83.2 (B) | Design, render, and validate aligned ASCII, Unicode box-drawing, and ANSI-colored terminal or Markdown diagrams. |
+| [`zensical`](zensical/) | 6,334 | 86.5 (B) | Install, configure, preview, build, and troubleshoot Zensical documentation sites; migrate MkDocs/Material and prepare static publishing. |
 
 Open a skill's `SKILL.md` for its full procedure and source material.
 
 Context tokens use `tiktoken>=0.14` with the GPT-5.6-compatible `o200k_base` encoding. Each value is the sum of `SKILL.md` and direct files under `assets/` and `references/`; scripts and license files are excluded. Resources load only when needed, so the table is a packaged-context upper bound rather than the cost of every activation.
 
-Regenerate the table values from the repository root:
-
-```bash
-python3 agent-skills-standard/scripts/count-context.py --root .
-```
+**Tier 1 quality** is SkillEvaluator 1.5.0’s static score out of 100 and its letter grade, using the packaged rubric. It measures correctness, discoverability, reliability, and efficiency. It is separate from Tier 1’s security and overall verdicts, and does not measure live agent behavior. See [Refresh catalog metrics](#refresh-catalog-metrics) to reproduce the scores and token counts.
 
 Each skill has one primary task category, recorded in `metadata.category` and reflected in the catalog above. Categorize by the workflow rather than its implementation language. Categories do not affect skill invocation; names and skill directories remain unchanged at the repository root.
 
@@ -228,7 +224,7 @@ metadata:
 
 ## Contributing
 
-Skill packages are instructions for AI agents, not human tutorials. Use terse imperative steps, explicit branches, exact commands, constraints, and completion gates. Load branch-specific references only when needed; remove repeated explanation without weakening semantics or safety. Human-facing repository documentation, including this README, remains separate.
+Skill packages are instructions for AI agents, not human tutorials. Use terse imperative steps, explicit branches, exact commands, constraints, and completion gates. Load branch-specific references only when needed; remove repeated explanation without weakening semantics or safety. Human-facing repository documentation, including this README, remains separate. Follow [AGENTS.md](AGENTS.md) when adding or changing a skill.
 
 1. Use `skill-creator` to create a skill or revise its procedure.
 2. Run `agent-skills-standard` on every new or updated package before calling the package complete.
@@ -259,3 +255,24 @@ This local check needs no model key or external scanners. It does not run securi
 The [Skill checks workflow](.github/workflows/skill-checks.yml) runs scanner-backed Tier 1 without a model key. It checks changed skills on pull requests and the full catalog on pushes to `main`, manual runs, and CI setup changes. Open `index.html` from the `skill-evaluator-tier1-attempt-*` artifact. Policy findings and reported partial scans are advisory; scanner failures without usable reports still fail the job. An incomplete scan is not a pass.
 
 The [SkillSpector baseline manifest](.skillevaluator/skillspector-baselines.yaml) maps individual skills to exact findings with a reason for each exception. Pull requests use the target commit’s policy, so changes to a baseline do not apply to the pull request that proposes them. Review a new finding against the source before adding an exception. Source or scanner changes can invalidate fingerprints; baselines do not waive incomplete scans.
+
+### Refresh catalog metrics
+
+From the repository root, run the full-catalog quality check and tokenizer with `uv`, then render the table. Add or remove catalog rows before running this command; use `—` for unmeasured cells in new rows. The renderer rejects reports that omit, duplicate, or add skills relative to the table.
+
+```bash
+(
+  set -e
+  reports=$(mktemp -d)
+  trap 'rm -rf -- "$reports"' EXIT
+  uvx --python 3.13 --from skillevaluator==1.5.0 skillevaluator \
+    tier1 quality-check . -r json -o "$reports"
+  uv run --no-project --with 'tiktoken>=0.14' python \
+    agent-skills-standard/scripts/count-context.py --root . --json > "$reports/tokens.json"
+  python3 .skillevaluator/update-readme.py \
+    "$reports/skillevaluator-quality.json" "$reports/tokens.json" > "$reports/README.md"
+  mv "$reports/README.md" README.md
+)
+```
+
+Run the renderer with `--check` to verify the README against the reports without rewriting it. The quality-only command needs no model key and does not replace scanner-backed Tier 1.

@@ -1,7 +1,7 @@
 ---
 name: kotlin-binary-compatibility
-description: "Configures, runs, migrates, and reviews Kotlin binary compatibility validation. Use when enabling Kotlin Gradle plugin ABI validation, maintaining ABI dumps, running checkKotlinAbi or updateKotlinAbi, using legacy apiCheck or apiDump, filtering public API, validating published artifacts, handling unsupported targets, or migrating from kotlinx binary-compatibility-validator. Don't use for source compatibility, runtime behavior testing, Java-only compatibility tools, semantic-version decisions without ABI review, or general Kotlin compilation."
-compatibility: "Built-in Kotlin ABI validation requires ExperimentalAbiValidation opt-in. KGP 2.5.0 fully supports Gradle 8.14–9.8.1 and AGP 8.8.2–9.4.1. Legacy binary-compatibility-validator 0.18.2 requires Gradle 6.1.1+ and Kotlin 1.6.20+, is in maintenance mode, and may require a pre-JDK-25 build runtime. Helper requires Python 3.11+."
+description: "Checks Kotlin ABI dumps and published artifacts: checkKotlinAbi, updateKotlinAbi, apiCheck, apiDump, API filters, KMP target coverage, and legacy migration. Not for source compatibility."
+compatibility: "Kotlin library with a supported Gradle/Kotlin/JDK tuple for the chosen validator; Python 3.11+ for the inspector."
 metadata:
   category: "testing-quality"
   source: "https://kotlinlang.org/docs/gradle-binary-compatibility-validation.html"
@@ -9,29 +9,31 @@ metadata:
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-30T14:24:21+02:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-18T22:05:54+01:00"
+  updatedAt: "2026-12-22T18:33:23+01:00"
 ---
 
 # Kotlin binary compatibility
 
-## Step 1: Establish scope and validator
+## Purpose
 
-1. DEFINE enablement | ABI change review | baseline update | filter policy | multiplatform completeness | published-artifact validation | legacy migration | failure diagnosis.
-2. IDENTIFY library modules, Kotlin/Gradle/AGP versions, JVM/Android/KLib targets, publications/transforms, current dump files, CI tasks, release compatibility policy, and supported build hosts.
-3. READ the current [KGP ABI guide](https://kotlinlang.org/docs/gradle-binary-compatibility-validation.html), KGP API reference, and legacy [validator repository](https://github.com/Kotlin/binary-compatibility-validator) before changing configuration.
-4. SELECT the built-in Kotlin Gradle plugin validator for new adoption only when experimental DSL/dump stability is acceptable. PRESERVE the legacy plugin for existing builds unless migration is requested; it is maintained for fixes, not new features.
-5. TREAT the validator as change detection. Classify each dump diff against compatibility policy; never infer semantic version or safety from task pass/fail alone.
+Enable Kotlin ABI validation, review dump changes, manage public API filters and target coverage, or migrate `binary-compatibility-validator` to KGP. Route build alignment to `kotlin-gradle`; source compatibility, runtime behavior, and Java-only API tooling are out of scope.
 
-Completion: validator, modules/targets, artifact boundary, baseline, host policy, and release policy are explicit.
+## Prerequisites
+
+Identify library modules, Kotlin/Gradle/AGP/JDK versions, JVM/Android/KLib targets, final publications/transforms, current dumps, CI tasks, and release policy. Built-in KGP validation requires `ExperimentalAbiValidation` opt-in. Legacy 0.18.2 requires Gradle 6.1.1+ and Kotlin 1.6.20+; verify its build JDK separately.
+
+## Limitations
+
+Dumps detect changes, not runtime behavior or release-version decisions. Inferred/retained ABI for an unsupported target does not verify the binary. Built-in `MAVEN_PUBLICATIONS` requires `maven-publish` and does not validate Android publications through this JAR-based path.
+
+## Step 1: Select the validator
+
+1. READ the [KGP ABI guide](https://kotlinlang.org/docs/gradle-binary-compatibility-validation.html), version-matched KGP API, and legacy [validator repository](https://github.com/Kotlin/binary-compatibility-validator) before changing configuration.
+2. SELECT built-in validation for new adoption only when experimental DSL/dump stability is acceptable. Preserve the maintenance-mode legacy plugin for existing builds unless migration is requested.
 
 ## Step 2: Inspect configuration and dumps
 
-RUN from the activated skill package; `--root` points to the target repository:
-```bash
-python3 scripts/inspect-project.py --root path/to/target-project --json
-```
-
-CONFIRM built-in/legacy configuration, plugin/Kotlin versions, task names, filters, dump paths/files, publication source, KLib/unsupported-target settings, disabled validation, and modules. Then list Gradle wrapper tasks and resolve every version-catalog/convention-plugin indirection.
+Use the [inspector](#scripts) to locate validator modes, versions, filters, dump files, publication source, unsupported-target settings, and bypasses. Resolve version-catalog and convention-plugin indirection, then query the owning module's wrapper tasks.
 
 Completion: inspector evidence, Gradle task graph, and committed dump layout agree.
 
@@ -59,8 +61,8 @@ Completion: the chosen check/update tasks exist only for intended modules and ar
 
 ## Step 5: Establish or verify the baseline
 
-1. If reference dumps exist, RUN the check task before edits and preserve its result.
-2. If adopting validation, RUN the update/dump task once, then inspect the entire generated ABI as a public API review.
+1. If reference dumps exist, RUN `./gradlew :library:checkKotlinAbi` for built-in or `./gradlew :library:apiCheck` for legacy, substituting the discovered module and task path. Preserve the result before edits.
+2. If adopting validation, RUN `updateKotlinAbi` or `apiDump` for the selected validator, then inspect the entire generated ABI. Run update and check in separate Gradle invocations.
 3. REMOVE accidental implementation/generated/internal declarations through source visibility or narrow filters; do not filter surprising API without understanding why it is public.
 4. COMMIT reference dumps with the configuration that generated them.
 5. RUN check again from a clean generated-output state.
@@ -94,7 +96,7 @@ Completion: filter tests prove the exact public boundary without masking unrelat
 2. If unsupported-target inference is accepted, inspect inferred sections and refresh on a fully capable host. If completeness is mandatory, configure strict failure instead.
 3. For post-processed JVM JARs, validate the final publication/artifact rather than pre-transform classes.
 4. Keep platform dump identities and root project names stable.
-5. Record Android/publication limitations before selecting Maven publications as the binary source.
+5. Confirm the selected binary source covers each released variant, including Android; record any gaps before release.
 
 Completion: each released target is validated from an authoritative host/artifact or explicitly marked unverified.
 
@@ -119,7 +121,15 @@ Completion: one validator and one authoritative dump set remain; CI detects the 
 6. VERIFY dumps are deterministic after a second update and contain only intended targets.
 7. COPY `assets/validation-report.md`; fill exact validator/version/tasks/modules/dumps/filters/host/artifact source/diff classifications/results/limitations.
 
-## Error Handling
+## Scripts
+
+Run from the skill package; `--root` points to the target repository.
+
+| Script | When to run | Command |
+| --- | --- | --- |
+| `scripts/inspect-project.py` | Locate validator settings and reference dumps before enablement or migration. | `python3 scripts/inspect-project.py --root path/to/target-project --json` |
+
+## Troubleshooting
 
 - Check task missing -> verify Kotlin/legacy plugin application, module ownership, experimental opt-in, and full task path.
 - Check passes after a seeded break -> inspect `enabled`/`validationDisabled`, `check` wiring, filters, target support, dump directory, and selected variant.

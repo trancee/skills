@@ -1,7 +1,7 @@
 ---
 name: detekt
-description: "Configures, runs, migrates, and troubleshoots detekt static analysis for Kotlin projects. Use when adding the detekt Gradle plugin or CLI, selecting stable 1.x versus prerelease 2.x, configuring rules, baselines, suppressions, type resolution, reports, CI, auto-correction, or custom rule sets. Don't use for general Kotlin compilation, ktlint without detekt, Android Lint, or formatting tasks that do not use detekt."
-compatibility: "Stable 1.23.8 and prerelease 2.0.0-alpha.8 are distinct tracks. 2.x requires Java 17+ from alpha.7; the 1.23.8 artifacts target JVM 8. Select the JDK/Kotlin/Gradle/AGP tuple from the live compatibility table. Helper requires Python 3.11+."
+description: "Runs detekt via Gradle or CLI: Kotlin rules, baselines, suppressions, type resolution, CI reports, auto-correction, custom rules, and 1.x to 2.x migration. Not for standalone ktlint or Android Lint."
+compatibility: "detekt Gradle plugin or CLI with a release-compatible JDK/build tuple; Python 3.11+ for the inspector."
 metadata:
   category: "testing-quality"
   source: "https://detekt.dev/docs/intro"
@@ -9,26 +9,32 @@ metadata:
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-30T13:27:09+02:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-18T22:05:54+01:00"
+  updatedAt: "2026-12-22T18:33:23+01:00"
 ---
 
 # detekt
 
-## 1. Scope+version
+## Purpose
 
-1. DEFINE install | config | findings | baseline | suppression | type resolution | report/CI | extension | 1.x->2.x migration.
-2. INSPECT repository release policy, current plugin/CLI version, Kotlin/Gradle/AGP/JDK/JVM target, modules/source sets/variants, existing config/baselines/reports/plugins.
-3. READ current [intro](https://detekt.dev/docs/intro), [changelog](https://detekt.dev/changelog), and [compatibility](https://detekt.dev/docs/introduction/compatibility) before version changes.
-4. PRESERVE existing major unless migration requested. New project: 2.x only if prerelease policy accepts alpha; otherwise latest stable 1.x.
-5. 1.x->2.x -> READ the official [2.x migration guide](https://detekt.dev/docs/next/introduction/migration) before edits.
+Set up detekt, triage findings, maintain the CI gate, or migrate rules/custom plugins between majors. Route Kotlin compilation and toolchain work to `kotlin-gradle`. Standalone ktlint, Android Lint, and formatting outside detekt are out of scope.
+
+## Prerequisites
+
+Identify the runner, engine version, JDK/JVM target and Kotlin/Gradle/AGP tuple, plus the modules, source sets, and variants in scope. Use the live [compatibility table](https://detekt.dev/docs/introduction/compatibility); 2.x requires Java 17+ from alpha.7, whereas 1.23.8 artifacts target JVM 8.
+
+## Limitations
+
+Plain `detekt` and KMP source-set tasks lack type resolution. Native/JS/Wasm stay in light analysis; JVM/Android compilation or variant tasks can run full analysis. A clean light run does not cover rules requiring types.
+
+## 1. Choose the release track
+
+1. READ the [changelog](https://detekt.dev/changelog) and release-matched docs before version changes.
+2. PRESERVE the existing major unless migration is requested. For a new project, use stable 1.x unless policy accepts prerelease 2.x.
+3. Migrating 1.x to 2.x → READ the official [migration guide](https://detekt.dev/docs/next/introduction/migration) before edits.
 
 ## 2. Inspect
 
-RUN from the skill package, with `--root` pointing to the target project:
-```bash
-python3 scripts/inspect-project.py --root /path/to/target/project
-```
-CONFIRM plugin ID/version/module, `toolVersion`, config/baseline paths, rule plugins, Gradle options, reports, Kotlin project kind. Then list wrapper tasks; never guess variant/source-set names.
+Use the [inspector](#scripts) to locate plugin/module ownership, `toolVersion`, config/baseline paths, rule plugins, and report settings. Run `./gradlew :module:tasks --all` for the owning module to confirm variant/source-set task names.
 
 ## 3. Establish policy
 
@@ -66,11 +72,8 @@ READ `references/rules-baseline.md`.
 
 READ `references/type-resolution-ci.md`.
 
-- plain `detekt` lacks type resolution
-- JVM: `detektMain`/`detektTest`; Android: generated variant tasks
-- KMP: source-set tasks lack type resolution; JVM/Android compilation tasks provide it; Native/JS/Wasm remain no-type-resolution
-- CLI full analysis requires correct classpath, JVM target, language/API/JDK options
-- rule marked full-analysis does not run in light mode; do not report clean coverage without required task
+- Gradle: use `detektMain`/`detektTest` for JVM, the discovered variant task for Android, or the JVM/Android compilation task for KMP.
+- CLI: supply the correct classpath, JVM target, and language/API/JDK options for full analysis.
 
 ## 7. Extensions/migration
 
@@ -90,12 +93,22 @@ Custom rules -> READ `references/extensions.md`.
 5. Auto-correct path: inspect source diff; run detekt again; no baseline active.
 6. OUT copy `assets/integration-report.md`; exact versions/tasks/config/findings/baseline/report/CI/limits.
 
-## Fail
+## Scripts
+
+Run from the skill package; `--root` points to the target repository.
+
+| Script | When to run | Command |
+| --- | --- | --- |
+| `scripts/inspect-project.py` | Inventory detekt configuration before changing tasks, versions, or baselines. | `python3 scripts/inspect-project.py --root path/to/target-project --json` |
+
+Use `--expected-detekt` to compare against a version already selected from the release policy.
+
+## Troubleshooting
 
 - plugin ID/coordinates mixed across majors => stop and choose one track
 - unsupported tool tuple => align from live compatibility table
 - config warning/error => fix schema/key/type; never suppress globally by default
 - clean plain `detekt` but missing type-aware rules => run generated full-analysis task
 - baseline path/task mismatch => regenerate only intended task with same config after review
-- exit 1=unexpected error; 2=findings; 3=invalid config; diagnose accordingly
+- CLI exits `1` → diagnose unexpected error; `2` → review findings; `3` → repair invalid configuration. Gradle wrapper exits are not the CLI exit taxonomy.
 - custom plugin not loaded => check matching version, `detektPlugins`, service file, package/API major

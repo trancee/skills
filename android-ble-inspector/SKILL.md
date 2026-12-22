@@ -1,7 +1,7 @@
 ---
 name: android-ble-inspector
-description: "Builds, reviews, tests, and troubleshoots Android BLE inspector and diagnostic-tool apps with Jetpack Compose. Use when creating scanner device lists, GATT trees, read or write controls, subscription progress, raw and decoded value views, local advertiser/server demos, standard health decoders, or real-device investigation workflows. Don't use for headless production BLE libraries, standalone GATT queue or server implementations, platform-independent schema design, Bluetooth Classic or socket transports, RF or throughput optimization, general Compose UI, or medical diagnosis and interpretation."
-compatibility: "Targets Android-only Jetpack Compose diagnostic apps and composes Android BLE platform skills through API 37. Source project uses min SDK 26, target SDK 36, Kotlin 2.2.10, and AGP 9.2.1; verify current project versions rather than copying them. Physical devices are required for BLE behavior. Analyzer requires Python 3.11+ and defusedxml 0.7.1."
+description: "Builds and debugs Android BLE inspectors in Compose: scans, GATT trees, reads/writes, subscriptions, health decoders, local peripheral demos and hardware tests. Do not use for headless BLE stacks."
+compatibility: "Android-only Jetpack Compose; BLE platform guidance through API 37. Physical devices required for radio behavior. Analyzer requires Python 3.11+ and defusedxml 0.7.1."
 metadata:
   category: "bluetooth"
   source: "https://gist.githubusercontent.com/roywatson/7ce389862e245a622dba2e34e28331e6/raw/506e408d1fa9f7616c4b4c00d7efb43ddd414cd8/android_ble_tools.md"
@@ -9,29 +9,46 @@ metadata:
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-31T09:38:56+02:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-22T15:53:46+01:00"
+  updatedAt: "2026-12-22T18:32:34+01:00"
 ---
 
 # Android BLE Inspector
 
+## Purpose
+
+Build or review a Compose diagnostic app that can explain what happened during a BLE scan, connection, read, write, subscription, decode, or local peripheral demo. Use raw evidence and a callback timeline to investigate timing and device interoperability.
+
+Route headless work to the owning skill: `android-ble` for scan/advertise/platform lifecycle, `android-ble-gatt-status` for connection failures, `android-ble-gatt-queue` for serialization, `android-ble-gatt-server` for the local server, and `ble-protocol-stack` for schemas. Use `android-bluetooth-sockets` for RFCOMM or LE CoC, `ble-throughput` for BLE data-rate tuning, `android-material3-compose` for Android Material UI, and `compose-multiplatform` for shared UI. Do not use this workflow for Bluetooth Classic profiles or RF tuning.
+
+## Prerequisites
+
+- Inspect the project's Compose, Kotlin, AGP and SDK versions before adopting advice. The source sample uses min SDK 26, target SDK 36, Kotlin 2.2.10 and AGP 9.2.1; those are not migration requirements.
+- Use representative physical Android devices and authorized test peripherals for radio work. For writes or local peripheral demos, confirm the peer and intended effect before running the action.
+- Run the optional source analyzer with `uv`, or from a Python 3.11+ environment with `defusedxml==0.7.1` installed.
+
+## Limitations
+
+The analyzer flags source patterns; a clean report does not prove permissions, callback ordering, or lifecycle behavior. JVM and emulator tests cover logic and UI, not BLE radio, OEM stack, or real-peer behavior. Label decoded health values as protocol data, not medical interpretation.
+
+## Scripts
+
+| Script | Run when | Command from the skill root |
+| --- | --- | --- |
+| `scripts/inspect-project.py` | Triage an existing project's BLE sources, manifest permissions, SDK settings and tests before manual review. | `uv run --script scripts/inspect-project.py --root path/to/android-project --json` (omit `--json` for a text summary; see `--help`). |
+
+Set `--root` to the Android project, not the skill package. A successful exit can still include warnings: inspect them and the actual source before claiming coverage.
+
 ## Step 1: Define the diagnostic contract
 
-1. DEFINE scanner | advertisement viewer | GATT tree | characteristic read | controlled write | notify/indicate observation | standard decoder | local greeting peripheral | timing/race investigation | hardware interoperability.
-2. IDENTIFY Android/device/OEM and peer matrix, supported roles, intended users, foreground-only lifecycle, permission profiles, scan power/time/filter policy, device identity/display policy, connection/GATT owners, safe operation set, write confirmation, raw-data sensitivity/retention, decoder source/version, and evidence to capture.
-3. DEFAULT to read-only inspection. Enable writes, subscriptions, adapter mutation, or local peripheral behavior only through explicit visible user actions and capability checks.
-4. READ `references/article-audit.md` before copying the supplied sample’s operation mutex, address deduplication, health parsers, advertisement sizing, name resolution, or adapter-name behavior.
-5. ROUTE GATT connection/status failures to `android-ble-gatt-status`, platform lifecycle to `android-ble`, remote GATT serialization to `android-ble-gatt-queue`, local GATT server behavior to `android-ble-gatt-server`, logical schemas to `ble-protocol-stack`, Android Material UI to `android-material3-compose`, and shared cross-platform UI to `compose-multiplatform`.
+1. SELECT the diagnostic surfaces and evidence needed. IDENTIFY Android/device/OEM and peer matrix, roles, intended users, foreground lifecycle, permission profiles, scan power/time/filter policy, identity/display policy, connection/GATT owners, allowed operations, raw-data sensitivity/retention, and decoder source/version.
+2. DEFAULT to read-only inspection. Enable writes, subscriptions, adapter mutation, or local peripheral behavior only through explicit visible user actions and capability checks.
+3. READ `references/article-audit.md` before copying the supplied sample’s operation mutex, address deduplication, health parsers, advertisement sizing, name resolution, or adapter-name behavior.
 
 Completion: diagnostic questions, allowed radio mutations, ownership, data sensitivity, decoder authority, device matrix, and proof outputs are explicit.
 
 ## Step 2: Inspect the project
 
-Resolve `scripts/inspect-project.py` from the skill package; pass the Android project via `--root`:
-```bash
-uv run --script scripts/inspect-project.py --root path/to/android-project --json
-```
-
-CONFIRM Compose/ViewModel/lifecycle collection, permission profiles, scan callback cleanup/timeout/failure, filter/power policy, device identity, connection/GATT queue, explicit operation UI states, CCCD subscription, raw-byte rendering, decoder bounds/special values, advertiser failure/size handling, adapter-name mutation, test coverage, and device-data logging.
+Use the source analyzer to triage, then CONFIRM Compose/ViewModel/lifecycle collection, permission profiles, scan callback cleanup/timeout/failure, filter/power policy, device identity, connection/GATT queue, explicit operation UI states, CCCD subscription, raw-byte rendering, decoder bounds/special values, advertiser failure/size handling, adapter-name mutation, test coverage, and device-data logging.
 
 Completion: every warning is fixed or tied to a documented diagnostic requirement and device test.
 
@@ -102,7 +119,7 @@ READ `references/decoding.md`.
 3. SELECT decoders by service + characteristic + schema/profile version, not characteristic UUID alone when context can disambiguate.
 4. VALIDATE every flags byte, required/optional field length, byte order, reserved bits/values, units, range, and trailing-byte policy before emitting a typed result.
 5. REPRESENT IEEE-11073 SFLOAT special values (`NaN`, `NRes`, positive/negative infinity, reserved) explicitly rather than converting them into ordinary floats.
-6. LABEL health values as protocol decoding, not diagnosis; use current adopted Bluetooth SIG service/characteristic specifications and mandatory errata.
+6. USE current adopted Bluetooth SIG service/characteristic specifications and mandatory errata.
 7. UNIT-TEST valid boundaries, every optional-field combination, truncation, unknown flags, reserved values, and raw formatting deterministically.
 
 Completion: malformed/truncated/unknown/profile-version bytes never crash, overread, or masquerade as a valid measurement.
@@ -127,9 +144,9 @@ READ `references/testing.md`.
 4. CAPTURE callback timeline, operation IDs, status, queue depth, raw bytes, and optional HCI trace with explicit redaction/export controls.
 5. COPY `assets/ble-inspector-report.md`; record diagnostic scope, safety policy, screens/states, platform modules, decoder sources/tests, hardware matrix, findings, and limitations.
 
-Completion: deterministic tests prove parsers/state; Compose tests prove controls; physical traces prove BLE/OEM/peer behavior. Emulator-only evidence is insufficient.
+Completion: report observed parser/state cases, Compose control outcomes, and a callback timeline for each claimed physical-device behavior. Mark unexercised device/peer combinations explicitly.
 
-## Error Handling
+## Troubleshooting
 
 - Scan continues after screen exit or restarts per collector -> cancel the single owned scan collection; expose observations as state and stop the identical callback from `awaitClose`.
 - Rows merge different peripherals -> separate observation identity from product identity; never persist address-only deduplication as truth.

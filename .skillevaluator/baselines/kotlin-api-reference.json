@@ -4,7 +4,7 @@
   "rules": [],
   "fingerprints": [
     {
-      "hash": "sha256:67aba5dd506d335787d5a5a69e37887b8f6f47d452e69844e989d31f8bda653a",
+      "hash": "sha256:0c4bd928d7a1708b276ad1d0507246d704c1b03f988b97c2cbd7450eea55886c",
       "rule_id": "LP3",
       "file": "SKILL.md",
       "reason": "The inspector reads project dependency declarations; normal tool approvals still apply."

@@ -1,7 +1,7 @@
 ---
 name: miri
-description: "Installs, runs, and troubleshoots Miri for Rust undefined-behavior detection. Use when checking unsafe Rust, pointer provenance or aliasing, uninitialized or misaligned memory, data races, weak-memory behavior, cross-target execution, or Miri CI and unsupported-operation failures. Don't use for proving universal soundness, benchmarking native performance, checking arbitrary C/C++ FFI, or general Rust linting."
-compatibility: "Requires rustup and a nightly providing miri/rust-src; exercised baseline nightly-2026-11-17 on Linux x86-64. Flags and aliasing models are experimental. Target OS/FFI support varies. Smoke helper requires Python 3.9+ and an installed toolchain; setup may download dependencies. Miri isolation is not a security sandbox."
+description: "Sets up and runs Miri for unsafe Rust: UB, pointer provenance, aliasing, uninitialized or misaligned memory, data races, weak memory, cross-target tests and CI. Do not use for soundness proofs."
+compatibility: "Requires rustup and a nightly providing miri/rust-src; smoke helper requires Python 3.9+."
 metadata:
   category: "testing-quality"
   source: "https://plf.inf.ethz.ch/research/popl26-miri.html"
@@ -9,41 +9,53 @@ metadata:
   createdBy: "github-copilot/gpt-6.1-sol"
   createdAt: "2026-10-23T16:47:57+00:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-18T22:06:02+01:00"
+  updatedAt: "2026-12-22T18:32:34+01:00"
 ---
 
 # Miri: dynamic undefined-behavior detection for Rust
 
-Resolve bundled resources from the activated skill root; run Cargo commands from the consumer's workspace. Follow the [upstream Miri documentation](https://github.com/rust-lang/miri/) matching the installed nightly, not assumed stable flag behavior.
+## Purpose
 
-## Step 1: Define the checked execution and trust boundary
+Use Miri to detect undefined behavior (UB) in a selected Rust execution, diagnose model or unsupported-operation failures, and build reproducible cross-target and CI lanes. Distinguish UB from experimental aliasing/provenance policy and leak checking. Use native benchmarks for performance and Clippy for linting.
 
-1. Identify the package, public API/unsafe contract, tests or binary, Cargo features, target, inputs and concurrency behavior. Read repository instructions, toolchain files, Cargo manifests/lockfile/configuration and existing Miri CI before changing them.
-2. Distinguish UB detection, experimental aliasing/provenance policy, additional leak checking, and unsupported-operation diagnosis. Read `references/research-scope.md` when interpreting the supplied POPL26 page, soundness claims, research artifact, or tool limits.
-3. Treat a clean run as evidence about selected executions under the recorded model/configuration, not proof of a sound library, exhaustive schedules, arbitrary native FFI, or future-compiler compatibility.
-4. Review Cargo build scripts, proc macros and dependencies before executing them. Miri's default host isolation is deterministic API emulation, not a security sandbox. Keep real secrets and cryptographic key generation out of interpreted tests.
+## Prerequisites
 
-Gate: the intended behavior, actual execution coverage, tool/model assumptions and host-code trust are explicit.
+- Use rustup proxies on `PATH` and select a nightly providing `miri` and `rust-src` for the host. Setup builds the interpreter sysroot and may download dependencies. Follow [upstream Miri documentation](https://github.com/rust-lang/miri/) for the installed nightly; flags and aliasing models are experimental.
+- Review Cargo build scripts, proc macros and dependencies before executing them. Miri's default isolation emulates host APIs for interpreted code; it neither confines Cargo's build-time code nor acts as a security sandbox. Keep real secrets and cryptographic key generation out of interpreted tests.
+- Run Cargo commands from the consumer's workspace. Resolve bundled resources from the activated skill root and use Python 3.9+ for the smoke helper.
+
+## Limitations
+
+A clean run covers only the executed tests, inputs, schedules, model and target; it does not prove library soundness, exhaustive schedules, or future-compiler compatibility. OS shims and FFI support vary; retain native coverage for unsupported boundaries and arbitrary C/C++ code. Read `references/research-scope.md` when interpreting the POPL26 artifact or a research coverage claim.
+
+## Scripts
+
+| Script | Run when | Command from the skill root |
+| --- | --- | --- |
+| `scripts/smoke.py` | Check a newly set up nightly or interpreted target without touching consumer code. | `python3 scripts/smoke.py --toolchain nightly-2026-11-17` (see `--help` for `--target`, `--cargo` and `--timeout`). |
+
+Require three passing tests, a dangling-pointer UB diagnostic for the use-after-free control, and a separate memory-leak rejection. The helper uses a disposable package, clears interpreter/compiler overrides, and rejects setup or compiler failures as evidence. These controls test Miri, not the consumer code.
+
+## Step 1: Define the checked execution
+
+Identify the package, public API/unsafe contract, tests or binary, features, target, inputs and concurrency behavior. Read repository instructions, toolchain files, Cargo manifests/lockfile/configuration and existing Miri CI before changing them.
+
+Gate: name the execution that will exercise the unsafe contract, the tool/model assumptions, and the trusted build-time code.
 
 ## Step 2: Establish a reproducible nightly
 
 1. Read `references/setup-targets-ci.md` for rustup installation, component availability, package/target selection, cross-interpretation and CI. Preserve the production/MSRV toolchain; use an explicitly selected Miri nightly rather than a global override.
-2. Install a deliberate nightly with `miri` and `rust-src`, run `cargo +nightly-2026-11-17 miri setup`, and record `rustc -Vv`, Cargo and Miri versions with the same selector. Substitute the consumer's compatible pin consistently; the shown date was exercised on Linux x86-64 with three safe cases accepted and use-after-free/leak controls rejected.
-3. Optional tool sanity check -> run the bundled helper from the skill root:
-   ```bash
-   python3 scripts/smoke.py --toolchain nightly-2026-11-17
-   ```
-   Require three positive tests to pass, a dangling-pointer UB diagnostic for the deliberate use-after-free control, and a separate memory-leak rejection. The helper removes its temporary package and rejects compile/setup failures as evidence. It tests the tool, not the consumer code.
+2. Run `cargo +nightly-2026-11-17 miri setup` and record `rustc -Vv`, Cargo and Miri versions with the same selector. Substitute the consumer's compatible pin consistently; the shown date is the exercised Linux x86-64 baseline.
 
-Gate: the selected component builds its interpreter sysroot and executes a real test; setup failure is not a program verdict.
+Gate: the selected component builds its interpreter sysroot and executes a real test (or the smoke controls for setup-only work). Setup failure is not a program verdict.
 
 ## Step 3: Run the consumer path without weakening checks
 
-1. Select an existing targeted test first, then the relevant aggregate/package/feature lanes:
+1. Start with one existing test that exercises the contract, then run the relevant package/feature lanes. Substitute the package and full test path:
    ```bash
-   cargo +nightly-2026-11-17 miri test --locked
+   cargo +nightly-2026-11-17 miri test --locked -p package-name --lib tests::case -- --exact
    ```
-   Use actual package/integration-test/binary selectors from the setup reference. Check executed/ignored counts; a zero-match filter does not validate the path. Run binaries via `cargo +nightly-2026-11-17 miri run` with real input/output assertions when appropriate.
+   Check executed/ignored counts; a zero-match filter does not validate the path. For integration tests or binaries, use the selectors in the setup reference and assert the behavior under the intended inputs.
 2. Retain existing meaningful assertions and exercise safe API callers capable of exposing the unsafe implementation's boundary, ownership, initialization, drop or concurrency errors. Native tests and Clippy complement but do not replace interpretation.
 3. Capture the first failure, exit code, full diagnostics, features, seed and target before editing. Classify it using `references/diagnostics-exploration.md`; unsupported APIs, isolation denial, build failures and timeouts do not establish UB or acceptance.
 4. Limit Miri-specific exclusions to genuinely unsupported boundaries, explain each exclusion, and preserve separate native/integration coverage. Never bypass a known unsafe path merely to obtain a passing Miri lane.
@@ -63,9 +75,8 @@ Gate: the original invalid execution is fixed under unchanged checking, and rema
 
 1. Follow the setup reference's CI branch for an explicitly pinned nightly, separate setup/test steps, consumer package/feature selectors, cache identity and documented exclusions. Use optional Nextest only with its process-boundary/doctest limitations understood.
 2. Copy `assets/run-report.md`; fill exact versions, configuration, commands, executed/ignored tests, exit codes, diagnostics, fix evidence and untested boundaries. Distinguish a leak-policy rejection or unsupported operation from a UB counterexample.
-3. State only the evidence obtained. More seeds, a research coverage claim, or a CI badge cannot certify all safe clients or all possible executions.
 
-## Error Handling
+## Troubleshooting
 
 - Missing `cargo miri` -> check rustup proxy PATH and selected nightly's installed components; install the component, not a similarly named Cargo package.
 - Missing Miri for a nightly -> consult host component history; deliberately choose and record a compatible date instead of changing production pins.

@@ -1,7 +1,7 @@
 ---
 name: kotlin-gradle
-description: "Configures, migrates, optimizes, and troubleshoots Kotlin Gradle builds. Use when applying the Kotlin Gradle plugin, aligning Kotlin, Gradle, JDK, or Android Gradle plugin versions, configuring compilerOptions, toolchains, dependencies, source sets, generated sources, incremental compilation, caches, build reports, daemon behavior, or Kotlin Gradle plugin variants. Don't use for Kotlin source implementation, Maven-only builds, general Gradle plugin authoring, or dedicated detekt, Dokka, Kover, Spotless, ABI-validation, and benchmarking setup."
-compatibility: "Kotlin Gradle plugin 2.5.0 fully supports Gradle 8.14–9.8.1 and AGP 8.8.2–9.4.1. Live compatibility tables override this snapshot. Helper requires Python 3.11+."
+description: "Configures Kotlin Gradle builds: KGP/AGP/JDK alignment, compilerOptions, toolchains, dependencies, source sets, generated sources, caches, daemons, reports, and plugin variants. Not for Maven."
+compatibility: "Gradle wrapper and a supported KGP/AGP/JDK tuple; Python 3.11+ for the inspector."
 metadata:
   category: "build-delivery"
   source: "https://kotlinlang.org/docs/gradle.html"
@@ -9,29 +9,30 @@ metadata:
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-30T14:42:58+02:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-18T22:05:54+01:00"
+  updatedAt: "2026-12-22T18:33:23+01:00"
 ---
 
 # Kotlin Gradle
 
+## Purpose
+
+Change or diagnose Kotlin Gradle build configuration, including upgrades and incremental compilation. Use `kotlin-multiplatform` for target/hierarchy design and variant publication, and `kotlin-development` for Kotlin source behavior. Route detekt, Dokka, Kover, Spotless, ABI validation, and benchmarks to their dedicated skills. Maven-only builds and general Gradle plugin authoring are out of scope.
+
+## Prerequisites
+
+Identify affected modules, targets/compilations, wrapper, KGP/AGP, daemon JDK, compile toolchains, language/API versions, configuration owners, CI tasks, and cache/publication policies. Read the [live compatibility table](https://kotlinlang.org/docs/gradle-configure-project.html) and destination release notes before changing pins. KGP 2.5.0's snapshot is Gradle 8.14–9.8.1 and AGP 8.8.2–9.4.1.
+
+## Limitations
+
+Plugin resolution outside the supported ranges does not prove compatibility. A host that cannot compile an affected target cannot verify it. The static inspector does not evaluate Gradle conventions or select variants.
+
 ## Step 1: Establish the build contract
 
-1. DEFINE plugin setup | version alignment | compiler options | JVM toolchain | dependency/source-set change | generated sources | build performance | daemon failure | KGP variant | migration.
-2. IDENTIFY affected projects, Kotlin targets/compilations/source sets, Gradle wrapper, KGP/AGP/JDK/Java target, language/API versions, repositories/catalogs/convention plugins, CI tasks, cache policy, and publication constraints.
-3. READ the current [Kotlin Gradle overview](https://kotlinlang.org/docs/gradle.html), [compatibility table](https://kotlinlang.org/docs/gradle-configure-project.html), and destination-version release/migration notes before changing versions.
-4. PRESERVE the repository's wrapper, Kotlin/Groovy DSL, version catalog, convention-plugin ownership, repositories, toolchain, compiler options, and dependency policy unless the request changes them.
-5. ROUTE Kotlin source behavior to `kotlin-development`; route detekt, Dokka, Kover, Spotless, ABI validation, and kotlinx-benchmark configuration to their dedicated skills.
-
-Completion: exact module/target, version tuple, configuration owner, requested build behavior, and verification task are known.
+State the requested build behavior and its proof task. Preserve the repository's wrapper, DSL, version catalog, convention-plugin ownership, repositories, toolchain, compiler options, and dependencies unless they are in scope.
 
 ## Step 2: Inspect effective configuration
 
-RUN the helper from the skill package, with the target project as `--root`:
-```bash
-python3 scripts/inspect-project.py --root <target-project> --json
-```
-
-CONFIRM wrapper/KGP/AGP/JDK targets, plugin aliases, compiler-option levels, source sets, Kotlin dependencies, repositories, generated sources, cache/daemon/report properties, deprecated DSL, and warning suppressions. Then run `./gradlew projects` and `./gradlew tasks --all`; use `--info`/`--debug` only for variant/compiler-argument evidence.
+Use the [inspector](#scripts) to locate plugin aliases, compiler-option levels, source sets, dependencies, repositories, generated sources, cache/daemon/report properties, deprecated DSL, and warning suppressions. Run `./gradlew projects` if ownership is unclear and `./gradlew :module:tasks --all` for the owning module. Use `--info` for variant evidence and `--debug` only for effective compiler arguments.
 
 Completion: static evidence and Gradle's effective projects/tasks/selected KGP variant agree.
 
@@ -39,7 +40,7 @@ Completion: static evidence and Gradle's effective projects/tasks/selected KGP v
 
 READ `references/versions-toolchains.md` for any KGP, Gradle, AGP, JDK, `jvmTarget`, or Java compatibility change.
 
-1. SELECT a tuple inside the live fully supported ranges; resolution outside the table is not compatibility proof.
+1. SELECT a tuple inside the live fully supported ranges.
 2. KEEP one KGP version owner, normally the version catalog/root plugins block/convention build.
 3. CONFIGURE one JVM toolchain policy for Kotlin and Java; set explicit targets only when they intentionally differ from toolchain inference.
 4. KEEP JVM target validation fail-closed; align `compilerOptions.jvmTarget` and Java `targetCompatibility` instead of warning/ignore suppression.
@@ -85,18 +86,7 @@ READ `references/caches-daemon-reports.md` for slow/non-incremental/OOM/daemon w
 
 Completion: measured evidence identifies cache/daemon behavior and the selected fix improves the reproduced path.
 
-## Step 7: Diagnose build failures
-
-READ `references/variants-troubleshooting.md`.
-
-1. CLASSIFY plugin resolution | unsupported tuple | KGP variant | compiler options | JVM target | dependency variant | source set | daemon/cache | task graph.
-2. RUN the narrow owning compile/task with `--stacktrace`; add `--info` only for resolution/variant evidence and `--debug` only for compiler arguments.
-3. FIX the first failing configuration boundary; do not disable validation, incremental compilation, caches, or daemon fallback as a permanent symptom suppression.
-4. RE-RUN the narrow task, then target/module `check` and the CI-equivalent command.
-
-Completion: original failure is reproduced, its root configuration is corrected, and the same invocation passes.
-
-## Step 8: Migrate or upgrade
+## Step 7: Migrate or upgrade
 
 1. SEPARATE toolchain/plugin migration from source behavior changes unless the compiler defect is the proven cause.
 2. UPDATE wrapper/KGP/AGP/compiler plugins/kotlinx dependencies only as required by the chosen compatibility tuple.
@@ -106,7 +96,7 @@ Completion: original failure is reproduced, its root configuration is corrected,
 
 Completion: no obsolete path remains and all affected targets compile/test under the intended tuple.
 
-## Step 9: Verify and report
+## Step 8: Verify and report
 
 1. RUN configuration/help task, narrow compile/test, module `check`, and CI-equivalent task.
 2. JVM: inspect class target/publication metadata and prove related Kotlin/Java tasks agree.
@@ -115,7 +105,17 @@ Completion: no obsolete path remains and all affected targets compile/test under
 5. Dependency/source-set: compile producer and real consumer path; resolution alone is insufficient.
 6. COPY `assets/build-report.md`; fill versions, owners, targets/options, dependencies/source sets, commands/results, cache/daemon evidence, publication metadata, and limitations.
 
-## Error Handling
+## Scripts
+
+Run from the skill package; `--root` points to the target repository.
+
+| Script | When to run | Command |
+| --- | --- | --- |
+| `scripts/inspect-project.py` | Locate version pins, compiler options, and Gradle properties before configuration changes. | `python3 scripts/inspect-project.py --root path/to/target-project --json` |
+
+## Troubleshooting
+
+Read `references/variants-troubleshooting.md`. Run the narrow owning task with `--stacktrace` (for example `./gradlew :library:compileKotlin --stacktrace` for a JVM module). Fix the first failing boundary: plugin/dependency resolution, tuple/variant, compiler options, source-set/task wiring, or daemon/cache. Re-run the same task before CI checks; do not disable validation, incremental compilation, caches, or daemon fallback as a substitute for the fix.
 
 - KGP resolves outside compatibility table -> move to supported tuple or record explicit unsupported risk; never call resolution full support.
 - JVM target validation fails -> align Kotlin/Java targets through one toolchain/typed target; never set ignore by default.
