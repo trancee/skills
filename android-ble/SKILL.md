@@ -1,7 +1,7 @@
 ---
 name: android-ble
 description: "Implements, migrates, tests, and troubleshoots Android Bluetooth Low Energy discovery, advertising, GATT client, and platform lifecycle. Use when building scan, advertise, GATT connection, or subscription flows; handling Nearby Devices permissions; maintaining background connections with CompanionDeviceService or connectedDevice foreground services; adopting Android 17 BluetoothGattConnectionSettings and autonomous re-pairing; or diagnosing scan, bond, MTU, process-death, and OEM failures. Don't use for local GATT server request/response internals, coroutine GATT operation-queue internals, BluetoothSocket RFCOMM or LE L2CAP CoC transports, Bluetooth Classic profiles, generic GAP/GATT schema design, PHY and throughput tuning, iOS CoreBluetooth, pairing cryptography, or UI unrelated to BLE."
-compatibility: "Targets Android 17/API 37 while preserving explicit branches for Android 12/API 31 Nearby Devices permissions, Android 13/API 33 memory-safe GATT APIs, and Android 14/API 34 foreground-service types/MTU behavior. Android 17 affects all apps and target-37 apps differently; verify live behavior pages and SDK stubs. Helper requires Python 3.11+."
+compatibility: "Targets Android 17/API 37 while preserving explicit branches for Android 12/API 31 Nearby Devices permissions, Android 13/API 33 memory-safe GATT APIs, and Android 14/API 34 foreground-service types/MTU behavior. Android 17 affects all apps and target-37 apps differently; verify live behavior pages and SDK stubs. Helper requires Python 3.11+ and defusedxml 0.7.1."
 metadata:
   category: "bluetooth"
   source: "https://developer.android.com/develop/connectivity/bluetooth/ble/ble-overview"
@@ -9,7 +9,7 @@ metadata:
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-30T23:09:17+02:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-18T22:08:10+01:00"
+  updatedAt: "2026-12-22T15:53:46+01:00"
 ---
 
 # Android BLE
@@ -31,8 +31,10 @@ Completion: SDK/device matrix, both role axes, permission/background model, tran
 
 Resolve `scripts/inspect-project.py` from the skill package; pass the Android project via `--root`:
 ```bash
-python3 scripts/inspect-project.py --root path/to/android-project --json
+uv run --script scripts/inspect-project.py --root path/to/android-project --json
 ```
+
+The version catalog report recognizes `compileSdk`, `compileSdkVersion`, `targetSdk`, `targetSdkVersion`, `minSdk`, `minSdkVersion`, `agp`, `agpVersion`, `androidGradlePlugin`, and `androidGradlePluginVersion`, ignoring case, hyphens, underscores, dots, and spaces when matching keys. It reports the original spelling.
 
 CONFIRM SDK levels, BLE features/permissions, `neverForLocation`, foreground service types/permissions, scan API/filter/failure handling, advertisement callbacks, legacy/new `connectGatt`, connection settings/executor, GATT operation serialization, API 33 value-taking methods/callbacks, CCCD writes, MTU handling, Companion Device APIs, bond/pairing-context handling, background activity/audio/loopback paths, device-address identity, and cleanup.
 

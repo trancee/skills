@@ -1,7 +1,7 @@
 ---
 name: android-ble-gatt-status
 description: "Diagnoses, mitigates, and tests Android BluetoothGatt connection and status failures, including legacy status 133. Use when onConnectionStateChange reports non-success, connections fail intermittently, callbacks arrive for stale attempts, reconnect loops leak GATT objects, service discovery fails after connect, behavior differs by OEM or device, or HCI and logcat evidence is needed to separate app, stack, controller, RF, security, and peripheral causes. Don't use for ordinary BLE feature implementation, local GATT server requests, operation-queue design without connection failures, BluetoothSocket errors, generic retry libraries, or non-Android BLE stacks."
-compatibility: "Targets Android BluetoothGatt through API 37.2 documentation. Current public API 37/37.1 exposes GATT_FAILURE=257, GATT_CONNECTION_CONGESTED=143, and GATT_CONNECTION_TIMEOUT=147; it does not expose a GATT_ERROR/status-133 constant. Treat raw 133/0x85 as opaque evidence, not a diagnosis. Analyzer requires Python 3.11+."
+compatibility: "Targets Android BluetoothGatt through API 37.2 documentation. Current public API 37/37.1 exposes GATT_FAILURE=257, GATT_CONNECTION_CONGESTED=143, and GATT_CONNECTION_TIMEOUT=147; it does not expose a GATT_ERROR/status-133 constant. Treat raw 133/0x85 as opaque evidence, not a diagnosis. Analyzer requires Python 3.11+ and defusedxml 0.7.1."
 metadata:
   category: "bluetooth"
   source: "https://dev.to/ble_advertiser/demystifying-android-ble-gatt-status-133-common-causes-and-robust-solutions-for-connection-32la"
@@ -9,7 +9,7 @@ metadata:
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-31T09:54:21+02:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-18T22:08:10+01:00"
+  updatedAt: "2026-12-22T15:53:46+01:00"
 ---
 
 # Android BLE GATT Status Diagnosis
@@ -30,7 +30,7 @@ Completion: the failure is an observed stage/status/state/timeline/matrix, not â
 
 Resolve `scripts/inspect-project.py` from the skill package; pass the Android project via `--root`:
 ```bash
-python3 scripts/inspect-project.py --root path/to/android-project --json
+uv run --script scripts/inspect-project.py --root path/to/android-project --json
 ```
 
 CONFIRM status-first callback handling, attempt/epoch/GATT matching, API 37 settings/executor, one connection owner, timeout/cleanup, fresh GATT per retry, retry classification/budget/backoff/jitter, service-discovery sequencing, fixed delays, raw-address identity/logging, hidden refresh, adapter toggling, permission branches, and diagnostic evidence.

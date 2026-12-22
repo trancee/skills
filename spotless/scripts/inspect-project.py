@@ -1,4 +1,8 @@
 #!/usr/bin/env python3
+# /// script
+# requires-python = ">=3.11"
+# dependencies = ["defusedxml==0.7.1"]
+# ///
 """Inspect Spotless Gradle and Maven configuration without running the build."""
 
 from __future__ import annotations
@@ -8,9 +12,13 @@ import json
 import re
 import sys
 import tomllib
-import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any
+
+from defusedxml import ElementTree as ET
+from defusedxml.common import DefusedXmlException
+
+MAX_XML_BYTES = 4 * 1024 * 1024
 
 IGNORED = {".cache", ".git", ".gradle", ".idea", "build", "target", "node_modules", "vendor"}
 BUILD_NAMES = {
@@ -112,10 +120,13 @@ def inspect_version_catalog(path: Path) -> list[dict[str, Any]]:
 def inspect_maven(path: Path, root: Path) -> tuple[list[dict[str, Any]], list[str]]:
     warnings: list[str] = []
     try:
-        tree = ET.parse(path)
-    except (OSError, ET.ParseError) as error:
+        with path.open("rb") as stream:
+            document = stream.read(MAX_XML_BYTES + 1)
+        if len(document) > MAX_XML_BYTES:
+            raise ET.ParseError(f"XML exceeds {MAX_XML_BYTES} bytes")
+        root_element = ET.fromstring(document, forbid_dtd=True)
+    except (OSError, ET.ParseError, DefusedXmlException) as error:
         return [], [f"Cannot parse {rel(path, root)}: {error}"]
-    root_element = tree.getroot()
     properties: dict[str, str] = {}
     for child in root_element:
         if local_name(child.tag) == "properties":
@@ -192,16 +203,6 @@ def inspect(root: Path) -> dict[str, Any]:
     suppression_pattern = re.compile(r"\b(ignoreErrorForStep|ignoreErrorForPath|suppressLintsFor)\b")
 
     for path in files:
-        text = path.read_text(encoding="utf-8", errors="replace")
-        if path.name == "gradle-wrapper.properties":
-            wrapper_versions.update(re.findall(r"gradle-([0-9][0-9A-Za-z.-]*)-(?:bin|all)\.zip", text))
-            continue
-        if path.name == "libs.versions.toml":
-            entries = inspect_version_catalog(path)
-            for entry in entries:
-                entry["file"] = rel(path, root)
-            catalog_plugins.extend(entries)
-            continue
         if path.name == "pom.xml":
             entries, parse_warnings = inspect_maven(path, root)
             maven_entries.extend(entries)
@@ -212,6 +213,16 @@ def inspect(root: Path) -> dict[str, Any]:
                 all_ratchets.update(entry["ratchet_refs"])
                 if entry["has_lint_suppressions"]:
                     suppressions.add(f"{entry['file']}:lintSuppressions")
+            continue
+        text = path.read_text(encoding="utf-8", errors="replace")
+        if path.name == "gradle-wrapper.properties":
+            wrapper_versions.update(re.findall(r"gradle-([0-9][0-9A-Za-z.-]*)-(?:bin|all)\.zip", text))
+            continue
+        if path.name == "libs.versions.toml":
+            entries = inspect_version_catalog(path)
+            for entry in entries:
+                entry["file"] = rel(path, root)
+            catalog_plugins.extend(entries)
             continue
         if not plugin_pattern.search(text) and "spotless" not in text:
             continue

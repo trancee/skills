@@ -1,7 +1,7 @@
 ---
 name: spotless
 description: "Configures, applies, verifies, migrates, and troubleshoots Spotless formatting for Gradle and Maven projects. Use when adding Spotless, selecting and pinning formatter steps, defining targets and exclusions, enforcing formatting in CI, ratcheting legacy code, managing line endings or license headers, or diagnosing non-idempotent and formatter dependency failures. Don't use for direct ESLint, Prettier, or ktlint invocation, SBT integration, general lint-rule design, IDE-only formatting, or Spotless library development."
-compatibility: "Gradle plugin 8.12.0 requires JRE 17+ and Gradle 8.1+; Maven plugin 3.12.0 requires JRE 17+ and Maven 3.1+. Older runtimes require the documented legacy plugin line. Helper requires Python 3.11+."
+compatibility: "Gradle plugin 8.12.0 requires JRE 17+ and Gradle 8.1+; Maven plugin 3.12.0 requires JRE 17+ and Maven 3.1+. Older runtimes require the documented legacy plugin line. Helper requires Python 3.11+ and defusedxml; run with uv."
 metadata:
   category: "testing-quality"
   source: "https://github.com/diffplug/spotless"
@@ -9,7 +9,7 @@ metadata:
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-30T13:56:22+02:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-18T22:05:54+01:00"
+  updatedAt: "2026-12-22T15:53:50+01:00"
 ---
 
 # Spotless
@@ -28,7 +28,7 @@ Completion: exact integration, versions, modules, formats, targets, steps, and r
 
 RUN from the skill package, with `--root` pointing to the target project:
 ```bash
-python3 scripts/inspect-project.py --root /path/to/target/project
+uv run --script scripts/inspect-project.py --root /path/to/target/project
 ```
 
 CONFIRM every reported plugin declaration, version, format, formatter step, target/exclusion, ratchet ref, line-ending/encoding override, skip, error suppression, and CI task. Then list wrapper tasks or Maven effective configuration; treat unresolved aliases/properties as unresolved until traced.

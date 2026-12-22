@@ -1,7 +1,7 @@
 ---
 name: kotlin-coroutines
 description: "Designs, implements, tests, and troubleshoots Kotlin coroutines and Flow with structured concurrency. Use when choosing CoroutineScope, Job, dispatchers, launch or async composition, handling cancellation, timeouts or exceptions, building Flow pipelines, coordinating channels or shared state, using virtual-time coroutine tests, or diagnosing leaks, deadlocks and hangs. Don't use for threads or executors without coroutines, Reactive Streams without coroutine interop, UI lifecycle work unrelated to coroutine ownership, or generic Kotlin code with no suspension or concurrency."
-compatibility: "Current kotlinx.coroutines 1.11.0 is built with Kotlin 2.2.20 and supports JVM, JS/Wasm web, and Native variants as published. Platform integrations require matching modules. Helper requires Python 3.11+."
+compatibility: "Current kotlinx.coroutines 1.11.0 is built with Kotlin 2.2.20 and supports JVM, JS/Wasm web, and Native variants as published. Platform integrations require matching modules. Helper requires Python 3.11+ and defusedxml; run with uv."
 metadata:
   category: "kotlin-multiplatform"
   source: "https://kotlinlang.org/docs/coroutines-guide.html"
@@ -9,7 +9,7 @@ metadata:
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-30T15:00:36+02:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-18T22:05:54+01:00"
+  updatedAt: "2026-12-22T15:53:50+01:00"
 ---
 
 # Kotlin coroutines
@@ -28,7 +28,7 @@ Completion: scope owner, lifetime, success result, cancellation path, failure pr
 
 RUN the helper from the skill package, with the target project as `--root`:
 ```bash
-python3 scripts/inspect-project.py --root <target-project> --json
+uv run --script scripts/inspect-project.py --root path/to/target-project --json
 ```
 
 CONFIRM coroutines modules/versions, core/test/platform integrations, Kotlin targets, scope/builders, dispatchers, Flow/channel/shared-state constructs, blocking calls, broad catches, `GlobalScope`, detached `Job`, and test scheduler usage. Treat reported sites as candidates; inspect enclosing functions/classes before claims.

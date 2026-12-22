@@ -1,7 +1,7 @@
 ---
 name: android-ble-gatt-server
 description: "Implements, reviews, tests, and troubleshoots Android BluetoothGattServer applications. Use when publishing local services, characteristics, and descriptors; handling characteristic or descriptor reads and writes, prepared-write transactions, CCCD subscriptions, per-central MTU and state, notification or indication flow control, service-add sequencing, and GATT server shutdown. Don't use for remote GATT client operation queues, scanning or advertising lifecycle, RFCOMM or LE CoC sockets, platform-independent schema design, throughput tuning, pairing cryptography, or non-Android stacks."
-compatibility: "Targets Android BluetoothGattServer from API 18 through API 37.2. Prefer API 33+ value-taking notifyCharacteristicChanged. The public server onConnectionUpdated callback requires the 37.2 SDK and is absent on 37.0/37.1. Inspector requires Python 3.11+."
+compatibility: "Targets Android BluetoothGattServer from API 18 through API 37.2. Prefer API 33+ value-taking notifyCharacteristicChanged. The public server onConnectionUpdated callback requires the 37.2 SDK and is absent on 37.0/37.1. Inspector requires Python 3.11+ and defusedxml 0.7.1."
 metadata:
   category: "bluetooth"
   source: "https://developer.android.com/reference/android/bluetooth/BluetoothGattServer"
@@ -9,7 +9,7 @@ metadata:
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-31T09:30:06+02:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-18T22:08:10+01:00"
+  updatedAt: "2026-12-22T15:53:46+01:00"
 ---
 
 # Android BLE GATT Server
@@ -28,7 +28,7 @@ Completion: database, every ATT callback/response, per-central state, transactio
 
 Resolve `scripts/inspect-project.py` from the skill package; pass the Android project via `--root`:
 ```bash
-python3 scripts/inspect-project.py --root path/to/android-project --json
+uv run --script scripts/inspect-project.py --root path/to/android-project --json
 ```
 
 CONFIRM manifest/SDK, `openGattServer`, retained/closed server ownership, service-add callback sequencing, characteristic/descriptor properties and permissions, request offset/length/status/response handling, prepared-write staging/execute, per-device CCCD state, API 33 notifications, `onNotificationSent` serialization, unsupported server profile calls, callback confinement, and teardown.

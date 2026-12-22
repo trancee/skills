@@ -4,10 +4,17 @@
 from __future__ import annotations
 
 import argparse
+from contextlib import contextmanager
 import json
+import math
+from queue import Empty, SimpleQueue
 import subprocess
 import sys
-from dataclasses import dataclass
+from threading import Thread
+
+
+MAX_REPLY_BYTES = 4096
+SHUTDOWN_TIMEOUT = 5
 
 
 SMALL_MULTIPLES = (
@@ -72,52 +79,74 @@ UNIFORM_VECTORS = (
 )
 
 
-@dataclass
 class Adapter:
-    process: subprocess.Popen[str]
+    def __init__(self, process: subprocess.Popen[bytes], timeout: float):
+        self.process = process
+        self.timeout = timeout
+        self.requests: SimpleQueue[bytes | None] = SimpleQueue()
+        self.replies: SimpleQueue[bytes | OSError] = SimpleQueue()
 
     @classmethod
-    def start(cls, command: list[str]) -> "Adapter":
+    @contextmanager
+    def open(cls, command: list[str], timeout: float):
         try:
-            process = subprocess.Popen(
-                command,
-                stdin=subprocess.PIPE,
-                stdout=subprocess.PIPE,
-                stderr=None,
-                text=True,
-                bufsize=1,
-            )
+            process = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE)
         except OSError as error:
             raise RuntimeError(f"cannot start adapter: {error}") from error
-        return cls(process)
+        try:
+            adapter = cls(process, timeout)
+            # Pipe I/O stays off the caller thread so the deadline covers writes and reads on all hosts.
+            Thread(target=adapter._exchange, daemon=True).start()
+            try:
+                yield adapter
+            finally:
+                adapter.requests.put(None)
+            try:
+                code = process.wait(timeout=SHUTDOWN_TIMEOUT)
+            except subprocess.TimeoutExpired as error:
+                raise RuntimeError("adapter did not exit after input closed") from error
+            if code != 0:
+                raise RuntimeError(f"adapter exited with status {code}")
+        finally:
+            if process.poll() is None:
+                process.kill()
+                try:
+                    process.wait(timeout=SHUTDOWN_TIMEOUT)
+                except subprocess.TimeoutExpired as error:
+                    raise RuntimeError("adapter could not be reaped after termination") from error
+
+    def _exchange(self) -> None:
+        assert self.process.stdin is not None and self.process.stdout is not None
+        try:
+            with self.process.stdin as outgoing, self.process.stdout as incoming:
+                while (request := self.requests.get()) is not None:
+                    outgoing.write(request)
+                    outgoing.flush()
+                    self.replies.put(incoming.readline(MAX_REPLY_BYTES + 1))
+        except OSError as error:
+            self.replies.put(error)
 
     def request(self, payload: dict[str, object]) -> dict[str, object]:
-        assert self.process.stdin is not None
-        assert self.process.stdout is not None
-        self.process.stdin.write(json.dumps(payload, separators=(",", ":")) + "\n")
-        self.process.stdin.flush()
-        line = self.process.stdout.readline()
-        if not line:
-            code = self.process.poll()
-            raise RuntimeError(f"adapter stopped before responding (exit={code})")
+        self.requests.put((json.dumps(payload, separators=(",", ":")) + "\n").encode("utf-8"))
         try:
-            response = json.loads(line)
-        except json.JSONDecodeError as error:
-            raise RuntimeError(f"adapter returned invalid JSON: {line.rstrip()!r}") from error
+            line = self.replies.get(timeout=self.timeout)
+        except Empty:
+            raise RuntimeError(f"adapter did not respond within {self.timeout:g}s") from None
+        if isinstance(line, OSError):
+            raise RuntimeError(f"adapter communication failed: {line}") from line
+        if not line:
+            raise RuntimeError(f"adapter stopped before responding (exit={self.process.poll()})")
+        if len(line) > MAX_REPLY_BYTES:
+            raise RuntimeError(f"adapter response exceeds {MAX_REPLY_BYTES} bytes")
+        if not line.endswith(b"\n"):
+            raise RuntimeError("adapter response is missing its terminating newline")
+        try:
+            response = json.loads(line.decode("utf-8"))
+        except (ValueError, RecursionError) as error:
+            raise RuntimeError("adapter returned invalid UTF-8 JSON") from error
         if not isinstance(response, dict):
             raise RuntimeError("adapter response must be a JSON object")
         return response
-
-    def close(self) -> None:
-        if self.process.stdin is not None:
-            self.process.stdin.close()
-        try:
-            code = self.process.wait(timeout=5)
-        except subprocess.TimeoutExpired:
-            self.process.terminate()
-            code = self.process.wait(timeout=5)
-        if code != 0:
-            raise RuntimeError(f"adapter exited with status {code}")
 
 
 def expect_hex(response: dict[str, object], case: str) -> str:
@@ -131,10 +160,9 @@ def expect_hex(response: dict[str, object], case: str) -> str:
     return value.lower()
 
 
-def run(command: list[str]) -> int:
-    adapter = Adapter.start(command)
+def run(command: list[str], timeout: float) -> int:
     checks = 0
-    try:
+    with Adapter.open(command, timeout) as adapter:
         identity = expect_hex(adapter.request({"op": "identity"}), "identity")
         if identity != SMALL_MULTIPLES[0]:
             raise RuntimeError(f"identity: expected {SMALL_MULTIPLES[0]}, got {identity}")
@@ -169,8 +197,6 @@ def run(command: list[str]) -> int:
             if actual != expected:
                 raise RuntimeError(f"uniform vector {index}: expected {expected}, got {actual}")
             checks += 1
-    finally:
-        adapter.close()
 
     print(f"PASS: {checks} ristretto255 RFC 9496 checks passed")
     return 0
@@ -180,15 +206,19 @@ def main() -> int:
     parser = argparse.ArgumentParser(
         description="Check RFC 9496 ristretto255 vectors through a JSON-lines adapter."
     )
+    parser.add_argument("--timeout", type=float, default=5.0,
+                        help="deadline in seconds per request/response (default: 5)")
     parser.add_argument("command", nargs=argparse.REMAINDER, help="adapter command after --")
     args = parser.parse_args()
+    if not math.isfinite(args.timeout) or args.timeout <= 0:
+        parser.error("--timeout must be finite and positive")
     command = args.command
     if command and command[0] == "--":
         command = command[1:]
     if not command:
         parser.error("provide an adapter command after --")
     try:
-        return run(command)
+        return run(command, args.timeout)
     except RuntimeError as error:
         print(f"FAIL: {error}", file=sys.stderr)
         return 1

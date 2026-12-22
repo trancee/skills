@@ -1,4 +1,8 @@
 #!/usr/bin/env python3
+# /// script
+# requires-python = ">=3.11"
+# dependencies = ["defusedxml==0.7.1"]
+# ///
 """Inspect Android BluetoothSocket projects for API, lifecycle, and stream hazards."""
 
 from __future__ import annotations
@@ -8,11 +12,14 @@ import json
 import platform
 import re
 import sys
-import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any
 
+from defusedxml import ElementTree as ET
+from defusedxml.common import DefusedXmlException
+
 ANDROID_NS = "{http://schemas.android.com/apk/res/android}"
+MAX_XML_BYTES = 4 * 1024 * 1024
 IGNORED = {".cache", ".git", ".gradle", ".idea", "build", "node_modules", "target", "vendor"}
 BUILD_NAMES = {"build.gradle", "build.gradle.kts", "gradle.properties", "libs.versions.toml"}
 SOCKET_CREATORS = (
@@ -125,12 +132,16 @@ def inspect_build(path: Path, root: Path) -> dict[str, Any]:
 def inspect_manifest(path: Path, root: Path) -> dict[str, Any]:
     result: dict[str, Any] = {"file": rel(path, root), "permissions": [], "features": [], "service_types": [], "parse_error": None}
     try:
-        tree = ET.parse(path)
-        root_node = tree.getroot()
+        with path.open("rb") as file:
+            document = file.read(MAX_XML_BYTES + 1)
+        if len(document) > MAX_XML_BYTES:
+            result["parse_error"] = f"XML exceeds {MAX_XML_BYTES} bytes"
+            return result
+        root_node = ET.fromstring(document, forbid_dtd=True)
         result["permissions"] = sorted({node.attrib.get(ANDROID_NS + "name", "") for node in root_node.findall("uses-permission") if node.attrib.get(ANDROID_NS + "name")})
         result["features"] = sorted({node.attrib.get(ANDROID_NS + "name", "") for node in root_node.findall("uses-feature") if node.attrib.get(ANDROID_NS + "name")})
         result["service_types"] = sorted({part for node in root_node.findall(".//service") for part in node.attrib.get(ANDROID_NS + "foregroundServiceType", "").split("|") if part})
-    except ET.ParseError as error:
+    except (OSError, ET.ParseError, DefusedXmlException) as error:
         result["parse_error"] = str(error)
     return result
 

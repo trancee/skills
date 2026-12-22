@@ -34,10 +34,26 @@ def version_key(value: str) -> tuple[int, int, int]:
     return tuple((parts + [0, 0, 0])[:3])
 
 
+def _require_github_api(url: str) -> None:
+    destination = urllib.parse.urlsplit(url)
+    if destination.scheme != "https" or destination.netloc != "api.github.com":
+        raise ValueError("inventory requests must stay on https://api.github.com")
+
+
+class _GitHubRedirects(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        _require_github_api(newurl)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+_GITHUB_OPENER = urllib.request.build_opener(_GitHubRedirects())
+
+
 def get_json(url: str) -> dict:
+    _require_github_api(url)
     request = urllib.request.Request(url, headers={"User-Agent": "ios-device-support-lookup",
                                                  "Accept": "application/vnd.github+json"})
-    with urllib.request.urlopen(request, timeout=30) as response:
+    with _GITHUB_OPENER.open(request, timeout=30) as response:
         data = response.read(4 * 1024 * 1024 + 1)
     if len(data) > 4 * 1024 * 1024:
         raise ValueError("GitHub response exceeds the inventory limit")

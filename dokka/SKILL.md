@@ -1,7 +1,7 @@
 ---
 name: dokka
 description: "Configures, generates, publishes, migrates, and troubleshoots Dokka API documentation for Kotlin and mixed Kotlin/Java projects. Use when adding Dokka to Gradle, Maven, or CLI builds; configuring source sets, visibility, links, samples, module or package documentation, HTML or Javadoc output, multi-project aggregation, javadoc JARs, plugins, or DGP v1-to-v2 migration. Don't use for general prose documentation, KDoc style review without Dokka generation, Java's javadoc tool alone, or developing Dokka itself."
-compatibility: "Current Dokka is 2.3.1; K1 analysis is removed. The Gradle guide requires Gradle 7.6+, Kotlin Gradle plugin 1.9+, and Android Gradle plugin 7.0+ where applicable; also satisfy the selected KGP's Gradle/AGP matrix. Maven and CLI paths require a Java runtime. Helper requires Python 3.11+."
+compatibility: "Current Dokka is 2.3.1; K1 analysis is removed. The Gradle guide requires Gradle 7.6+, Kotlin Gradle plugin 1.9+, and Android Gradle plugin 7.0+ where applicable; also satisfy the selected KGP's Gradle/AGP matrix. Maven and CLI paths require a Java runtime. Helper requires Python 3.11+ and defusedxml; run with uv."
 metadata:
   category: "documentation"
   source: "https://kotlinlang.org/docs/dokka-introduction.html"
@@ -9,7 +9,7 @@ metadata:
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-30T14:08:32+02:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-18T22:05:54+01:00"
+  updatedAt: "2026-12-22T15:53:50+01:00"
 ---
 
 # Dokka
@@ -28,7 +28,7 @@ Completion: runner, version, mode, source sets, output formats, aggregation boun
 
 RUN from the activated skill package; `--root` points to the target repository:
 ```bash
-python3 scripts/inspect-project.py --root path/to/target-project --json
+uv run --script scripts/inspect-project.py --root path/to/target-project --json
 ```
 
 CONFIRM plugin IDs/versions, legacy DGP v1 APIs, migration flags, Dokka dependencies/plugins, aggregation edges, source-set options, warning policy, output paths, runner goals/tasks, and CLI configuration. Then query build-tool-native tasks/effective configuration; resolve every alias/property before editing.

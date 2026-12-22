@@ -1,7 +1,7 @@
 ---
 name: kotlinx-serialization
 description: "Designs, implements, configures, tests, and troubleshoots kotlinx.serialization across JSON and other formats. Use when applying the serialization compiler plugin and runtime, annotating models, configuring Json, writing custom or contextual serializers, modeling polymorphism, evolving wire schemas, supporting multiplatform formats, or diagnosing missing serializers and decoding failures. Don't use for Java Serializable, Android Parcelize, database ORM mapping, reflection-only object mappers, protocol-schema compiler design, or general Kotlin models with no serialization boundary."
-compatibility: "Current kotlinx.serialization runtime 1.13.0 is based on Kotlin 2.4.10. The serialization compiler plugin version matches the Kotlin compiler, while runtime/format libraries use independent kotlinx.serialization versions. JSON is stable; bundled non-JSON formats are experimental. Helper requires Python 3.11+."
+compatibility: "Current kotlinx.serialization runtime 1.13.0 is based on Kotlin 2.4.10. The serialization compiler plugin version matches the Kotlin compiler, while runtime/format libraries use independent kotlinx.serialization versions. JSON is stable; bundled non-JSON formats are experimental. Helper requires Python 3.11+ and defusedxml; run with uv."
 metadata:
   category: "kotlin-multiplatform"
   source: "https://kotlinlang.org/docs/serialization.html"
@@ -9,7 +9,7 @@ metadata:
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-30T15:10:58+02:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-18T22:05:54+01:00"
+  updatedAt: "2026-12-22T15:53:50+01:00"
 ---
 
 # kotlinx.serialization
@@ -28,7 +28,7 @@ Completion: format, schema, compatibility directions, trust/privacy constraints,
 
 RUN from the skill package, with `--root` pointing to the target project:
 ```bash
-python3 scripts/inspect-project.py --root /path/to/target/project
+uv run --script scripts/inspect-project.py --root /path/to/target/project
 ```
 
 CONFIRM compiler plugin/Kotlin version alignment, runtime format modules/versions/scopes, targets, `@Serializable` models, serial names/defaults/contextual/polymorphic/custom serializers, Json options, alternative formats, and shrinker risks. Treat source findings as candidates; inspect enclosing model/format instance before claims.

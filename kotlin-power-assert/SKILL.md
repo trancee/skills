@@ -1,15 +1,15 @@
 ---
 name: kotlin-power-assert
 description: "Configures, uses, debugs, and exposes Kotlin Power-assert integrations. Use when applying the Power-assert compiler plugin in Gradle, Maven, JVM, or Multiplatform builds; selecting transformed functions or compilations; interpreting expression-value diagrams; authoring @PowerAssert assertion APIs, soft assertions, or CallExplanation renderers; and diagnosing missing transformations or runtime intrinsic failures. Don't use for general Kotlin tests, assertion-library selection without Power-assert, compiler-plugin implementation, or non-Kotlin assertions."
-compatibility: "Power-assert is Experimental in Kotlin 2.4.21. Keep the compiler plugin, Kotlin compiler, Gradle plugin, Maven plugin artifact, and runtime library on one Kotlin version. Kotlin 2.4.21 selects compilations with `compilationFilter` (`PowerAssertCompilationFilter.TESTS` default, `ALL`, or a predicate); `includedSourceSets` is deprecated. Helper requires Python 3.11+."
+compatibility: "Power-assert is Experimental in Kotlin 2.4.21. Keep the compiler plugin, Kotlin compiler, Gradle plugin, Maven plugin artifact, and runtime library on one Kotlin version. Kotlin 2.4.21 selects compilations with `compilationFilter` (`PowerAssertCompilationFilter.TESTS` default, `ALL`, or a predicate); `includedSourceSets` is deprecated. Helper requires Python 3.11+ and defusedxml; run with uv."
 metadata:
   category: "testing-quality"
   source: "https://kotlinlang.org/docs/power-assert.html"
   sourceVersion: "Kotlin 2.4.21@9180ce6a7a7d3627f88b424717583f28ddca052d (2026-10-08)"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-30T17:43:53+02:00"
-  updatedBy: "github-copilot/gpt-6.1-sol"
-  updatedAt: "2026-11-17T21:25:29+01:00"
+  updatedBy: "github-copilot/gpt-6.2-sol"
+  updatedAt: "2026-12-22T15:53:50+01:00"
 ---
 
 # Kotlin Power-assert
@@ -28,7 +28,7 @@ Completion: owning module, transformed compilations/functions, failure semantics
 
 RUN from the activated skill package; `--root` points to the target repository:
 ```bash
-python3 scripts/inspect-project.py --root path/to/target-project --json
+uv run --script scripts/inspect-project.py --root path/to/target-project --json
 ```
 
 CONFIRM Gradle/Maven plugin application, Kotlin and Power-assert versions, `powerAssert` options, transformed functions, source-set/compilation selectors, runtime dependencies, annotated APIs, explanation consumers, assertion call sites, and production-source instrumentation.

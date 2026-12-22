@@ -9,7 +9,7 @@ metadata:
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-09-10T19:10:35+02:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-18T22:05:54+01:00"
+  updatedAt: "2026-12-22T15:53:07+01:00"
 ---
 
 # KotlinPoet
@@ -102,7 +102,7 @@ READ `references/testing-determinism.md`.
 
 1. ASSERT exact golden source for deliberate generated API/wire contracts, including imports, visibility, names, annotations, and signatures.
 2. COMPILE generated source with the consumer's Kotlin language/API/JVM/target settings; a text snapshot alone is insufficient.
-3. EXECUTE generated behavior or compile a consumer callsite that proves the emitted API where runtime execution applies.
+3. COMPILE a consumer callsite for API usability; use reviewed fixtures for runtime behavior. Before building or running untrusted generators or output, isolate them from host credentials, network and writable project files.
 4. TEST keywords, collisions, aliased imports, nested/generic/nullable/lambda types, type aliases, annotations/KDoc escaping, string templates, empty/maximal declarations, and unsupported inputs.
 5. FOR KSP, compare clean versus incremental add/change/remove/rename output paths and bytes, then compile every consuming target/variant.
 6. REGENERATE twice with permuted input order and compare output manifests/digests.

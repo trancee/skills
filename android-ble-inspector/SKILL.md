@@ -1,7 +1,7 @@
 ---
 name: android-ble-inspector
 description: "Builds, reviews, tests, and troubleshoots Android BLE inspector and diagnostic-tool apps with Jetpack Compose. Use when creating scanner device lists, GATT trees, read or write controls, subscription progress, raw and decoded value views, local advertiser/server demos, standard health decoders, or real-device investigation workflows. Don't use for headless production BLE libraries, standalone GATT queue or server implementations, platform-independent schema design, Bluetooth Classic or socket transports, RF or throughput optimization, general Compose UI, or medical diagnosis and interpretation."
-compatibility: "Targets Android-only Jetpack Compose diagnostic apps and composes Android BLE platform skills through API 37. Source project uses min SDK 26, target SDK 36, Kotlin 2.2.10, and AGP 9.2.1; verify current project versions rather than copying them. Physical devices are required for BLE behavior. Analyzer requires Python 3.11+."
+compatibility: "Targets Android-only Jetpack Compose diagnostic apps and composes Android BLE platform skills through API 37. Source project uses min SDK 26, target SDK 36, Kotlin 2.2.10, and AGP 9.2.1; verify current project versions rather than copying them. Physical devices are required for BLE behavior. Analyzer requires Python 3.11+ and defusedxml 0.7.1."
 metadata:
   category: "bluetooth"
   source: "https://gist.githubusercontent.com/roywatson/7ce389862e245a622dba2e34e28331e6/raw/506e408d1fa9f7616c4b4c00d7efb43ddd414cd8/android_ble_tools.md"
@@ -9,7 +9,7 @@ metadata:
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-31T09:38:56+02:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-18T22:08:10+01:00"
+  updatedAt: "2026-12-22T15:53:46+01:00"
 ---
 
 # Android BLE Inspector
@@ -28,7 +28,7 @@ Completion: diagnostic questions, allowed radio mutations, ownership, data sensi
 
 Resolve `scripts/inspect-project.py` from the skill package; pass the Android project via `--root`:
 ```bash
-python3 scripts/inspect-project.py --root path/to/android-project --json
+uv run --script scripts/inspect-project.py --root path/to/android-project --json
 ```
 
 CONFIRM Compose/ViewModel/lifecycle collection, permission profiles, scan callback cleanup/timeout/failure, filter/power policy, device identity, connection/GATT queue, explicit operation UI states, CCCD subscription, raw-byte rendering, decoder bounds/special values, advertiser failure/size handling, adapter-name mutation, test coverage, and device-data logging.

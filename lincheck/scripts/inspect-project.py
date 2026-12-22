@@ -1,4 +1,8 @@
 #!/usr/bin/env python3
+# /// script
+# requires-python = ">=3.11"
+# dependencies = ["defusedxml==0.7.1"]
+# ///
 """Inspect Lincheck dependencies, APIs, strategies, and test-model risk sites."""
 
 from __future__ import annotations
@@ -8,9 +12,13 @@ import json
 import re
 import sys
 import tomllib
-import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any
+
+from defusedxml import ElementTree as ET
+from defusedxml.common import DefusedXmlException
+
+MAX_XML_BYTES = 4 * 1024 * 1024
 
 IGNORED = {".cache", ".git", ".gradle", ".idea", "build", "target", "node_modules", "vendor"}
 BUILD_NAMES = {"build.gradle", "build.gradle.kts", "libs.versions.toml", "pom.xml"}
@@ -111,10 +119,13 @@ def inspect_catalog(path: Path, root: Path) -> tuple[list[dict[str, Any]], list[
 
 def inspect_maven(path: Path, root: Path) -> tuple[list[dict[str, Any]], list[str]]:
     try:
-        tree = ET.parse(path)
-    except (OSError, ET.ParseError) as error:
+        with path.open("rb") as stream:
+            document = stream.read(MAX_XML_BYTES + 1)
+        if len(document) > MAX_XML_BYTES:
+            raise ET.ParseError(f"XML exceeds {MAX_XML_BYTES} bytes")
+        project = ET.fromstring(document, forbid_dtd=True)
+    except (OSError, ET.ParseError, DefusedXmlException) as error:
         return [], [f"Cannot parse {rel(path, root)}: {error}"]
-    project = tree.getroot()
     properties: dict[str, str] = {}
     for child in project:
         if local_name(child.tag) == "properties":
@@ -150,7 +161,6 @@ def inspect(root: Path) -> dict[str, Any]:
     coordinate_pattern = re.compile(r"(org\.jetbrains(?:\.lincheck|\.kotlinx)):(lincheck):([^\"'\s)]+)")
 
     for path in build_files:
-        text = path.read_text(encoding="utf-8", errors="replace")
         if path.name == "libs.versions.toml":
             found, problems = inspect_catalog(path, root)
             dependencies.extend(found)
@@ -161,6 +171,7 @@ def inspect(root: Path) -> dict[str, Any]:
             dependencies.extend(found)
             warnings.extend(problems)
             continue
+        text = path.read_text(encoding="utf-8", errors="replace")
         for line_number, line in enumerate(text.splitlines(), 1):
             for group, artifact, version in coordinate_pattern.findall(line):
                 configuration = re.search(r"\b([\w]+Implementation|api|implementation|compileOnly|runtimeOnly)\s*\(", line)

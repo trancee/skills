@@ -1,7 +1,7 @@
 ---
 name: lincheck
 description: "Designs, runs, interprets, and troubleshoots Lincheck concurrency tests on the JVM. Use when exploring thread interleavings, testing arbitrary concurrent code, declaring concurrent data-structure operations, checking linearizability or other sequential specifications, comparing model checking with stress testing, validating obstruction freedom, or reproducing deadlocks and races. Don't use for performance benchmarking, non-JVM execution, distributed consistency, production race detection without a Lincheck model, or formal proof beyond configured executions."
-compatibility: "Lincheck 4.0 uses org.jetbrains.lincheck:lincheck and LincheckSettings for lambda and data-structure tests. Lincheck executes only on JVM; use JVM or Android host-test source sets in KMP. Helper requires Python 3.11+."
+compatibility: "Lincheck 4.0 uses org.jetbrains.lincheck:lincheck and LincheckSettings for lambda and data-structure tests. Lincheck executes only on JVM; use JVM or Android host-test source sets in KMP. Helper requires Python 3.11+ and defusedxml; run with uv."
 metadata:
   category: "testing-quality"
   source: "https://kotlinlang.org/docs/lincheck-guide.html"
@@ -9,7 +9,7 @@ metadata:
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-30T15:18:42+02:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-18T22:05:54+01:00"
+  updatedAt: "2026-12-22T15:53:50+01:00"
 ---
 
 # Lincheck
@@ -28,7 +28,7 @@ Completion: shared state, operation boundaries, oracle/property, strategy, bound
 
 RUN from the activated skill package; `--root` points to the target repository:
 ```bash
-python3 scripts/inspect-project.py --root path/to/target-project --json
+uv run --script scripts/inspect-project.py --root path/to/target-project --json
 ```
 
 CONFIRM current/legacy coordinates/imports, Lincheck version/test scope, JVM test source set, arbitrary/declarative entry points, operations/parameters/validation, strategies/verifier/specification, scenario bounds, suspension/blocking flags, and progress checks. Treat source findings as candidates; inspect enclosing test classes before claims.

@@ -9,7 +9,7 @@ metadata:
   createdBy: "github-copilot/gpt-6.1-sol"
   createdAt: "2026-10-27T21:07:39+00:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-18T22:08:10+01:00"
+  updatedAt: "2026-12-22T15:53:07+01:00"
 ---
 
 # Find the right iPhone DeviceSupport candidate
@@ -65,7 +65,7 @@ Copy `assets/device-support-report.md`. Fill device version/build without privat
 
 - No/multiple USB devices or query failure -> check cable/unlock/usbmuxd/permissions and existing trust on the correct host; choose a UDID or saved plist. No pairing is attempted by the helper.
 - Missing build/non-numeric version -> read the device's actual information; never use an Xcode build or guess a minor version.
-- GitHub error/rate limit/truncated tree -> report lookup unavailable; no-match cannot be inferred from an incomplete source.
+- GitHub error/rate limit/truncated tree/redirect outside `https://api.github.com` -> report lookup unavailable, not no match.
 - No exact build/version -> report review/no-match, available relevant candidates and unresolved compatibility; no README fallback or renaming guarantee.
 - Existing support pair but prepare still fails -> inspect the selected Xcode's support range and current device diagnostic; additional ZIP copies are not a substitute for diagnosis.
 - Modern personalized image or genuinely dropped OS -> supported Xcode/CoreDevice or compatible older Xcode/macOS/host, not a legacy DDI copy.

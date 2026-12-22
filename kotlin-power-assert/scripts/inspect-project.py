@@ -1,4 +1,8 @@
 #!/usr/bin/env python3
+# /// script
+# requires-python = ">=3.11"
+# dependencies = ["defusedxml==0.7.1"]
+# ///
 """Inspect Kotlin Power-assert configuration and call sites."""
 
 from __future__ import annotations
@@ -9,9 +13,14 @@ import platform
 import re
 import sys
 import tomllib
-import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any
+from xml.etree.ElementTree import Element
+
+from defusedxml import ElementTree as ET
+from defusedxml.common import DefusedXmlException
+
+MAX_XML_BYTES = 4 * 1024 * 1024
 
 IGNORED = {".cache", ".git", ".gradle", ".idea", "build", "node_modules", "target", "vendor"}
 BUILD_NAMES = {
@@ -202,7 +211,7 @@ def local_name(tag: str) -> str:
     return tag.rsplit("}", 1)[-1]
 
 
-def child_text(element: ET.Element, name: str) -> str | None:
+def child_text(element: Element, name: str) -> str | None:
     for child in element:
         if local_name(child.tag) == name:
             return (child.text or "").strip() or None
@@ -211,12 +220,16 @@ def child_text(element: ET.Element, name: str) -> str | None:
 
 def inspect_pom(path: Path, root: Path) -> tuple[dict[str, Any], list[str]]:
     try:
-        tree = ET.parse(path)
-    except (OSError, ET.ParseError) as error:
+        with path.open("rb") as stream:
+            document = stream.read(MAX_XML_BYTES + 1)
+        if len(document) > MAX_XML_BYTES:
+            raise ET.ParseError(f"XML exceeds {MAX_XML_BYTES} bytes")
+        project = ET.fromstring(document, forbid_dtd=True)
+    except (OSError, ET.ParseError, DefusedXmlException) as error:
         return {}, [f"Cannot parse {rel(path, root)}: {error}"]
-    kotlin_plugin: ET.Element | None = None
+    kotlin_plugin: Element | None = None
     dependencies: list[dict[str, str | None]] = []
-    for element in tree.iter():
+    for element in project.iter():
         if local_name(element.tag) == "plugin" and child_text(element, "artifactId") == "kotlin-maven-plugin":
             kotlin_plugin = element
         if local_name(element.tag) == "dependency":

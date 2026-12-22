@@ -7,7 +7,7 @@
 | Intended source contract | Reviewed exact golden `.kt` output |
 | Kotlin syntax/type correctness | Compile generated source with consumer settings |
 | Generated API usability | Compile real consumer callsite |
-| Runtime behavior | Execute generated code against representative inputs |
+| Runtime behavior | Reviewed generated fixture exercised with representative inputs |
 | Deterministic generator | Equal path manifest and bytes under repeat/permuted runs |
 | Incremental correctness | Clean equals add/change/remove/rename outputs |
 | KSP ownership | Correct originating files, aggregation, and stale-file removal |

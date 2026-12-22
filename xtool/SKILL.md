@@ -8,7 +8,7 @@ metadata:
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-28T19:26:56+02:00"
   updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-18T22:06:02+01:00"
+  updatedAt: "2026-12-22T15:53:07+01:00"
 ---
 
 # xtool
@@ -68,9 +68,9 @@ Resolve missing executable/host/version first. Linux Swift under `/usr` => warni
 1. Connect+unlock USB device.
 2. WSL: USBIPD bind+attach. Linux: `usbmuxd`; `ideviceinfo` if available.
 3. RUN `xtool dev`.
-4. First pair: accept Trust+passcode; rerun after pairing interruption.
-5. Enable Developer Mode if requested.
-6. Untrusted developer => **Settings > General > VPN & Device Management** -> trust identity.
+4. First pair: device owner accepts Trust and enters passcode on-device; rerun after pairing interruption.
+5. If required, device owner approves and completes Developer Mode setup on-device.
+6. Untrusted developer => device owner verifies and approves the intended identity in **Settings > General > VPN & Device Management**.
 7. PASS only install+launch. No device => build proof only; signing/install/launch unverified.
 
 ## 7. Diagnose+report

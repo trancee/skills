@@ -1,4 +1,8 @@
 #!/usr/bin/env python3
+# /// script
+# requires-python = ">=3.11"
+# dependencies = ["defusedxml==0.7.1"]
+# ///
 """Inspect Android BLE SDK, manifest, scan, GATT, background, and Android 17 migration signals."""
 
 from __future__ import annotations
@@ -9,11 +13,22 @@ import platform
 import re
 import sys
 import tomllib
-import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any
 
+from defusedxml import ElementTree as ET
+from defusedxml.common import DefusedXmlException
+
 ANDROID_NS = "{http://schemas.android.com/apk/res/android}"
+MAX_XML_BYTES = 4 * 1024 * 1024
+ANDROID_VERSION_KEY_SEPARATORS = str.maketrans("", "", "-_. ")
+ANDROID_VERSION_KEYS = {
+    "compilesdk", "compilesdkversion",
+    "targetsdk", "targetsdkversion",
+    "minsdk", "minsdkversion",
+    "agp", "agpversion",
+    "androidgradleplugin", "androidgradlepluginversion",
+}
 IGNORED = {".cache", ".git", ".gradle", ".idea", "build", "node_modules", "target", "vendor"}
 BUILD_NAMES = {"build.gradle", "build.gradle.kts", "settings.gradle", "settings.gradle.kts", "gradle.properties", "libs.versions.toml"}
 BLE_PERMISSIONS = {"android.permission.BLUETOOTH_SCAN", "android.permission.BLUETOOTH_CONNECT", "android.permission.BLUETOOTH_ADVERTISE"}
@@ -99,8 +114,11 @@ def inspect_catalog(path: Path, root: Path) -> tuple[dict[str, Any], list[str]]:
         data = tomllib.loads(path.read_text(encoding="utf-8"))
     except (OSError, tomllib.TOMLDecodeError) as error:
         return {}, [f"Cannot parse {rel(path, root)}: {error}"]
-    versions = {key: str(value) for key, value in data.get("versions", {}).items()}
-    android_versions = {key: value for key, value in versions.items() if any(token in key.lower() for token in ("compile", "target", "min", "agp"))}
+    android_versions = {
+        key: str(value)
+        for key, value in data.get("versions", {}).items()
+        if key.lower().translate(ANDROID_VERSION_KEY_SEPARATORS) in ANDROID_VERSION_KEYS
+    }
     return {"file": rel(path, root), "android_related_versions": dict(sorted(android_versions.items()))}, []
 
 
@@ -117,10 +135,13 @@ def inspect_build(path: Path, root: Path) -> dict[str, Any]:
 
 def inspect_manifest(path: Path, root: Path) -> tuple[dict[str, Any], list[str]]:
     try:
-        tree = ET.parse(path)
-    except (OSError, ET.ParseError) as error:
+        with path.open("rb") as file:
+            document = file.read(MAX_XML_BYTES + 1)
+        if len(document) > MAX_XML_BYTES:
+            return {}, [f"Cannot parse {rel(path, root)}: XML exceeds {MAX_XML_BYTES} bytes"]
+        root_element = ET.fromstring(document, forbid_dtd=True)
+    except (OSError, ET.ParseError, DefusedXmlException) as error:
         return {}, [f"Cannot parse {rel(path, root)}: {error}"]
-    root_element = tree.getroot()
     permissions = []
     for element in root_element.findall("uses-permission"):
         name = element.get(ANDROID_NS + "name")

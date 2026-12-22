@@ -7,8 +7,8 @@ metadata:
   sourceVersion: "RFC 9496 (December 2023)"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-28T19:45:01+02:00"
-  updatedBy: "github-copilot/gpt-5.6-sol"
-  updatedAt: "2026-08-30T11:48:01+02:00"
+  updatedBy: "github-copilot/gpt-6.2-sol"
+  updatedAt: "2026-12-22T15:53:07+01:00"
 ---
 
 # ristretto255
@@ -63,11 +63,11 @@ Protocol explicitly defines authentication, contributory behavior, forward secre
 
 1. Existing tests first.
 2. Full RFC 9496 Appendix A: `0B..15B`, all invalid encodings, every 64B map vector, `SQRT_RATIO_M1` for internals.
-3. Black-box: implement `assets/vector-adapter.json`; RUN:
+3. Black-box: implement `assets/vector-adapter.json`; RUN a reviewed adapter:
    ```bash
    python3 scripts/check-vectors.py -- path/to/adapter [args...]
    ```
-   Script=smoke only; retain full RFC+project tests.
+   Default 5s/request (`--timeout SECONDS` before `--`); replies ≤4096 bytes including newline. Script=smoke only; retain full RFC+project tests.
 4. Arbitrary-message hashing => RFC 9380 Appendix B separately.
 5. Properties: encode/decode, identity/inverse, distributivity, order (do not reduce `l` first).
 6. From-scratch => independent differential test + decode/op fuzz + side-channel/generated-code inspection.

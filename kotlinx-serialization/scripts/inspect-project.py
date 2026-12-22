@@ -1,4 +1,8 @@
 #!/usr/bin/env python3
+# /// script
+# requires-python = ">=3.11"
+# dependencies = ["defusedxml==0.7.1"]
+# ///
 """Inspect kotlinx.serialization plugins, modules, models, and format policies."""
 
 from __future__ import annotations
@@ -8,9 +12,13 @@ import json
 import re
 import sys
 import tomllib
-import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any
+
+from defusedxml import ElementTree as ET
+from defusedxml.common import DefusedXmlException
+
+MAX_XML_BYTES = 4 * 1024 * 1024
 
 IGNORED = {".cache", ".git", ".gradle", ".idea", "build", "target", "node_modules", "vendor"}
 BUILD_NAMES = {"build.gradle", "build.gradle.kts", "libs.versions.toml", "pom.xml"}
@@ -105,10 +113,13 @@ def inspect_catalog(path: Path, root: Path) -> tuple[dict[str, Any], list[str]]:
 
 def inspect_maven(path: Path, root: Path) -> tuple[dict[str, Any], list[str]]:
     try:
-        tree = ET.parse(path)
-    except (OSError, ET.ParseError) as error:
+        with path.open("rb") as stream:
+            document = stream.read(MAX_XML_BYTES + 1)
+        if len(document) > MAX_XML_BYTES:
+            raise ET.ParseError(f"XML exceeds {MAX_XML_BYTES} bytes")
+        project = ET.fromstring(document, forbid_dtd=True)
+    except (OSError, ET.ParseError, DefusedXmlException) as error:
         return {}, [f"Cannot parse {rel(path, root)}: {error}"]
-    project = tree.getroot()
     properties: dict[str, str] = {}
     for child in project:
         if local_name(child.tag) == "properties":
@@ -165,7 +176,6 @@ def inspect(root: Path) -> dict[str, Any]:
 
     modules: list[dict[str, Any]] = []
     for path in build_files:
-        text = path.read_text(encoding="utf-8", errors="replace")
         if path.name == "libs.versions.toml":
             catalog, problems = inspect_catalog(path, root)
             if catalog:
@@ -192,6 +202,7 @@ def inspect(root: Path) -> dict[str, Any]:
                     modules.append({**module, "file": rel(path, root)})
             warnings.extend(problems)
             continue
+        text = path.read_text(encoding="utf-8", errors="replace")
         found_kotlin = {version for pattern in kotlin_patterns for version in pattern.findall(text)}
         found_plugin = {version for pattern in serialization_plugin_patterns for version in pattern.findall(text)}
         kotlin_versions.update(found_kotlin)
