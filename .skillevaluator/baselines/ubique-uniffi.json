@@ -1,0 +1,13 @@
+{
+  "version": 2,
+  "scanner_version": "2.13.7",
+  "rules": [],
+  "fingerprints": [
+    {
+      "hash": "sha256:f1b8e9dcc58829d1be80ee8e380cf5ac774f3f12867235572058c766f85470af",
+      "rule_id": "MP3",
+      "file": "SKILL.md",
+      "reason": "Warns that FFI contract violations can corrupt process memory; unrelated to agent memory."
+    }
+  ]
+}

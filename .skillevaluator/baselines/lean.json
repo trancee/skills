@@ -10,7 +10,7 @@
       "reason": "Runs the selected Lake executable with fixed arguments and validated Lean identifiers, no shell and a deadline; project and toolchain must be reviewed."
     },
     {
-      "hash": "sha256:525530642279ce3c00558b2d836d0d8e331cc6d3f2e2cafa78cddd3878b190c3",
+      "hash": "sha256:f4899efce1eccb030496579230eaaadcc714071660392f70b33777cd4ec116a3",
       "rule_id": "LP3",
       "file": "SKILL.md",
       "reason": "The documented axiom helper invokes Lake for reviewed projects; normal tool approvals still apply."

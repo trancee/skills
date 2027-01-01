@@ -1,0 +1,13 @@
+{
+  "version": 2,
+  "scanner_version": "2.13.7",
+  "rules": [],
+  "fingerprints": [
+    {
+      "hash": "sha256:4ba7dd983610a076b75e5c77250a9fb48d2f9c9e67ba2115b20d0f2d748319bc",
+      "rule_id": "AR2",
+      "file": "SKILL.md",
+      "reason": "Requires a Maude transcript free of warnings; does not suppress agent warnings."
+    }
+  ]
+}

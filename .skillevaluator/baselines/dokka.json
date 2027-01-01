@@ -1,0 +1,13 @@
+{
+  "version": 2,
+  "scanner_version": "2.13.7",
+  "rules": [],
+  "fingerprints": [
+    {
+      "hash": "sha256:be37d8d68f18d6514c64033598f0c423232e71f4016c3c4a0712ae9f5999ab53",
+      "rule_id": "AR2",
+      "file": "references/content-configuration.md",
+      "reason": "Describes when Dokka reports undocumented declarations; does not suppress agent warnings."
+    }
+  ]
+}

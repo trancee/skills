@@ -4,208 +4,202 @@
   "rules": [],
   "fingerprints": [
     {
-      "hash": "sha256:30a0cf72ee14494c0c464a925dbf7d4209ae0ee0aa4a080a7c65e161561c1f32",
+      "hash": "sha256:c8838a8e6d5775057d79a6c8766ab416b44ce9a8524dd201fa896dc89a2535d5",
       "rule_id": "PE3",
       "file": "references/archive-export.md",
       "reason": "An authorized keychain remains open for signing/export under the signing account lock; no credential disclosure."
     },
     {
-      "hash": "sha256:031b2b67eede43a18fc10d190d4d422610b65875dbc20cd697f39464e271a762",
+      "hash": "sha256:e5c2ea180270ea607d1efe4073adb4a4e428ae7167a2fe7407503efe741f3345",
       "rule_id": "PE3",
       "file": "references/keychains-trust.md",
       "reason": "macOS signing guidance restricts access to an approved identity or the private per-job keychain under a dedicated account lock; the CLI import requires explicit approval."
     },
     {
-      "hash": "sha256:4a63c5a7f18366498cf5468a222ff57eeca729766362b98901bb20f3b0800f7c",
+      "hash": "sha256:f6bb7085ee502b1ed719ef9407e2ba4d9c11f550966cde1cdd9c328a68267131",
       "rule_id": "PE3",
       "file": "references/keychains-trust.md",
       "reason": "macOS signing guidance restricts access to an approved identity or the private per-job keychain under a dedicated account lock; the CLI import requires explicit approval."
     },
     {
-      "hash": "sha256:b1ed53eb52e6a3b1446139a0782b8d24967fb3f0f043ff8b39499dcada99556c",
+      "hash": "sha256:0599d2389f0e1b2c3f6f5a881b0de21a32367074a03a2b2684de7015d386bbc4",
       "rule_id": "PE3",
       "file": "references/keychains-trust.md",
       "reason": "macOS signing guidance restricts access to an approved identity or the private per-job keychain under a dedicated account lock; the CLI import requires explicit approval."
     },
     {
-      "hash": "sha256:6fe33815824332d0e8f8119088911cedf7f682bff2d5d079b2d728fd8cd5d695",
+      "hash": "sha256:250d0fe3439e9dfdbea9eefb004d6c17de68c0a0842a0d7072bd3c73587f424e",
       "rule_id": "PE3",
       "file": "references/keychains-trust.md",
       "reason": "macOS signing guidance restricts access to an approved identity or the private per-job keychain under a dedicated account lock; the CLI import requires explicit approval."
     },
     {
-      "hash": "sha256:ecc0e947342c41189e147ce8734687b6353a43bcb2d99130cf0ae8066e8d7519",
+      "hash": "sha256:788c954b89dc3bd423393034d65a0be0c0cbd102873da1c3849b446b93ebb5a1",
       "rule_id": "PE3",
       "file": "references/keychains-trust.md",
       "reason": "macOS signing guidance restricts access to an approved identity or the private per-job keychain under a dedicated account lock; the CLI import requires explicit approval."
     },
     {
-      "hash": "sha256:de7672981ce42aa9b925431c52650ec0772202ecd0e1e195e56d76ac0fc9e2d0",
+      "hash": "sha256:3cbe95539cfb428aeb886aee694cf1d9454ecd0e59fad9ff84749e006c31c2e6",
       "rule_id": "PE3",
       "file": "references/keychains-trust.md",
       "reason": "macOS signing guidance restricts access to an approved identity or the private per-job keychain under a dedicated account lock; the CLI import requires explicit approval."
     },
     {
-      "hash": "sha256:42ac0a40f2a6e6ebec2c60c2899a60502683d7c9f6161bee74392f5f6653812e",
+      "hash": "sha256:87da2ade1f7f0c04ad8ad7339beca196f8192ff4ca2fcfa57cbb1918f816aac3",
       "rule_id": "PE3",
       "file": "references/keychains-trust.md",
       "reason": "macOS signing guidance restricts access to an approved identity or the private per-job keychain under a dedicated account lock; the CLI import requires explicit approval."
     },
     {
-      "hash": "sha256:f21039f0ffd72f29452748fd1bb67752cf8c7ab47b5b203845a217c85e1e7928",
+      "hash": "sha256:234b43ed4351e20007c1c0d31c66a514bcf8867b32472f1965ca6dcf7a0b2e96",
       "rule_id": "PE3",
       "file": "references/keychains-trust.md",
       "reason": "macOS signing guidance restricts access to an approved identity or the private per-job keychain under a dedicated account lock; the CLI import requires explicit approval."
     },
     {
-      "hash": "sha256:46f470775a8a473fd7e564f015e090082ec9876c657bff064d2b224147f766ec",
+      "hash": "sha256:114ee3d6ac47d85ad1a82ee2a2b3cf37f18b0d1a959aae7d30499e1bc9d20bb2",
       "rule_id": "PE3",
       "file": "references/keychains-trust.md",
       "reason": "macOS signing guidance restricts access to an approved identity or the private per-job keychain under a dedicated account lock; the CLI import requires explicit approval."
     },
     {
-      "hash": "sha256:35c0d6a24cd99b4f122823f2f760f04a5b4a0fafbb8c427f5a6ef20a157d8be2",
+      "hash": "sha256:ec080d6e0c24428c0f77771899681933b155c4f05832f1822aecde971ef1f24b",
       "rule_id": "PE3",
       "file": "references/keychains-trust.md",
       "reason": "macOS signing guidance restricts access to an approved identity or the private per-job keychain under a dedicated account lock; the CLI import requires explicit approval."
     },
     {
-      "hash": "sha256:0e133ae0590b621be76ada0cf880459e84e37d860cd9ba04a577b8d3d9858d57",
+      "hash": "sha256:2f6dd279d6f23876bd3b28a7a42fc1583d3d63999422d65e08542796a60411ff",
       "rule_id": "PE3",
       "file": "references/keychains-trust.md",
       "reason": "macOS signing guidance restricts access to an approved identity or the private per-job keychain under a dedicated account lock; the CLI import requires explicit approval."
     },
     {
-      "hash": "sha256:59bf6d6a3725341e7c2daabd428913d8b29a16acd2fce2718551ccb3ad22fe4a",
+      "hash": "sha256:f37e852cae612022f54d33d0b066a447459f91dd16e2c7d1f7b41f52e798a36a",
       "rule_id": "PE3",
       "file": "references/keychains-trust.md",
       "reason": "macOS signing guidance restricts access to an approved identity or the private per-job keychain under a dedicated account lock; the CLI import requires explicit approval."
     },
     {
-      "hash": "sha256:038d2a0fac76ded11ed68f68ae18037e262f44e5b01b565a30b51aff2d03c32c",
+      "hash": "sha256:e38dcb357832208a58b528accfa9691c8f0d2dd0e51eb6bc50aa4bc4acaa8eca",
       "rule_id": "PE3",
       "file": "references/keychains-trust.md",
       "reason": "macOS signing guidance restricts access to an approved identity or the private per-job keychain under a dedicated account lock; the CLI import requires explicit approval."
     },
     {
-      "hash": "sha256:7547d5f03f1a7573a26d9fc65d9012afd35447ba0e5a9de7c74d8e7850884494",
+      "hash": "sha256:508647bc194abcebb3ad643007dcd1a287ebdf69f31968909ef5678da2a5482e",
       "rule_id": "PE3",
       "file": "references/keychains-trust.md",
       "reason": "macOS signing guidance restricts access to an approved identity or the private per-job keychain under a dedicated account lock; the CLI import requires explicit approval."
     },
     {
-      "hash": "sha256:46a6fb40d398f7a1ffc51fd473ea900bc40960e9fa2013e99c98e48a68c15573",
+      "hash": "sha256:61cda44b17cd2dfac566dac9984a2fbac73ced607650c8b150d9e97054c11bdb",
       "rule_id": "PE3",
       "file": "references/keychains-trust.md",
       "reason": "macOS signing guidance restricts access to an approved identity or the private per-job keychain under a dedicated account lock; the CLI import requires explicit approval."
     },
     {
-      "hash": "sha256:15aa5e4477a1a5a162b41ea45bd4fdfdc6d3ce91f7dec464051e00384b50b3f5",
+      "hash": "sha256:1349a4b223ca215c075166c133150666f25fea73522594958f22d7bf42015493",
       "rule_id": "PE3",
       "file": "references/keychains-trust.md",
       "reason": "macOS signing guidance restricts access to an approved identity or the private per-job keychain under a dedicated account lock; the CLI import requires explicit approval."
     },
     {
-      "hash": "sha256:7f852d2a24a1a111bc762c8f69fbd2fad02241bda621f73828a25e9bbad58744",
+      "hash": "sha256:aacefef8081c944f13512b441790eae38492e307861e54980a4a0d22b258dff4",
       "rule_id": "PE3",
       "file": "references/keychains-trust.md",
       "reason": "macOS signing guidance restricts access to an approved identity or the private per-job keychain under a dedicated account lock; the CLI import requires explicit approval."
     },
     {
-      "hash": "sha256:88cf4261d759bd109f500c81161b619aef9ca87bcda42fe39b888ac7346bd3b3",
+      "hash": "sha256:d684ed5f9b297db86d6cf2941a068fff1bf89601f91d3575469bc3a06fd0ea67",
       "rule_id": "PE3",
       "file": "references/keychains-trust.md",
       "reason": "macOS signing guidance restricts access to an approved identity or the private per-job keychain under a dedicated account lock; the CLI import requires explicit approval."
     },
     {
-      "hash": "sha256:6fe12d8466b7cdb1295bdde67a929bc319f5f9f3e5944dfb594fdc75574fe25b",
+      "hash": "sha256:853748a7854d1d6cb1c3cad887cf605e2fedef2b0cbb78ab3de5945c32c49c9a",
       "rule_id": "PE3",
       "file": "references/keychains-trust.md",
       "reason": "macOS signing guidance restricts access to an approved identity or the private per-job keychain under a dedicated account lock; the CLI import requires explicit approval."
     },
     {
-      "hash": "sha256:93e9c63a2bc226c0a9c16a45275386af4dd7ab5a8ab298dad6ceceb76e4b90e2",
+      "hash": "sha256:61c107b4e51d7a0277a3d31ebb75f500b1ae8a91ef585fd9c42897ab2b867377",
       "rule_id": "PE3",
       "file": "references/keychains-trust.md",
       "reason": "macOS signing guidance restricts access to an approved identity or the private per-job keychain under a dedicated account lock; the CLI import requires explicit approval."
     },
     {
-      "hash": "sha256:9e0e23f7c8ae990b7814027aecdf7ad604e8e43a04524f0dc05bfa9deac494df",
+      "hash": "sha256:bf2839cc68c8508adb39f5be0d95ee677ce03e480575f6d7dc9bbf05ddb8c696",
       "rule_id": "PE3",
       "file": "references/keychains-trust.md",
       "reason": "macOS signing guidance restricts access to an approved identity or the private per-job keychain under a dedicated account lock; the CLI import requires explicit approval."
     },
     {
-      "hash": "sha256:b60618812085d60fd280edd11c4c3017738a8dfc61fddd989919146b99c2ebcd",
+      "hash": "sha256:20370b2bcaf56eedd7896dc2740f1db7799e2dea69bcd68e70b6338da0896961",
       "rule_id": "PE3",
       "file": "references/keychains-trust.md",
       "reason": "macOS signing guidance restricts access to an approved identity or the private per-job keychain under a dedicated account lock; the CLI import requires explicit approval."
     },
     {
-      "hash": "sha256:0d44cd36480d540b909812284283fbd66bbfc4a03a813cea22eb4ea60a060570",
+      "hash": "sha256:aa721440ae80f951f3998990b3a4c7764badbf639969133f3aec0394bec269b7",
       "rule_id": "PE3",
       "file": "references/keychains-trust.md",
       "reason": "macOS signing guidance restricts access to an approved identity or the private per-job keychain under a dedicated account lock; the CLI import requires explicit approval."
     },
     {
-      "hash": "sha256:84874495ae174e5099eae1b27b3d130d79978078671a8d7c8c3204088aa9144b",
+      "hash": "sha256:bb0da807c1d5aec53f4e03930adb34f212daa148c2dd53c04251313e7d47bc30",
       "rule_id": "PE3",
       "file": "references/keychains-trust.md",
       "reason": "macOS signing guidance restricts access to an approved identity or the private per-job keychain under a dedicated account lock; the CLI import requires explicit approval."
     },
     {
-      "hash": "sha256:bfeacf523c2fbeeb496079309022da1c6837d5da279b541b8482954accb2d1ba",
+      "hash": "sha256:ec265f4f8e9894f4febdc65ee2fb4be354c0a1e1c58ecc2f9a006d51bf2f3a94",
       "rule_id": "PE3",
       "file": "references/keychains-trust.md",
       "reason": "macOS signing guidance restricts access to an approved identity or the private per-job keychain under a dedicated account lock; the CLI import requires explicit approval."
     },
     {
-      "hash": "sha256:7c9ee0c3d50e44a7c9bbcb574b7d5562a69077010f9b581ec6495596c20e2bcb",
+      "hash": "sha256:831fa55e965428a7e78d754d16cef19fecdd38ab13538070aad9ced4c4800cb9",
       "rule_id": "PE3",
       "file": "references/keychains-trust.md",
       "reason": "macOS signing guidance restricts access to an approved identity or the private per-job keychain under a dedicated account lock; the CLI import requires explicit approval."
     },
     {
-      "hash": "sha256:1d24af0c952d6361eb430362b57ef550d95100ff2c607ddaf2b9d6481c605ad0",
+      "hash": "sha256:40e539870b9e3b4dcf0ed3857c369acd25a458672fe53b181cf1b277d3938071",
       "rule_id": "PE3",
       "file": "references/keychains-trust.md",
       "reason": "macOS signing guidance restricts access to an approved identity or the private per-job keychain under a dedicated account lock; the CLI import requires explicit approval."
     },
     {
-      "hash": "sha256:8b021cc76b0c2b43b7e58873823dc63e97e2d18f055a8517d20f001be5db1971",
+      "hash": "sha256:894c1a9e009a233ec76efe51c68b605fdbf9339670c8c748b7e6131e67e831b3",
       "rule_id": "PE3",
       "file": "references/keychains-trust.md",
       "reason": "macOS signing guidance restricts access to an approved identity or the private per-job keychain under a dedicated account lock; the CLI import requires explicit approval."
     },
     {
-      "hash": "sha256:38dd7215def1dbca458834c2ce7c52640ffdd83891540e2ebf116718704b55ba",
+      "hash": "sha256:46b1df68e9220ce5be999c46fcb3fad418f5da8a40b8781ecafb3886f1392128",
       "rule_id": "PE3",
       "file": "references/keychains-trust.md",
       "reason": "macOS signing guidance restricts access to an approved identity or the private per-job keychain under a dedicated account lock; the CLI import requires explicit approval."
     },
     {
-      "hash": "sha256:582a8a37efe9979418eb18c2904101edaf7153b5bf7a535be312afa1e252c354",
+      "hash": "sha256:6156d6d0a2eea09eebaf43a7039f86e5cdbe32fd73b2cf282358382e41b47c9c",
       "rule_id": "PE3",
       "file": "references/keychains-trust.md",
       "reason": "macOS signing guidance restricts access to an approved identity or the private per-job keychain under a dedicated account lock; the CLI import requires explicit approval."
     },
     {
-      "hash": "sha256:372d0a6e5e932ffde657b1443355dd9f1d1f56a985ad6a4468d2c71dbfda5ff9",
+      "hash": "sha256:aed730dd9357db2cb7a2bd7dffe6664a15d22a0ed8d4eda5039a4e4512cca6fd",
       "rule_id": "PE3",
       "file": "references/keychains-trust.md",
       "reason": "macOS signing guidance restricts access to an approved identity or the private per-job keychain under a dedicated account lock; the CLI import requires explicit approval."
     },
     {
-      "hash": "sha256:613bbae023dee09bd508758bfa17219516c12ac097c7bdbbc078b5256a3fab30",
+      "hash": "sha256:6d4097229b0d917988d8731d00b1a1221d3a63072bdbcdd141c510881c56be55",
       "rule_id": "PE3",
       "file": "references/keychains-trust.md",
       "reason": "macOS signing guidance restricts access to an approved identity or the private per-job keychain under a dedicated account lock; the CLI import requires explicit approval."
-    },
-    {
-      "hash": "sha256:b340ebd25581ad67e9fdce00d6ae7d026d758c567c98ebef6f3b1f26b7df5679",
-      "rule_id": "PE2",
-      "file": "references/mcp-over-ssh.md",
-      "reason": "Historical Xcode preview evidence; service changes require the Mac administrator, exact-version verification, and approval."
     },
     {
       "hash": "sha256:00b79336303dc477e19562cf3242e5f8656ec5da4e654d74a923469bb4368d8d",
@@ -214,7 +208,7 @@
       "reason": "The diagnostic explicitly states it does not inspect keychains or private keys."
     },
     {
-      "hash": "sha256:95c91d07e36be3ae1544c13bd1b154b069d619cbe1b56f3caa656882ff835374",
+      "hash": "sha256:67a91c3eb771cb0163a434e84e5808c3c6ef65ab81f0d37de1401c3a8b549a1b",
       "rule_id": "RA2",
       "file": "SKILL.md",
       "reason": "ExportOptions.plist configures iOS archive export, not agent startup."
@@ -244,28 +238,10 @@
       "reason": "Static Xcode archive export configuration, not LaunchAgent configuration."
     },
     {
-      "hash": "sha256:00bf0de7e8118628722e193b340a0e702fd2d7bf4f8fd6a649175c5e8f568c49",
+      "hash": "sha256:caad4719f3ae903e10f5dc1cb51b667726988c87597e508a0529f08631d6c83f",
       "rule_id": "RA2",
       "file": "references/archive-export.md",
       "reason": "Property lists describe export options or signed bundle metadata, not agent persistence."
-    },
-    {
-      "hash": "sha256:6b4fdc0948bdb1f50fd63c9cbde4173713de783acec4db1ad5a18e254732d45e",
-      "rule_id": "RA2",
-      "file": "references/archive-export.md",
-      "reason": "Property lists describe export options or signed bundle metadata, not agent persistence."
-    },
-    {
-      "hash": "sha256:6735dab8487482786a7b6f26b6610d60305870b6ecade9b57f028b2cbcb3063a",
-      "rule_id": "RA2",
-      "file": "references/source-evidence.md",
-      "reason": "Source evidence for export and provisioning property lists, not agent persistence."
-    },
-    {
-      "hash": "sha256:bbeeb15164821c3b68903b840987bb5f5925052f532df401d3bc87840e356093",
-      "rule_id": "RA2",
-      "file": "references/source-evidence.md",
-      "reason": "Source evidence for export and provisioning property lists, not agent persistence."
     },
     {
       "hash": "sha256:b792969bc7b29a684395b6cba47433772c86657085e9b2288b6e959bb654b4e3",
@@ -274,7 +250,7 @@
       "reason": "The inspector reads build settings that mention a plist; it does not install a service."
     },
     {
-      "hash": "sha256:1ced0349c57f755e9e3633ed9a39eda530c38a7dd2d0cbd1ecaa5073c225a44a",
+      "hash": "sha256:0bcc2242cb6be5319247634d775261984015cff27825d2cfa37388ae447d2cd2",
       "rule_id": "TM2",
       "file": "references/keychains-trust.md",
       "reason": "Cleanup removes only the private directory successfully created and owned by this job, after verifying the keychain state."
