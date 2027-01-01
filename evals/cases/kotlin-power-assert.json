@@ -1,0 +1,67 @@
+{
+  "skill": "kotlin-power-assert",
+  "cases": [
+    {
+      "id": "dev",
+      "prompt": "I applied `kotlin(\"plugin.power-assert\")` on Kotlin 2.4 in a JVM project, and plain `assert(...)` gave me the nice diagram. I then added this config to cover other calls, and now nothing gets a diagram, not even `assert`:\n\n```kotlin\npowerAssert {\n  functions = listOf(\"assertTrue\", \"com.acme.testing.AssertScope.verify\")\n}\n```\n\n`verify` is ours, declared as `fun verify(condition: Boolean)` inside `AssertScope`. Some helper functions that call `kotlin.test.assertTrue` live in `src/main` of a separate `:test-support` module, which has the same plugin and config.\n\nAlso, before I added the config, this test only showed that `ok` was false:\n\n```kotlin\nval ok = cart.items.size == 3\nassert(ok)\n```\n\nHow do I get useful diagrams in all of these places?",
+      "criteria": [
+        {
+          "id": "qualified-name",
+          "text": "Changes `assertTrue` in `functions` to its fully qualified name, `kotlin.test.assertTrue`.",
+          "source": "https://raw.githubusercontent.com/JetBrains/kotlin-web-site/master/docs/topics/compiler-plugins/power-assert.md"
+        },
+        {
+          "id": "keep-assert",
+          "text": "Includes `kotlin.assert` in the `functions` list alongside the other functions.",
+          "source": "https://raw.githubusercontent.com/JetBrains/kotlin-web-site/master/docs/topics/compiler-plugins/power-assert.md"
+        },
+        {
+          "id": "message-parameter",
+          "text": "States that `verify` needs a form that takes a `String` or `() -> String` message as its last parameter before the plugin can transform calls to it.",
+          "source": "https://raw.githubusercontent.com/JetBrains/kotlin-web-site/master/docs/topics/compiler-plugins/power-assert.md"
+        },
+        {
+          "id": "main-source-set",
+          "text": "States that only test source sets are transformed by default, and sets `compilationFilter` in `:test-support` so that its main compilation is included.",
+          "source": "https://raw.githubusercontent.com/JetBrains/kotlin-web-site/master/docs/topics/compiler-plugins/power-assert.md"
+        },
+        {
+          "id": "inline-expression",
+          "text": "Tells the user to put `cart.items.size == 3` directly inside the `assert` call so that its intermediate values are shown.",
+          "source": "https://raw.githubusercontent.com/JetBrains/kotlin-web-site/master/docs/topics/compiler-plugins/power-assert.md"
+        }
+      ]
+    },
+    {
+      "id": "holdout",
+      "prompt": "I maintain a small JVM assertion library and want callers to get Power-assert diagrams without listing my function in their build. With Kotlin 2.4 I wrote this:\n\n```kotlin\n@PowerAssert\nfun expect(condition: Boolean, hint: String? = null) {\n  if (!condition) {\n    val diagram = PowerAssert.explanation!!.toDefaultMessage()\n    throw AssertionError(\"$hint\\n$diagram\")\n  }\n}\n```\n\nIt works in my own tests. One user with a plain Gradle project gets a `NullPointerException` from inside `expect`, and another user who calls it from Java gets the same. I also don't want `hint` itself drawn in the diagram. Finally, a third user wants to do the same thing in a library built with Maven. What do I fix, and what do I tell each of them?",
+      "criteria": [
+        {
+          "id": "consumer-plugin",
+          "text": "States that the calling project must also have the Power-assert compiler plugin applied for the call to be transformed.",
+          "source": "https://raw.githubusercontent.com/JetBrains/kotlin-web-site/master/docs/topics/compiler-plugins/power-assert.md"
+        },
+        {
+          "id": "handle-null",
+          "text": "Replaces the `!!` with handling for a null `PowerAssert.explanation`, so a failure without a diagram still throws the assertion error.",
+          "source": "https://raw.githubusercontent.com/JetBrains/kotlin-web-site/master/docs/topics/compiler-plugins/power-assert.md"
+        },
+        {
+          "id": "java-null",
+          "text": "States that calls from Java will not have an explanation, so those callers only get the plain message.",
+          "source": "https://raw.githubusercontent.com/JetBrains/kotlin-web-site/master/docs/topics/compiler-plugins/power-assert.md"
+        },
+        {
+          "id": "ignore-parameter",
+          "text": "Annotates the `hint` parameter with `@PowerAssert.Ignore` to keep it out of the diagram.",
+          "source": "https://raw.githubusercontent.com/JetBrains/kotlin-web-site/master/docs/topics/compiler-plugins/power-assert.md"
+        },
+        {
+          "id": "maven-runtime",
+          "text": "Tells the Maven user to add the `kotlin-power-assert-runtime` dependency explicitly.",
+          "source": "https://raw.githubusercontent.com/JetBrains/kotlin-web-site/master/docs/topics/compiler-plugins/power-assert.md"
+        }
+      ]
+    }
+  ]
+}

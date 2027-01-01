@@ -10,23 +10,23 @@ metadata:
   sourceVersion: "agentskills/agentskills@217be548739f21d6008915c29aefe320ea1a90af"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-30T11:28:53+02:00"
-  updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-22T19:03:24+01:00"
+  updatedBy: "github-copilot/claude-opus-5.6"
+  updatedAt: "2027-01-01T16:07:41+01:00"
 ---
 
 # Agent Skills standard
 
 ## Purpose
 
-Audit skill packages, gate changes, or implement portable discovery, activation and resource loading. Route AGENTS.md authoring and session-friction mining elsewhere.
+Audit skill packages, gate commits that change them, migrate catalogs, or add skill support to a client.
 
 ## Prerequisites
 
-Resolve resources from the activated `<skill-directory>`, not the target repository. Use Python 3.11+, PyYAML for the audit, tiktoken 0.14+ for counts, and a Git baseline for deltas.
+Python 3.11+, PyYAML for the audit, tiktoken 0.14+ for token counts, and Git for comparisons. `<skill-directory>` below is the directory of this activated skill, not the repository you are checking.
 
 ## Limitations
 
-Package validation and token counts do not prove activation or task behavior. Ordinary-text counts exclude provider framing, tool schemas and the runtime loading order. Keep client extensions separate from shared frontmatter.
+A valid package and a low token count do not prove that the skill activates or helps. Counts cover plain text only, without provider framing or tool schemas. This skill does not install third-party skills; use `npx skills` for that.
 
 ## Available Scripts
 
@@ -37,94 +37,81 @@ Finn code mode: if `run_script` lists `bash`, set `code` to `bash(command=...)` 
 | [audit-package.py](scripts/audit-package.py) | Check package, metadata and local resources | `python3 <skill-directory>/scripts/audit-package.py path/to/skill --strict` |
 | [count-context.py](scripts/count-context.py) | Measure core, resource and total tokens against a revision | `python3 <skill-directory>/scripts/count-context.py --root . --baseline HEAD path/to/skill` |
 
-## 1. Route
+## Choose the sections
 
-- create: `skill-creator` -> 2,3,5,6
-- revise: domain edit -> 2,3,5,6
-- package audit: 2,3
-- catalog migration: 2,3(all),4
-- client implementation: 2,4,5
-- repo commit with skill changes: 6
-- third-party install/update: `npx skills`; STOP unless audit requested
+| Task | Sections |
+|---|---|
+| Create or revise a skill | 1, 2, 4, 5 |
+| Audit one package | 1, 2 |
+| Migrate a catalog | 1, 2 for every package, 3 |
+| Add skill support to a client | 1, 4 and [references/client-lifecycle.md](references/client-lifecycle.md) |
+| Commit skill changes | 5 |
 
-## 2. Pin spec
+## 1. Pin the specification
 
-1. READ current [spec](https://agentskills.io/specification).
-2. RECORD immutable revision; compare `metadata.sourceVersion` (baseline only).
-3. SEPARATE shared fields from client extensions (`context`, hooks, invocation controls).
+Read the current [specification](https://agentskills.io/specification) and note the revision of [agentskills/agentskills](https://github.com/agentskills/agentskills). `metadata.sourceVersion` above is only the last reviewed baseline. If the specification is newer, read the changes first.
 
-## 3. Audit+count package
+Limits that often matter: `name` has at most 64 characters, lowercase letters, digits and single hyphens, and equals the directory name. `description` has at most 1,024 characters and `compatibility` 500. `metadata` maps strings to strings, so quote numbers and dates. Under 500 lines and about 5,000 tokens for `SKILL.md` is a recommendation, not a validity rule.
 
-1. READ `references/package-spec.md`.
-2. RUN:
+Fields such as `context`, hooks or invocation controls are client extensions. They are not portable, and the audit warns about them. `allowed-tools` is in the specification but experimental, and clients differ.
+
+## 2. Audit and count a package
+
+1. Run the audit. Run `skills-ref` as well if it is installed:
    ```bash
-   python3 <skill-directory>/scripts/audit-package.py path/to/skill
-   skills-ref validate path/to/skill  # iff installed
+   python3 <skill-directory>/scripts/audit-package.py path/to/skill --strict
+   skills-ref validate path/to/skill
    ```
-3. CHECK: spec errors; package integrity; coherent scope; decisions; done criteria; progressive disclosure; root-relative resources.
-4. Any created/changed `SKILL.md`, direct `references/*`, or direct `assets/*` -> RUN from skill repository:
+   `--strict` also fails on warnings, and `--json` gives structured output. If the two tools disagree, report both results.
+2. After any change to `SKILL.md`, `references/*` or `assets/*`, count tokens from the root of the skill repository:
    ```bash
    python3 <skill-directory>/scripts/count-context.py --root . --baseline HEAD path/to/skill
    ```
-5. RECORD encoding, core/resource/total tokens, baseline, delta. New package baseline=0. Local count=`o200k_base` ordinary text; provider framing/tools excluded.
-6. Trigger/output concerns -> READ `references/evaluation.md`.
-7. OUT: copy `assets/audit-report.md`; include package, spec revision, token count+delta, exact results, warnings, unverified clients.
+   It uses the `o200k_base` encoding. A new package has baseline 0. Only files directly in `references/` and `assets/` count; license files and nested files do not.
+3. Read the package as well. The scripts cannot see whether the scope is coherent, whether `SKILL.md` names every resource with a reason to open it, or whether a sentence is wrong.
+4. Report the package, specification revision, encoding, core, resource and total tokens with the difference, every error and warning, and what was not checked.
 
-## 4. Catalog/client
+Report these separately, because passing one says nothing about the next: specification, package integrity, quality of instructions, behavior, client compatibility.
 
-### Catalog migration
+If PyYAML is missing, install it in a disposable environment. Do not parse YAML by hand.
 
-1. INVENTORY `(name, packageRoot, scope, source)` for every `SKILL.md`.
-2. COLLISION: deterministic precedence; project > user; report winner+shadowed.
-3. MOVE whole package, including referenced resources.
-4. KEEP shared metadata values strings; client config outside shared frontmatter unless supported extension.
-5. VALIDATE all packages+links; exercise discovery+activation per client.
+## 3. Migrate a catalog
 
-### Client implementation
+1. List name, path, scope and source of every `SKILL.md`.
+2. Resolve duplicate names with a fixed order, project before user. Report the winner and every shadowed path.
+3. Move whole directories, so that relative resources still work.
+4. Keep client settings out of the shared frontmatter unless the client documents them as an extension.
+5. Audit every package, then test discovery and activation in each client.
 
-1. READ `references/client-lifecycle.md`.
-2. DEFINE scopes+precedence+trust. Include `.agents/skills/` for interoperability.
-3. BOUND scan roots/depth/count/size; skip VCS/dependencies/build/cache.
-4. STRICT YAML first; diagnostics retained. Skip unparseable or empty-description package. Compatibility fallback only after strict failure.
-5. DISCLOSE catalog only: `name`, `description`, activation locator/id.
-6. ACTIVATE by file read or enum-constrained tool; return package root.
-7. LOAD resources JIT; normalize path; enforce root containment+normal approvals.
-8. SUPPORT explicit activation, list, diagnostics, reload, disable, trust.
+## 4. Prove behavior
 
-## 5. Behavioral proof
+Use a fresh session, with the skill installed beside others. Show that:
 
-1. Fresh client session: multiple valid packages + malformed fixture.
-2. ASSERT startup=catalog metadata only; match loads intended body/resource once; near-miss no load.
-3. ASSERT collision precedence+diagnostic; untrusted/invalid content never enters model context.
-4. ASSERT missing resource, malformed YAML, empty description, symlink escape => actionable failure.
-5. ASSERT reload handles add/change/delete. Measure catalog+activated size; enforce limits.
-6. Trigger/output eval -> READ `references/evaluation.md`; compare with no-skill/previous baseline.
+- a matching request loads the skill, and a similar request outside its scope does not;
+- referenced files load from the package directory;
+- the result is better than without the skill, or than the previous version.
 
-## 6. Commit gate
+Take activation from a trace or tool call, not from the wording of the answer. If the client shows neither, report activation as unverified. For trigger and output evaluations read [references/evaluation.md](references/evaluation.md).
 
-1. INSPECT status+full diff; enumerate created/changed/renamed/deleted packages+catalog effects.
-2. RUN each changed package:
+## 5. Commit gate
+
+1. Inspect `git status` and the full diff. List every package that was added, changed, renamed or deleted, and its effect on the catalog.
+2. Run both scripts for each changed package:
    ```bash
    python3 <skill-directory>/scripts/audit-package.py path/to/skill --strict
    python3 <skill-directory>/scripts/count-context.py --root . --baseline HEAD path/to/skill
    ```
-3. RECORD final encoding, token total, baseline, delta; recalculate after every later AI-facing edit.
-4. RUN repo metadata validator + local-link checker.
-5. Catalog changed -> update it; RUN:
+3. Record encoding, total tokens, baseline and difference. Repeat after every later edit to skill text.
+4. Run the repository's own metadata and link checks.
+5. If the catalog changed, update it and confirm discovery:
    ```bash
    npx skills add . --list
    ```
-6. REQUIRE final-file behavioral proof.
-7. CHECK metadata policy: `category` first; `source`, `sourceVersion`, `createdBy`, `createdAt`, `updatedBy`, `updatedAt`.
-8. CHECK staged diff: secrets, generated/cache files, broken/untracked resources, unrelated edits.
-9. COMMIT only after audits, token count, discovery, links, metadata, behavior, staged diff pass; use repo convention.
+6. Require proof of behavior (section 4) for the final files. A run from before the last edit does not count.
+7. Check metadata: `category` first, then `source`, `sourceVersion`, `createdBy`, `createdAt`, `updatedBy`, `updatedAt`.
+8. Check the staged diff for secrets, generated or cache files, broken or untracked resources, and unrelated edits. Other people or agents may have staged files in the same tree.
+9. Commit only after these checks pass, in the repository's commit style.
 
-## Troubleshooting
+## Example
 
-- spec newer than baseline -> read delta first
-- PyYAML absent -> disposable install OR `skills-ref validate`; no line parser
-- `skills-ref` != client -> report both; classify deliberate compatibility
-- duplicate name -> no silent winner
-- resource escapes root -> reject absent explicit trusted policy
-- activation unobservable -> instrument before grading
-- host cannot exercise path -> finish reachable checks; mark unverified
+A skill's reference file was shortened and renamed. Run the audit with `--strict`, which finds links to the old name. Count tokens against `HEAD`, stage both the deleted and the new path, and confirm that the staged diff contains only this skill and its catalog row.

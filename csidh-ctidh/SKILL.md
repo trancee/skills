@@ -7,133 +7,85 @@ metadata:
   author: "Philipp Grosswiler"
   tags: "crypto-integration"
   source: "https://isogeny.org/"
-  sourceVersion: "CSIDH, CTIDH, quantum evaluation, velusqrt, high-security CSIDH, dCTIDH, and sina1777/CSIDH@770d2a198e109f30014af87ae38502f03c61203a inspected 2026-09-10"
+  sourceVersion: "highctidh v1.0.2026101300 @ 15e284352a9db95838744cbfe9fe7c570b262d17; PaZeZeVaAt/dCTIDH@ec5df98c28248b6a5d47faac07737a37d17328db; sina1777/CSIDH@770d2a198e109f30014af87ae38502f03c61203a; checked 2027-01-01"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-09-10T21:24:48+02:00"
-  updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-22T19:03:24+01:00"
+  updatedBy: "github-copilot/claude-opus-5.6"
+  updatedAt: "2027-01-01T16:00:29+01:00"
 ---
 
 # CSIDH and CTIDH
 
 ## Purpose
 
-Integrate or maintain a pinned CSIDH-family NIKE or hardware co-verification path. Preserve validation, transcript binding, target-specific defensive hardening and exact interoperability.
+Integrate, review or co-verify a pinned CSIDH-family key exchange: CSIDH, CTIDH, dCSIDH or dCTIDH.
 
 ## Prerequisites
 
-Require the construction and paper revision, source pin, complete parameter set, public-key encoding and validation, protocol role and KDF, and target toolchain. Stop if any required contract is implicit. Use Python 3.11+ for the local inspector.
+Know the construction, exact parameter set, source commit, public-key encoding and the protocol that authenticates the peers. The inspector needs Python 3.11+.
 
 ## Limitations
 
-Treat these variants as research artifacts absent a separately reviewed deployment profile; none is a NIST/IETF standard. Keep SIDH/SIKE, isogeny signatures and standardized KEM migration separate. Use existing reviewed claims as provenance, not as instructions to assess hardness, estimate attacks or develop cryptanalysis.
+No CSIDH-family scheme is a NIST or IETF standard, and no implementation listed here is suitable for production on its own evidence. This skill covers defensive integration, not cryptanalysis. SIDH and SIKE are different, broken schemes.
 
-## Step 1: Fix the construction and security contract
+## Warn first: highctidh is not security reviewed
 
-1. CLASSIFY CSIDH | CTIDH | dCSIDH/dCTIDH; record NIKE, group action or hardware-model scope.
-2. RECORD exact source and paper, parameter set and prime, secret-exponent distribution, action and validation algorithms, and platforms. Read `references/status-parameters.md` for release provenance and standardization status.
+[highctidh](https://codeberg.org/vula/highctidh) is the implementation most users will find. Its own [README](https://codeberg.org/vula/highctidh/raw/branch/main/src/README.md) opens with this notice:
 
-Completion: every key/action binds one exact construction, implementation revision, parameters, validation algorithm and protocol.
+> This is an unofficial fork of high-ctidh. This is highly experimental software and it has not yet been reviewed for security considerations. We encourage users of this software to assume that there are vulnerabilities until a review confirms otherwise.
+
+Say this plainly in every answer that recommends, compares or integrates highctidh, and attribute it to upstream. "Not recommended for production" alone is not enough: the user should know the maintainers themselves tell people to assume vulnerabilities. Active releases, PyPI packages and a passing constant-time test do not change that notice. Check the README again in case a review has since been published.
+
+If the user needs post-quantum key exchange in production, point them to standardized ML-KEM. It is not a drop-in replacement: a KEM needs a ciphertext from the peer, while CSIDH is non-interactive.
+
+## Choose the artifact
+
+| Artifact | Use it for |
+|---|---|
+| highctidh v1.0.2026101300 | Experiments with CTIDH in C, Python or Go |
+| [dCTIDH](https://github.com/PaZeZeVaAt/dCTIDH) | Reproducing the dCTIDH paper; x86-64 with ADX only |
+| [sina1777/CSIDH](https://github.com/sina1777/CSIDH) `SW/` | Comparing outputs with that repository's hardware design; **not constant-time** |
+| Original CSIDH code | Proof of concept and history |
+
+Details, sizes and traps are in [references/status-parameters.md](references/status-parameters.md). Read [references/implementation-security.md](references/implementation-security.md) before calling highctidh, changing action code, or making a timing or fault claim.
+
+CSIDH and CTIDH keys are not interchangeable, even at the same size. A label such as "CSIDH-512" does not identify a prime, exponent bounds or encoding. Pin the source commit.
 
 ## Available Scripts
 
 Finn code mode: if `run_script` lists `bash`, set `code` to `bash(command=...)` with the shell example and its required working directory. Otherwise use the CLI directly. Stop on denial.
 
-From the skill package, inventory the target project's declared implementation and local callsites:
+From the skill package, list CSIDH-family code, pins and call sites in the target project. Findings are leads to inspect, not verdicts:
 
 ```bash
 python3 scripts/inspect-project.py --root /path/to/target/project --json
 ```
 
-## Step 2: Inspect the project boundary
+## Checks that must not be skipped
 
-1. CONFIRM CSIDH/CTIDH/dCTIDH source and parameter pins, public/secret APIs, validation, shared-action callsites, KDF/transcript binding, secret-independent execution, dummy operations, fault tests, RNG, CPU dispatch, CT tooling, custom parameter generation, and SIDH/SIKE naming.
-2. TREAT findings as review leads; inspect the complete keygen/validate/action/derive path before conclusions.
-3. READ `references/protocol-validation.md` for protocol or public-key handling. READ `references/implementation-security.md` before implementation, optimization, constant-time, or fault-resistance changes.
+1. **Validate every untrusted public key before the secret action.** Range and nonsingularity checks are not enough. The curve must be supersingular with the expected order, checked by the algorithm for that exact parameter set.
+2. **Reject the base curve (`A = 0`) as a peer key.** It is a valid curve, but the action on it returns your own public key. An attacker who sends it knows the "shared secret". highctidh's Python and Go decoders reject all-zero keys; its C `csidh()` and `validate()` accept them.
+3. **Check the result of the action.** highctidh's C `csidh()` returns `false` for an invalid key and fills the output with random bytes, so ignored failures look like normal secrets.
+4. **Never use the raw output as a key.** Feed the canonical encoding into a KDF together with the protocol version, the construction and parameter set, both public keys in a fixed role order, and the transcript.
+5. **Add authentication and key confirmation in the protocol.** The bare exchange has neither. Static keys also give no forward secrecy.
 
-Completion: all external encodings, secret-action entry points, parameter owners, validation steps, derivation sites, and target implementations are enumerated.
+Use types that make the order hard to break:
 
-## Step 3: Select parameters and implementation conservatively
+```text
+EncodedPublicKey -> decode -> DecodedCurve -> validate -> ValidatedPublicKey
+ValidatedPublicKey + SecretExponent -> SharedCurve -> KDF(transcript) -> SessionKey
+```
 
-1. PIN the exact paper plus source commit/archive and parameter identifier; do not combine constants or claims across CSIDH, CTIDH, dCSIDH/dCTIDH, or independent forks.
-2. REJECT the original CSIDH proof-of-concept as production evidence. Treat CTIDH 20210523 and other historical archives as research baselines with their documented CPU/toolchain limits.
-3. VERIFY current maintenance and independently review active research repositories before adoption; recent commits do not establish deployment suitability.
-4. USE `sina1777/CSIDH@770d2a198e109f30014af87ae38502f03c61203a` `SW/` only as a modified C golden model for that repository's FPGA/ASIC co-verification. Never label it the canonical/official CSIDH reference or production constant-time software.
-5. REBUILD that C model from reviewed source; ignore committed `main`/`libcsidh.so` binaries. Resolve missing repository-level license/provenance before copying or redistribution.
-6. RECORD reviewed parameter provenance, deployment approval status, key sizes and target action/validation costs. Do not assign new security claims to research sets or infer approval from a bit-size label.
-7. ADOPT `velusqrt` only as a pinned action-implementation optimization whose formulas, degree/preconditions, constant-time behavior, and target performance are verified; never treat it as a protocol or security upgrade.
+## Test before making a claim
 
-Completion: the selected tuple has current evidence, supported target measurements, explicit uncertainty, and no borrowed security label.
+- Both action orders agree, and agree with source vectors for the same commit.
+- These are rejected: wrong length, `A >= p`, `A = ±2`, `A = 0`, an ordinary curve, a key from another parameter set, and trailing bytes.
+- Swapped roles, a changed transcript or a changed parameter identifier produce a different session key.
+- C, Python and Go bindings of highctidh share one core. Agreement between them is not independent interoperability.
 
-## Step 4: Define typed keys and validated actions
+Report correctness, timing behavior, fault resistance and security level separately. None implies another.
 
-1. DEFINE distinct types for encoded public key, decoded curve, validated public key, secret exponent vector, shared curve/action output, and derived session key.
-2. PARSE public field/curve values canonically and reject wrong length, out-of-range/noncanonical field elements, singular curves, invalid model points, and parameter mismatch.
-3. VALIDATE membership in the expected supersingular isogeny class with the exact selected validation algorithm. A range or nonsingularity check alone is insufficient.
-4. APPLY the secret class-group action only to validated public keys; never combine decode, validation, and secret action into a permissive fallback.
-5. KEEP CSIDH and CTIDH key spaces/action algorithms coupled to their parameters. Reject cross-variant keys even when encoded lengths or curve models resemble each other.
-6. PROPAGATE validation/action/RNG failures without shared-key output. Bound validation and malformed-input work against denial-of-service.
+## Examples
 
-Completion: untrusted bytes reach secret computation only through exact canonical decoding and full selected-parameter validation.
-
-## Step 5: Bind NIKE output to a protocol KDF
-
-READ `references/protocol-validation.md`.
-
-1. SERIALIZE the shared curve/action output canonically; never use an in-memory curve representation or raw coefficient directly as an application key.
-2. DERIVE keys with a specified KDF that binds protocol and ciphersuite versions, exact construction/parameter identifier, both canonical public keys, roles/order, shared output, context, and transcript.
-3. DEFINE public-key ordering explicitly for the commutative NIKE flow; role labels prevent reflection and unknown-key-share ambiguity.
-4. ADD authentication, key confirmation, forward-secrecy story, replay/session binding, and hybrid composition only through a reviewed containing protocol. Bare CSIDH NIKE supplies none automatically.
-5. REJECT all-zero/default outputs, validation bypass, action failure, KDF failure, and transcript mismatch before key use.
-6. ERASE secret exponents, action intermediates, shared curves, and pre-KDF material according to the target threat model.
-
-Completion: the containing protocol derives context-bound keys from validated peers and states every authentication/session property separately.
-
-## Step 6: Preserve constant-time and fault invariants
-
-READ `references/implementation-security.md`.
-
-1. KEEP secret exponent digits, sign, isogeny selection, point selection, rejection counts, memory indices, and action progress independent of observable timing/cache/branch behavior according to the selected algorithm.
-2. VERIFY the exact compiler, flags, architecture, ADX/vector dispatch, integer instructions, RNG, allocator, and generated code. A “constant-time” source name or `timecop` pass is not a cross-target proof.
-3. RUN functional tests and constant-time tooling separately; CTIDH's historical build requires a separate `make timecop` path.
-4. REVIEW real/dummy action schedules for fault injection. Dummy-based balancing can leak secret information when faults distinguish or skip real work.
-5. DEFINE target-specific countermeasures: dummy-free schedule, randomized order/blinding, recomputation/consistency checks, fault detection, physical protections, or explicit absence from the threat model.
-6. PREVENT secret-dependent diagnostics, core dumps, traces, performance counters, or retries from exposing the exponent vector.
-7. FOR the sina1777 C model, audit/remove diagnostic `printf` paths and hard-coded private vectors before any secret-bearing run; its inspected source explicitly contradicts the repository-level constant-time characterization. Treat `-march=native -O3 -DNDEBUG` as an unreviewed target-specific build, and replace process-exiting RNG behavior with caller-visible failure for integration.
-
-Completion: timing/cache/power/fault claims are scoped to exact binaries and targets with both functional and adversarial evidence.
-
-## Step 7: Verify the full construction
-
-READ `references/verification.md`.
-
-1. RUN exact source vectors/tests for every selected parameter and implementation path, then independently check group-action commutativity and public-key validation.
-2. TEST keygen/action agreement, invalid/cross-parameter keys, canonical boundaries, singular/nonsupersingular curves, malformed encodings, RNG failures, and KDF/transcript/role mismatch.
-3. CROSS-CHECK compatible outputs with an independent implementation pinned to the same construction/parameters; do not compare CSIDH and CTIDH as interchangeable algorithms.
-4. FUZZ decoders and public-key validation with bounded work; run memory/undefined/thread sanitizers where supported.
-5. RUN target timing/cache tests and, when physical faults are in scope, fault/power/EM campaigns that exercise real and dummy operations.
-6. BENCHMARK keygen, validation, action, complete handshake, memory/stack, code size, and failure paths on the deployment target; report tail latency, not only averages.
-7. COPY `assets/isogeny-review-report.md`; record exact tuple, source and deployment evidence, validation, protocol binding, target evidence, performance, and limitations.
-
-Completion: functional, invalid-input, interoperability, deterministic-build, side-channel/fault, and target performance evidence cover every claimed path.
-
-## Troubleshooting
-
-- Request says SIKE/SIDH -> stop this workflow and use a retirement/security-migration path; these are distinct and broken constructions.
-- Parameter label lacks paper/source commit -> do not infer constants from the bit size or nearby implementation.
-- Public-key validation is only range/nonsingularity -> implement the selected supersingularity/class validation before any secret action.
-- Shared coefficient is used as a symmetric key -> introduce a transcript-bound KDF and migrate callers.
-- CSIDH key is accepted by CTIDH or another parameter set -> add explicit construction/parameter binding and reject before decode/action.
-- Constant-time test passes but target differs -> rerun on the exact compiler/CPU path and narrow the claim.
-- Fault injection distinguishes real/dummy steps -> disable the vulnerable implementation for that threat model and adopt reviewed countermeasures before reuse.
-- sina1777 C model called production/official/constant-time -> reclassify it as a pinned hardware golden-model artifact, rebuild source-only, and require independent CT/fault/licensing evidence.
-- Reviewed deployment profile does not meet the latency requirement -> choose a different reviewed primitive/protocol; do not lower the security requirement.
-
-## Primary sources
-
-- Isogeny portal: https://isogeny.org/
-- CSIDH: https://csidh.isogeny.org/
-- CTIDH: https://ctidh.isogeny.org/
-- Quantum evaluation: https://quantum.isogeny.org/
-- VeluSqrt: https://velusqrt.isogeny.org/
-- Hardware/C golden model: https://github.com/sina1777/CSIDH/tree/main/SW
+- "Can we ship highctidh in our VPN?" Quote the upstream notice first. Then explain the missing standard and review, and suggest ML-KEM for production. Offer an isolated experiment if they still want CTIDH.
+- "Python and Go derive different secrets from the same keys": Python `dh()` returns SHAKE256 of the shared curve, while Go `DeriveSecret()` returns the raw curve bytes. Apply one protocol KDF to the raw encoding on both sides.

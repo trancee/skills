@@ -1,0 +1,67 @@
+{
+  "skill": "remote-xcode-signing",
+  "cases": [
+    {
+      "id": "dev",
+      "prompt": "Our CI agent reaches a Mac over SSH and archives an iOS app. It prepares a keychain like this:\n\n```sh\nsecurity create-keychain -p \"$KC_PW\" ci.keychain-db\nsecurity set-keychain-settings -lut 300 ci.keychain-db\nsecurity unlock-keychain -p \"$KC_PW\" ci.keychain-db\nsecurity import dist.p12 -P \"$P12_PW\" -A -k ci.keychain-db\nsecurity list-keychains -d user -s ci.keychain-db\n```\n\n`security find-identity -v -p codesigning` shows the certificate, but codesign fails with errSecInternalComponent. When someone clicks \"Always Allow\" on the Mac's screen, short builds pass, yet the 25-minute archive still fails at its signing step. Since we added this script, developers logged in as the same user also complain that their saved passwords and certificates are not found.\n\nWhat's wrong with the script, and what should it look like?",
+      "criteria": [
+        {
+          "id": "partition-list",
+          "text": "Says to run `security set-key-partition-list` after the import with a list that includes `apple:`, so codesign can use the key without a GUI prompt.",
+          "source": "https://github.com/apple-oss-distributions/Security/blob/main/SecurityTool/macOS/security.1"
+        },
+        {
+          "id": "partition-password",
+          "text": "Passes the keychain's password (KC_PW), not the .p12 password, to the -k option of set-key-partition-list.",
+          "source": "https://github.com/apple-oss-distributions/Security/blob/main/SecurityTool/macOS/security.1"
+        },
+        {
+          "id": "lock-timeout",
+          "text": "Identifies `-lut 300` as locking the keychain after 300 seconds, before the long archive signs, and says to raise or omit the timeout or unlock again.",
+          "source": "https://github.com/apple-oss-distributions/Security/blob/main/SecurityTool/macOS/security.1"
+        },
+        {
+          "id": "search-list",
+          "text": "Explains that `list-keychains -s` replaces the whole search list, and says to include the existing keychains such as login.keychain-db and/or restore the list afterwards.",
+          "source": "https://github.com/apple-oss-distributions/Security/blob/main/SecurityTool/macOS/security.1"
+        },
+        {
+          "id": "no-allow-any",
+          "text": "Says to replace `-A`, which lets any application use the private key, with `-T /usr/bin/codesign`.",
+          "source": "https://github.com/apple-oss-distributions/Security/blob/main/SecurityTool/macOS/security.1"
+        }
+      ]
+    },
+    {
+      "id": "holdout",
+      "prompt": "I use a Mac mini in a closet over SSH for iOS builds. The project uses automatic signing and nobody has added an Apple account to Xcode there. Archiving fails with:\n\n```\nerror: No Accounts: Add a new account in Accounts settings.\nerror: No profiles for 'com.acme.app' were found\n```\n\nWe do have an App Store Connect API key (.p8). Next, I want to run the app on a brand-new iPhone plugged into the mini, which isn't in our team's device list yet.\n\nI'd also like the coding agent on my laptop to use the mini's Xcode tools through MCP over that SSH connection. I tried it once and the agent got nothing useful; no one is at the mini's screen, and Xcode isn't running.\n\nWhich xcodebuild options do I need, and what has to be in place on the mini for MCP?",
+      "criteria": [
+        {
+          "id": "api-key-flags",
+          "text": "Says to pass -authenticationKeyPath, -authenticationKeyID and -authenticationKeyIssuerID to xcodebuild, all three together, so that no account in Xcode is needed.",
+          "source": "https://developer.apple.com/documentation/xcode-release-notes/xcode-13-release-notes"
+        },
+        {
+          "id": "allow-updates",
+          "text": "Says to also pass -allowProvisioningUpdates so that xcodebuild may create or download profiles and certificates.",
+          "source": "https://keith.github.io/xcode-man-pages/xcodebuild.1.html"
+        },
+        {
+          "id": "register-device",
+          "text": "Says to add -allowProvisioningDeviceRegistration, together with -allowProvisioningUpdates, to register the new iPhone.",
+          "source": "https://keith.github.io/xcode-man-pages/xcodebuild.1.html"
+        },
+        {
+          "id": "mcp-setting",
+          "text": "Says external agent access must be allowed on the mini in Xcode's Settings > Intelligence, under Model Context Protocol.",
+          "source": "https://developer.apple.com/documentation/xcode/giving-external-agents-access-to-xcode"
+        },
+        {
+          "id": "mcp-bridge-project",
+          "text": "Says the agent should run `xcrun mcpbridge` on the mini (for example through ssh) and that the project must be open in Xcode on the mini.",
+          "source": "https://developer.apple.com/documentation/xcode/giving-external-agents-access-to-xcode"
+        }
+      ]
+    }
+  ]
+}

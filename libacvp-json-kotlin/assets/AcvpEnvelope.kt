@@ -47,6 +47,7 @@ data class VectorSetHeader(
     val algorithm: String,
     val mode: String? = null,
     val revision: String? = null,
+    val isSample: Boolean? = null,
     val testGroups: List<JsonObject>,
 )
 
@@ -102,6 +103,7 @@ fun decodeVectorSetHeader(value: JsonObject): VectorSetHeader {
 fun codecKey(header: VectorSetHeader): VectorCodecKey =
     VectorCodecKey(header.algorithm, header.mode, header.revision)
 
+// Bit-oriented vectors left-align the last partial byte, so hex covers ceil(bitLength / 8) bytes.
 fun requireHex(value: String, bitLength: Long, allowEmpty: Boolean = false): String {
     require(bitLength >= 0) { "bit length must be nonnegative" }
     require(value.isNotEmpty() || allowEmpty) { "hex value must not be empty" }
@@ -109,8 +111,13 @@ fun requireHex(value: String, bitLength: Long, allowEmpty: Boolean = false): Str
         "hex value contains non-ASCII-hex characters"
     }
     require(bitLength <= Int.MAX_VALUE.toLong() * 4L) { "hex value exceeds local size limit" }
-    require(value.length.toLong() * 4L == bitLength) {
+    require(value.length.toLong() == (bitLength + 7L) / 8L * 2L) {
         "hex length does not match declared bit length"
+    }
+    val unusedBits = ((8L - bitLength % 8L) % 8L).toInt()
+    if (unusedBits > 0) {
+        val lastByte = value.takeLast(2).toInt(16)
+        require(lastByte and ((1 shl unusedBits) - 1) == 0) { "unused low bits must be zero" }
     }
     return value
 }
@@ -135,6 +142,7 @@ private fun JsonObject.stringOrNull(name: String): String? {
     return if (value.isString) value.content else null
 }
 
+// NIST vector sets also carry isSample, so vsId must rule out metadata.
 private fun JsonObject.isLibacvpMetadata(): Boolean =
-    "url" in this || "jwt" in this || "vectorSetUrls" in this ||
-        (this["isSample"] as? JsonPrimitive)?.booleanOrNull != null
+    "vsId" !in this && ("url" in this || "jwt" in this || "vectorSetUrls" in this ||
+        (this["isSample"] as? JsonPrimitive)?.booleanOrNull != null)

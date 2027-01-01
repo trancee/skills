@@ -10,131 +10,75 @@ metadata:
   sourceVersion: "KSP 2.3.16@e05a7d250c6d7765e49f060cf534a9a24d3f3f95"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-30T22:40:37+02:00"
-  updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-22T19:03:24+01:00"
+  updatedBy: "github-copilot/claude-opus-5.6"
+  updatedAt: "2027-01-01T16:29:27+01:00"
 ---
 
-# Kotlin Symbol Processing
+# KSP
 
 ## Purpose
 
-Configure, author, migrate, or debug KSP processors that read Kotlin/Java declarations and emit Kotlin, Java, or resource files. Prove provider wiring, generated consumer behavior, and clean/incremental equivalence.
+Apply KSP processors or write them. Use `kotlinpoet` for emitting Kotlin source and `kotlin-gradle` for unrelated build problems.
 
 ## Prerequisites
 
-Check the selected KSP2 release against KGP, Gradle, JDK, and AGP for Android. Identify the JVM-hosted processor, each consuming compilation, and capable hosts for target verification. The project inspector needs Python 3.11+.
+KSP versions have been independent of Kotlin since 2.3.0; the old `<kotlin>-<ksp>` format is gone and so is KSP1. Remove `ksp.useKSP2`.
+
+| Since | Requires |
+| --- | --- |
+| [2.3.15](https://github.com/google/ksp/releases/tag/2.3.15) | Gradle 8.13+, KGP 2.2.10+; on Android AGP 8.12.0+, or 9.0.0-alpha14+ with built-in Kotlin |
+| [2.3.12](https://github.com/google/ksp/releases/tag/2.3.12) | AGP 8.12.0+ announced as the minimum |
+
+Kotlin itself may need more: 2.5.0 requires Gradle 8.14+. Processor authors need Kotlin 2.2+ to compile against the current KSP API. Skip 2.3.13, where library symbols vanish during concurrent runs ([google/ksp#3286](https://github.com/google/ksp/issues/3286), fixed in 2.3.14).
 
 ## Limitations
 
-KSP reads declarations, types and annotations, and generates separate files without modifying source inputs or language semantics. For expression/statement internals use compiler tooling. Java-only processors need explicit KSP support to migrate; runtime reflection and generic Gradle tuning are separate work.
+KSP sees declarations and types, never statements or expressions, and it can only add files, not edit them. Passing on JVM proves nothing about the other targets a processor serves. A Java annotation processor works under KSP only if the library ships a KSP version.
 
-## Step 1: Define the processing contract
+## Gradle configurations
 
-1. DEFINE consume processor | author processor | generated API change | incremental defect | multi-round dependency | JVM/Android/KMP target | kapt/KSP1 migration | task/provider failure.
-2. IDENTIFY annotation/input symbols, generated files and package/names, owning modules, target compilations/variants, processor options, public API/ABI impact, downstream consumers, Kotlin/KSP/KGP/AGP/Gradle versions, and clean/incremental test matrix.
-3. READ the current [KSP overview](https://kotlinlang.org/docs/ksp-overview.html), [latest release](https://github.com/google/ksp/releases/latest), and relevant branch reference before changing setup/API.
-4. ROUTE general Kotlin source to `kotlin-development`, build/toolchain ownership to `kotlin-gradle`, KMP hierarchy/targets to `kotlin-multiplatform`, and exact external API lookup to `kotlin-api-reference`.
+- **Multiplatform:** never use plain `ksp(...)`. It was deprecated in 2.3.10 and has failed the build since 2.3.12 with `The 'ksp' configuration is deprecated in Kotlin Multiplatform projects. Please use target-specific configurations like 'kspJvm' instead.` `ksp.allow.all.target.configuration=true` turns that back into a warning for a migration. Plain `ksp` is still correct in single-platform modules.
+- Names follow the target, not the source set: `kspJvm` (not `kspJvmMain`), `kspJvmTest`, `kspIosArm64`. Android KMP tests use `kspAndroidHostTest` and `kspAndroidDeviceTest`. `kspCommonMainMetadata` processes common code only.
+- A KSP task exists only where a processor is configured. A custom target name changes the suffix, so list them with `./gradlew :module:dependencies`.
+- Do not add `build/generated/ksp` as a source directory. KSP registers its output, and adding it again causes duplicate classes or stale files.
+- Common-code output generated again in every intermediate source set: try the experimental `ksp.experimental.metadata.own.sources.only=true`. Upstream sources stay resolvable but leave `getAllFiles()`.
+- AGP built-in Kotlin reporting an implicit dependency on KSP output is fixed in [2.3.16](https://github.com/google/ksp/releases/tag/2.3.16). Update before wiring tasks by hand.
+- Before 2.3.16, the coroutines bundled with KSP could override the version a processor declared, causing linkage errors. 2.3.16 removes it from the classpath, so a processor that uses coroutines should declare them itself.
+- KSP runs in the Gradle daemon. Set its heap with `org.gradle.jvmargs` and debug with `-Dorg.gradle.debug=true`.
 
-Completion: inputs, outputs, processor/consumer owners, target configurations, round/incremental behavior, and verification artifacts are explicit.
+Example, one processor on two targets:
 
-## Step 2: Inspect current KSP wiring
+```kotlin
+dependencies {
+    add("kspJvm", project(":processor"))
+    add("kspIosArm64", project(":processor"))
+}
+```
 
-RUN the [project inspector](#available-scripts). Confirm applied plugin/version/aliases, KSP2/KSP1 properties, processor API dependencies, `ksp*` configurations, KMP/Android targets/variants, `ksp { arg(...) }` options, processor/provider/service registrations, generated outputs, dependency declarations, validation/deferral, resolution entry points, incremental settings/logs, kapt coexistence, and manual generated-source wiring.
+## Rounds
 
-Completion: every processor dependency maps to one intended compilation/task and every provider maps to one service entry.
+- From the second round on, `getSymbolsWithAnnotation` and `getNewFiles` cover only newly generated files plus symbols you deferred; `getAllFiles` still returns everything. So a registry must collect names across rounds and be written once in `finish()`. [Multi-round processing](https://kotlinlang.org/docs/ksp-multi-round.html).
+- KSP symbols, types and resolvers are valid for one round. Keep only names, paths and options in processor fields.
+- Return symbols from `process()` only when another generated file could complete them. Errors in classpath types or bad user input never resolve; log those at the offending node.
+- Creating the same package, file name and extension twice fails.
+- `validate()` checks more than most processors need, and can defer a symbol for an unrelated broken type. Check the specific types you use.
 
-## Step 3: Configure a consumer
+## Incremental builds
 
-READ `references/setup-consumers.md`.
+- `aggregating = false`: the output depends only on the files passed to `Dependencies`. `aggregating = true`: any new or changed file can affect it.
+- Example: one adapter per annotated class is isolating, with its source file passed in. A registry of all adapters is aggregating even though it is one file. Marking the registry as isolating compiles, then leaves removed adapters in it.
+- To find the cause of stale or excessive output, set `ksp.incremental.log=true` and read `kspDirtySet.log` and `kspSourceToOutputs.log` in `build/kspCaches/<source set>/logs/`. Then compare an incremental output tree with a clean one.
+- Since 2.3.14, an incremental run with no dirty files skips the processor. Do not rely on its side effects.
+- Since 2.3.16, `ksp.classloader.cache.processors` is on by default, so static state in a processor is shared between modules in a build. Set it to `false` to confirm such a bug, then move the state into the processor instance.
+- Since 2.3.16, changing a library's top-level function, property or `const val` reprocesses affected files.
+- `ksp.project.isolation.enabled=true` forces the output registration used with isolated projects. `ksp.experimental.psi.resolution` is experimental and can crash.
 
-1. APPLY `com.google.devtools.ksp` only to modules that run processors; use current KSP2 version independently from Kotlin, then verify their compatibility by build.
-2. ADD processor artifacts to the exact configuration: `ksp`/`kspTest` for single-platform, Android variant configurations where required, and `ksp<Target>`/`ksp<Target>Test` for KMP.
-3. AVOID global `ksp` in KMP; add each required target explicitly. Use `ksp.allow.all.target.configuration=true` only as a temporary migration diagnostic.
-4. PASS stable processor options through `ksp { arg(key, value) }`; keep secrets and machine-specific absolute paths out of task inputs/generated files.
-5. LET KSP register generated sources; remove manual `build/generated/ksp` source-set wiring unless an exact tool/version requirement proves it necessary.
+## Processor upgrades
 
-Completion: only intended compilations run KSP, generated sources compile automatically, and task/configuration names match Gradle output.
+Read [backing fields and context parameters](references/processor-api.md) when a processor handles field annotations, Java fields or context parameters. Also check these when upgrading:
 
-## Step 4: Structure annotations and processor modules
-
-1. KEEP runtime/source annotations in a small dependency usable by consumers; keep the processor implementation in a JVM-hosted artifact depending on `com.google.devtools.ksp:symbol-processing-api`.
-2. IMPLEMENT one or more `SymbolProcessorProvider` classes that construct processors from `SymbolProcessorEnvironment`. For backing fields/context parameters, initialize one immutable `apiFeatures` per processor and share it with visitors as described in `references/processor-api.md`; do not use deprecated registration for current code.
-3. REGISTER every provider by fully qualified name in `META-INF/services/com.google.devtools.ksp.processing.SymbolProcessorProvider`.
-4. KEEP processor implementation/compiler internals off consumer runtime classpaths; publish annotations/runtime helpers separately when needed.
-5. VERSION generated API/schema behavior deliberately; a processor upgrade can be a source/binary compatibility change for consumers.
-
-Completion: provider discovery, artifact/classpath boundaries, and generated API versioning are deterministic.
-
-## Step 5: Discover and validate symbols
-
-READ `references/processor-api.md`.
-
-1. START from `Resolver.getSymbolsWithAnnotation()` or another narrow root API; use `getAllFiles()` only when the output truly depends on all files.
-2. FILTER cheap syntax/name/kind data before calling `resolve()`; type resolution is explicit and costly.
-3. HANDLE null qualified/containing declarations, Java/Kotlin differences, type aliases, variance/star projections, nullability, error types, expect/actual, and local declarations according to the processor contract. With context parameters enabled, read function/property `contextParameters` separately from value parameters and allow a null context-parameter name.
-4. VALIDATE exactly the symbols/types required for generation. DEFER only source symbols whose missing/error information can be supplied by a later generated round.
-5. REPORT user-actionable diagnostics with `KSPLogger` attached to the offending symbol where possible; reserve exceptions for processor defects.
-
-Completion: accepted/rejected/deferred input behavior is specified for every supported declaration/type shape.
-
-## Step 6: Generate files with correct ownership
-
-READ `references/code-generation.md`.
-
-1. DERIVE package/file/member names deterministically from stable symbol identity; escape identifiers and render types with tested Kotlin/Java syntax.
-2. CREATE files only through `CodeGenerator`; generate each path once per processing invocation and close/use every stream.
-3. DECLARE `Dependencies(aggregating = false, sources...)` for outputs affected only by stated roots; declare aggregating output when any member of a wider set can change it.
-4. PASS every originating `KSFile` that contributes directly. Rely on KSP resolution tracing for transitive symbol dependencies instead of attaching unrelated files.
-5. SORT symbols/members/imports before emission, normalize line endings/encoding, avoid timestamps/absolute paths/random IDs, and make identical inputs byte-identical.
-6. GENERATE compilable typed code instead of reflection/string lookups; preserve visibility/generics/nullability/modifiers required by the contract.
-
-Completion: output bytes/path and incremental ownership are stable and no stale/duplicate output survives source removal/change.
-
-## Step 7: Handle multiple rounds and processor lifecycle
-
-READ `references/rounds-incremental.md`.
-
-1. PROCESS only symbols visible in the current round; return unprocessable source symbols from `process()` for the next round.
-2. DO NOT cache/reuse `KSNode`, `KSType`, or resolution results across rounds; resolution can change after generated files appear.
-3. KEEP stable processor-owned metadata keyed by immutable names/paths only, and prevent duplicate generation across rounds.
-4. END deferral when requirements become available or emit a precise error; a no-new-files round terminates and remaining deferred symbols fail.
-5. USE `finish()` only after successful processing and `onError()` for cleanup after errors; never publish partial aggregate state on failure.
-
-Completion: generated-to-generated dependencies converge, unresolved inputs fail clearly, and processor state cannot leak stale symbols across rounds.
-
-## Step 8: Preserve incrementality and performance
-
-1. KEEP `ksp.incremental=true` and build cache enabled in normal builds; disable only to isolate a reproduced defect.
-2. CLASSIFY each output from its real dependency set—not desired performance. One global registry/schema is aggregating; per-symbol adapters are usually isolating.
-3. MINIMIZE root queries/type resolution and avoid scanning classpath/packages without contract need.
-4. REPRODUCE clean then incremental add/change/remove/rename cases; inspect `kspDirtySet.log`, `kspSourceToOutputs.log`, and dependency graph when results diverge.
-5. TREAT Gradle-daemon heap/time as processor evidence in KSP2; profile only after output correctness/incrementality pass.
-
-Completion: incremental outputs equal clean outputs byte-for-byte across the mutation matrix and unaffected work stays avoided.
-
-## Step 9: Configure KMP and Android variants
-
-READ `references/multiplatform-android.md`.
-
-1. ADD the processor to each target/compilation that needs generated code; target name becomes configuration name without `Main` (`jvm` -> `kspJvm`).
-2. ADD test/Android host/device/build-type/flavor processors only to their exact derived configurations.
-3. USE `kspCommonMainMetadata` only when common metadata processing is the intended producer; verify how generated common output reaches each platform compilation.
-4. ASSERT processor behavior/platform info for JVM, JS, Native, Wasm, and Android separately; a JVM run does not prove portable generated code.
-5. RUN host-capable target tasks and record unavailable native targets rather than treating skipped tasks as passes.
-
-Completion: each generated file is produced once in the correct source set/variant and compiles on every consuming target.
-
-## Step 10: Test, migrate, and report
-
-READ `references/testing-migration.md`.
-
-1. TEST processor/provider discovery, options, diagnostics, generated bytes/API, compilation/runtime use, multiple rounds, clean/incremental equivalence, and source removal.
-2. RUN the actual `ksp*` task followed by affected compile/test/package tasks; inspect generated files under the task's output directory.
-3. MIGRATE kapt processor-by-processor only where the library supports KSP; remove that processor's kapt dependency/config and migrate changed generated APIs/callers.
-4. MIGRATE from KSP1 to current KSP2; remove old `<kotlin>-<ksp>` versions and obsolete `ksp.useKSP2` toggles after verifying behavior differences.
-5. COPY `assets/ksp-report.md`; fill versions, modules/configurations, providers/options, inputs/outputs, rounds, dependency classification, incremental matrix, diagnostics, and limitations.
-
-Completion: clean/incremental/consumer tests pass, obsolete KSP/kapt/manual-generated-source paths are removed, and generated API changes are accounted for.
+- 2.3.14: an annotation used with no arguments still lists its vararg parameter in `arguments`, and array defaults in `defaultArguments` no longer fall back to an empty array on the JVM only.
+- 2.3.16: compiled Java library files and their annotations report `Origin.JAVA_LIB`. A filter on `Origin.JAVA` alone now skips them.
 
 ## Available Scripts
 
@@ -145,19 +89,3 @@ Run from the skill package; `--root` points to the target repository.
 | Script | When to run | Command |
 | --- | --- | --- |
 | `scripts/inspect-project.py` | Identify KSP plugin/compilation wiring, providers, generated output, and round or incremental risk sites. | `python3 scripts/inspect-project.py --root path/to/target-project --json` |
-
-## Examples
-
-With annotated inputs `A.kt` and `B.kt`, mark each generated adapter isolating and the registry listing both adapters aggregating. After removing `B.kt`, an incremental build must remove its adapter and regenerate the registry without `B`. Compare generated paths and bytes to a clean build of the reduced input, then compile the consumer.
-
-## Troubleshooting
-
-- `ksp-… is too old for kotlin-…` -> select a current KSP2 release compatible with the Kotlin/KGP tuple; do not suppress the compatibility check.
-- Processor never runs -> verify plugin application, exact `ksp*` configuration, processor artifact, provider service file path/content, and task dependencies.
-- Provider not found -> package `META-INF/services/com.google.devtools.ksp.processing.SymbolProcessorProvider` with the provider's fully qualified name and inspect the processor JAR.
-- Generated symbol unresolved -> validate/defer the originating source symbol, return it from `process()`, and ensure a processor generates the dependency in a later round.
-- `FileAlreadyExistsException`/duplicate output -> make generation identity stable and generate each path once across all rounds/processors.
-- Incremental output stale/missing -> fix `Dependencies` roots/aggregating classification and resolution entry points; compare clean/add/change/remove logs.
-- Processor sees no KMP target -> use `ksp<Target>` rather than global `ksp`, then verify derived configuration/task names.
-- KSP2 OOM/debugging issue -> tune/debug the Gradle daemon (`org.gradle.jvmargs`, `-Dorg.gradle.debug=true`), not the removed compiler-daemon KSP1 path.
-- Need expression body/source rewrite -> KSP cannot provide it; redesign around declarations/types or use a reviewed compiler plugin.

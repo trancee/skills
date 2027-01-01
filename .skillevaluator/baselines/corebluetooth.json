@@ -4,22 +4,16 @@
   "rules": [],
   "fingerprints": [
     {
-      "hash": "sha256:775a31df8331d8289f53879a048f62ebaf365550ded6edfd5f902d015bc77885",
+      "hash": "sha256:d9b487d009539b001eebedde13c28f0b9778df30954a4290f0aab4da11aeba93",
       "rule_id": "LP3",
       "file": "SKILL.md",
       "reason": "The inspector reads local project configuration and reports metadata. Normal tool approvals still apply."
     },
     {
-      "hash": "sha256:22cb7bac899ac96be5890772eb717a94b3c657b64004dea5801395f80a1f6766",
+      "hash": "sha256:0a4b0e70851627f9ec0752aa6e0cadf027adef78df2e3c1cc3c5a0c041cbcfd7",
       "rule_id": "RA2",
       "file": "SKILL.md",
       "reason": "The plist is the app’s privacy configuration, not an agent startup registration."
-    },
-    {
-      "hash": "sha256:b2e00e7555c78f03c09734d900c48aefd405f95b4eaefbe1ddd0e071c932f0c4",
-      "rule_id": "RA2",
-      "file": "references/platform-contracts.md",
-      "reason": "The plist configures Core Bluetooth permissions for the app, not agent persistence."
     },
     {
       "hash": "sha256:464a14e15cd6708e92fc90adc9d4fa301039a58bc79ebd3bf3af5209f900d2d5",

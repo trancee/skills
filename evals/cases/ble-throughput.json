@@ -1,0 +1,67 @@
+{
+  "skill": "ble-throughput",
+  "cases": [
+    {
+      "id": "dev",
+      "prompt": "We stream sensor data from a peripheral as GATT notifications. Link settings reported by the stack: LE 2M PHY, ATT MTU 517, connection interval 30 ms, encryption off. Marketing wants \"2 Mbit/s\" on the data sheet because that is the PHY rate. We measure about 1.1 Mbit/s of payload.\n\nTwo things I want to settle. First, notification size: the firmware sends 512-byte values, and someone suggested 495 or 244 instead. What actually goes over the air in each case if data length extension is fully active, and which would you choose? Second, what is a realistic upper limit for payload throughput on this PHY, with the calculation?\n\nOn one older phone we only get a fraction of this even though it reports the same MTU of 517. What should I check there?",
+      "criteria": [
+        {
+          "id": "single-pdu-244",
+          "text": "States that 244 bytes is the largest notification value that fits in a single 251-byte link-layer payload, after 4 bytes of L2CAP header and 3 bytes of ATT header.",
+          "source": "https://www.bluetooth.com/wp-content/uploads/Files/Specification/HTML/Core-54/out/en/low-energy-controller/link-layer-specification.html"
+        },
+        {
+          "id": "512-three-pdus",
+          "text": "States that a 512-byte value is split into three link-layer packets of which the last is almost empty (about 17 bytes).",
+          "source": "https://www.bluetooth.com/wp-content/uploads/Files/Specification/HTML/Core-54/out/en/low-energy-controller/link-layer-specification.html"
+        },
+        {
+          "id": "495-two-pdus",
+          "text": "States that a 495-byte value exactly fills two 251-byte link-layer packets.",
+          "source": "https://www.bluetooth.com/wp-content/uploads/Files/Specification/HTML/Core-54/out/en/low-energy-controller/link-layer-specification.html"
+        },
+        {
+          "id": "ceiling",
+          "text": "Gives a payload ceiling of roughly 1.4 Mbit/s (anything from 1.3 to 1.5) for one-way data on 2M and derives it from packet time plus the inter-frame spaces and the peer's acknowledging packet.",
+          "source": "https://www.bluetooth.com/wp-content/uploads/Files/Specification/HTML/Core-54/out/en/low-energy-controller/link-layer-specification.html"
+        },
+        {
+          "id": "dle-separate",
+          "text": "States that a large MTU does not imply data length extension, and says to check the negotiated link-layer data length on the older phone, which may still be at 27 bytes.",
+          "source": "https://www.bluetooth.com/wp-content/uploads/Files/Specification/HTML/Core-54/out/en/low-energy-controller/link-layer-specification.html"
+        }
+      ]
+    },
+    {
+      "id": "holdout",
+      "prompt": "We need to move 5 MB log files from a BLE device to a phone without loss. Today the device sends them as 244-byte GATT notifications over a normal (non-EATT) connection. Every few transfers the file on the phone is missing chunks, although the sniffer shows every packet was acknowledged on the air. The firmware lead wants to switch to indications \"because they're reliable\"; I'd rather use an L2CAP connection-oriented channel, and hope that it's also much faster.\n\nThe link is 2M PHY with 251-byte data length. Is it even possible to lose notifications that were acknowledged? Which option would you choose, what does it cost in throughput, and what do I have to get right with L2CAP so it doesn't stall?",
+      "criteria": [
+        {
+          "id": "ack-not-delivery",
+          "text": "Explains that link-layer acknowledgement does not guarantee delivery to the app, because a receiver may discard notifications on an ordinary ATT bearer when its buffers overflow.",
+          "source": "https://www.bluetooth.com/wp-content/uploads/Files/Specification/HTML/Core-54/out/en/host/attribute-protocol--att-.html"
+        },
+        {
+          "id": "indications-slow",
+          "text": "Says indications would cut throughput sharply because only one may be outstanding and each must be confirmed before the next.",
+          "source": "https://www.bluetooth.com/wp-content/uploads/Files/Specification/HTML/Core-54/out/en/host/attribute-protocol--att-.html"
+        },
+        {
+          "id": "credit-flow",
+          "text": "Explains that the L2CAP channel is credit-based: the sender may transmit only while it has credits, which prevents receiver overflow.",
+          "source": "https://www.bluetooth.com/wp-content/uploads/Files/Specification/HTML/Core-54/out/en/host/logical-link-control-and-adaptation-protocol-specification.html"
+        },
+        {
+          "id": "credits-replenish",
+          "text": "States that the receiver must keep returning credits as it consumes data, or the transfer stalls when they reach zero.",
+          "source": "https://www.bluetooth.com/wp-content/uploads/Files/Specification/HTML/Core-54/out/en/host/logical-link-control-and-adaptation-protocol-specification.html"
+        },
+        {
+          "id": "speed-similar",
+          "text": "States that L2CAP framing overhead is about the same as for notifications, so the raw speed gain is small and the main benefit is flow control.",
+          "source": "https://www.bluetooth.com/wp-content/uploads/Files/Specification/HTML/Core-54/out/en/host/logical-link-control-and-adaptation-protocol-specification.html"
+        }
+      ]
+    }
+  ]
+}

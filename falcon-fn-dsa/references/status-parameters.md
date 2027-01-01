@@ -1,87 +1,39 @@
-# Status, identity, and parameters
+# Status, sizes and formats
 
-## Normative status
+## Status (checked 2027-01-01)
 
-Keep these identities separate:
+- FIPS 203, 204 and 205 are final. NIST still lists FIPS 206 as in development, and no draft is available.
+- Recheck the [NIST PQC page](https://csrc.nist.gov/projects/post-quantum-cryptography/post-quantum-cryptography-standardization) and the [FIPS index](https://csrc.nist.gov/publications/fips) before any standards claim. If a draft or final FIPS 206 exists, compare it line by line with the pinned code. Do not assume c-fn-dsa guessed correctly.
+- Falcon's specification is v1.2 (2020-01-10). Its corrected reference source is dated 2021-11-01.
 
-| Name | Authority | Current status |
-| --- | --- | --- |
-| Falcon | Falcon specification v1.2, 2020-01-10 | NIST round-3 submission selected as the basis for FN-DSA |
-| Legacy Falcon reference API | Corrected Falcon source dated 2021-11-01 | Historical submission-era API with compressed, padded, and CT formats |
-| FN-DSA | Future FIPS 206 | Upcoming post-quantum signature scheme based on Falcon and currently being defined by NIST |
-| `pornin/c-fn-dsa` | Repository README and pinned commit | Active C implementation reference tracking the anticipated design; explicitly provisional and non-normative |
-| PQClean | Archived repository retirement notice | Retired, read-only, and no longer maintained; not a source for new FN-DSA integration |
+## Sizes
 
-NIST published FIPS 203, 204, and 205 in 2024. NIST has not yet published FIPS 206. Treat final FN-DSA conformance, validation, pure/prehash modes, encodings, and parameter names as unavailable until a normative FIPS 206 publication exists.
+| | `logn` | Level | Public key | Signature |
+|---|---:|---:|---:|---:|
+| Falcon-512, padded | 9 | 1 | 897 bytes | 666 bytes |
+| Falcon-1024, padded | 10 | 5 | 1,793 bytes | 1,280 bytes |
+| c-fn-dsa 512 | 9 | 1 | 897 bytes | 666 bytes |
+| c-fn-dsa 1024 | 10 | 5 | 1,793 bytes | 1,280 bytes |
 
-Refresh before each standards claim:
+c-fn-dsa signing keys are 1,345 and 2,369 bytes, which is 64 bytes more than Falcon v1.2. Falcon's compressed signatures vary in length, and its CT signatures are fixed and larger than padded ones. Take buffer sizes from the library's macros.
 
-1. CHECK the [NIST PQC standardization page](https://csrc.nist.gov/projects/post-quantum-cryptography/post-quantum-cryptography-standardization).
-2. CHECK the [NIST FIPS publication index](https://csrc.nist.gov/publications/fips) for a published FIPS 206.
-3. IF FIPS 206 exists, pin its final publication date/version and replace provisional assumptions with exact algorithms, encodings, tests, and errata.
-4. OTHERWISE, call Falcon v1.2 implementations Falcon and call c-fn-dsa artifacts provisional FN-DSA tied to their exact source revision.
+A Falcon v1.2 signature contains a header with the degree and encoding, a 40-byte salt, the encoded `s2`, and zero padding in padded format. Each polynomial has one valid encoding. Reject negative zero, nonzero unused bits and padding, and trailing data.
 
-NIST IR 8413 selected Falcon while recommending CRYSTALS-Dilithium, now ML-DSA, as the primary signature algorithm to implement. Selection does not itself establish a Falcon deployment profile or FIPS validation.
+## c-fn-dsa from 2026-07-22
 
-## Falcon v1.2 parameters
+Commit `bab31dd5086f` changed the format to the author's best guess of FIPS 206. Source: [README](https://github.com/pornin/c-fn-dsa/blob/1b858880dcac091b5e5f84f0e4d8617c35ba1392/README.md). Changes from Falcon and from earlier versions of this code:
 
-Falcon uses `q = 12289` and `phi = x^n + 1` for power-of-two `n`.
+- Public keys, private keys and hash-to-point sampling are little-endian.
+- Public keys are in NTT format.
+- The maximum signature coefficient is 840, down from 2047.
+- The message is first reduced to a 64-byte `mu`, computed as in ML-DSA. This covers raw, prehashed and external-`mu` signing.
+- `mu` includes a 64-byte SHAKE256 hash of the public key. The private key now stores that hash.
+- Signing draws a new 40-byte seed for each attempt. The key-generation seed is 32 bytes.
+- The base sampler uses 79 random bits instead of 72.
+- SHAKE256x4 support was removed because it broke vector reproducibility.
 
-| Parameter set | `n` | `logn` | NIST level | Encoded public key | Padded signature |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Falcon-512 | 512 | 9 | 1 | 897 bytes | 666 bytes |
-| Falcon-1024 | 1024 | 10 | 5 | 1,793 bytes | 1,280 bytes |
+Later fixes at the reviewed pin: an incorrect `_BitScanForward` call for MSVC (2026-08-27), and a norm-conversion function that builds with emulated floating point need (2026-09-21).
 
-Use these sizes only for the Falcon v1.2 encodings described by the specification/reference API. Compressed signatures are variable length; CT signatures are fixed and larger. Private-key and temporary-buffer sizes come from the exact implementation macros/API, not this table.
+These choices follow a [NIST presentation from September 2025](https://csrc.nist.gov/presentations/2025/fips-206-fn-dsa-falcon). It also previewed randomized-only signing, no export of key seeds, and exact operation order without fused multiply-add. A presentation is not a standard.
 
-The reference API supports `logn` 1 through 10 for research, but values below 9 do not provide the standardized security sets. Reject them in deployed Falcon integrations.
-
-## Falcon signature identity
-
-A Falcon signature encodes:
-
-1. A header identifying degree and encoding family.
-2. A random 40-byte salt/nonce.
-3. The encoded `s2` polynomial.
-4. For padded format, all-zero padding to the exact prescribed size.
-
-Falcon v1.2 tightened decompression to make each polynomial encoding unique. Enforce exact bit length, canonical zero, forbidden coefficient values, zero terminal bits/padding, exact total lengths, and no trailing data.
-
-Bind the following in the containing protocol or key metadata:
-
-- `Falcon-512` versus `Falcon-1024`.
-- Falcon v1.2 versus any future FN-DSA version.
-- Compressed versus padded versus CT signature encoding.
-- Raw-message versus any externally prehashed/custom context construction.
-
-Never infer a complete protocol algorithm solely from key length or signature header.
-
-## Provisional FN-DSA information
-
-FN-DSA is a new upcoming post-quantum signature scheme currently being defined by NIST as part of its Post-Quantum Cryptography Standardization project. It is based on Falcon.
-
-The NIST 2025 FIPS 206 status presentation previewed, but did not standardize:
-
-- Separate pure and prehash variants plus a BUFF transform.
-- Randomized-only signing.
-- NTT-form public keys.
-- Private keys containing `f`, `g`, `F`, and a public-key hash rather than seed export.
-- Discouraged export of cached FFT basis/LDL tree.
-- Explicit LDL leaf checks and modified Gram-Schmidt bound.
-- Added signature infinity-norm restriction.
-- 79 sampler-randomness bits per coefficient.
-- Uniform 40-byte pseudorandom seeds except a 32-byte key-generation seed.
-
-`pornin/c-fn-dsa@1b858880dcac091b5e5f84f0e4d8617c35ba1392` is the active provisional C reference. README: best guess of future FIPS 206; no compatibility promise until version 1.0 after the final standard. The 2026-09-21 commit restores `mqpoly_sqnorm_int_to_signed` for FP-emulated builds. Pin every use; keep provisional keys/signatures/vectors/APIs outside permanent interoperability contracts.
-
-PQClean is archived read-only and explicitly retired. Existing PQClean-derived Falcon code may still be audited as deployed legacy code, but new work should use a maintained source; for provisional FN-DSA implementation study, use pinned c-fn-dsa instead.
-
-## Source map
-
-- Active provisional FN-DSA implementation reference: https://github.com/pornin/c-fn-dsa
-- PQClean retirement notice: https://github.com/PQClean/PQClean
-- Falcon project warning and legacy resources: https://falcon-sign.info/
-- Falcon specification v1.2: https://falcon-sign.info/falcon.pdf
-- NIST selection report: https://csrc.nist.gov/pubs/ir/8413/upd1/final
-- NIST current status: https://csrc.nist.gov/projects/post-quantum-cryptography/post-quantum-cryptography-standardization
-- NIST provisional FIPS 206 presentation: https://csrc.nist.gov/csrc/media/presentations/2025/fips-206-fn-dsa-(falcon)/images-media/fips_206-perlner_2.1.pdf
+Other sources: [Falcon project](https://falcon-sign.info/), [Falcon v1.2](https://falcon-sign.info/falcon.pdf), [PQClean archive notice](https://github.com/PQClean/PQClean)

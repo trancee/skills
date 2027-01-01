@@ -1,0 +1,67 @@
+{
+  "skill": "kotlin-binary-compatibility",
+  "cases": [
+    {
+      "id": "dev",
+      "prompt": "We use the ABI validation built into the Kotlin Gradle plugin, and we're going from Kotlin 2.2.20 to 2.3.20. Current setup in `:api`:\n\n```kotlin\nkotlin {\n  @OptIn(ExperimentalAbiValidation::class)\n  abiValidation {\n    filters {\n      excluded {\n        byNames.add(\"com.acme.internal.*\")\n        annotatedWith.add(\"com.acme.InternalApi\")\n      }\n    }\n  }\n}\n```\n\nCI runs `./gradlew check checkLegacyAbi`, and developers run `updateLegacyAbi`. Two problems: classes in `com.acme.internal.cache` still appear in the dump, and so do classes marked `@InternalApi`, which is declared with `@Retention(AnnotationRetention.SOURCE)`. We also have a `:client` module that we publish and want covered. What should change?",
+      "criteria": [
+        {
+          "id": "task-names",
+          "text": "Replaces `checkLegacyAbi` with `checkKotlinAbi` and `updateLegacyAbi` with `updateKotlinAbi`.",
+          "source": "https://raw.githubusercontent.com/JetBrains/kotlin-web-site/master/docs/topics/whatsnew/whatsnew2320.md"
+        },
+        {
+          "id": "check-runs-it",
+          "text": "States that from 2.3.20 `check` runs the ABI check automatically when validation is enabled, so CI does not need to call it separately.",
+          "source": "https://raw.githubusercontent.com/JetBrains/kotlin-web-site/master/docs/topics/whatsnew/whatsnew2320.md"
+        },
+        {
+          "id": "double-wildcard",
+          "text": "States that `*` does not match across periods, and uses `com.acme.internal.**` to cover subpackages.",
+          "source": "https://raw.githubusercontent.com/JetBrains/kotlin-web-site/master/docs/topics/gradle/gradle-binary-compatibility-validation.md"
+        },
+        {
+          "id": "retention",
+          "text": "States that the annotation filter needs BINARY or RUNTIME retention, and changes `@InternalApi` accordingly.",
+          "source": "https://raw.githubusercontent.com/JetBrains/kotlin-web-site/master/docs/topics/gradle/gradle-binary-compatibility-validation.md"
+        },
+        {
+          "id": "per-module",
+          "text": "States that ABI validation must be enabled in `:client` itself, because each module is configured separately.",
+          "source": "https://raw.githubusercontent.com/JetBrains/kotlin-web-site/master/docs/topics/gradle/gradle-binary-compatibility-validation.md"
+        }
+      ]
+    },
+    {
+      "id": "holdout",
+      "prompt": "We publish two Kotlin libraries and use the Kotlin Gradle plugin's `abiValidation` (Kotlin 2.3.20) on both. All CI runs on Linux.\n\n1. `:core` is multiplatform with `jvm`, `linuxX64` and `iosArm64`. `checkKotlinAbi` passes on Linux. Can I rely on that for the iOS API? I would rather have a red build than miss a break.\n2. `:client` is JVM only. Its published jar has Gson relocated to `com.acme.shaded.gson` during publishing through `maven-publish`, and a public function exposes a Gson type. The dump still shows `com.google.gson`.\n\nWhen `checkKotlinAbi` goes red, a teammate wants CI to run `updateKotlinAbi` and commit the result automatically. Is that OK?",
+      "criteria": [
+        {
+          "id": "ios-inferred",
+          "text": "States that on a host that cannot build the iOS target the plugin infers its ABI changes from the available targets, so a pass on Linux is not a real check of the iOS ABI.",
+          "source": "https://raw.githubusercontent.com/JetBrains/kotlin-web-site/master/docs/topics/gradle/gradle-binary-compatibility-validation.md"
+        },
+        {
+          "id": "fail-unsupported",
+          "text": "Gives `keepLocallyUnsupportedTargets.set(false)` as the setting that makes the check fail when a target is unsupported on the host.",
+          "source": "https://raw.githubusercontent.com/JetBrains/kotlin-web-site/master/docs/topics/gradle/gradle-binary-compatibility-validation.md"
+        },
+        {
+          "id": "needs-apple-host",
+          "text": "States that with that setting `checkKotlinAbi` will fail on the Linux runners for `:core`, so the check has to run on a host that can build iOS, such as macOS.",
+          "source": "https://raw.githubusercontent.com/JetBrains/kotlin-web-site/master/docs/topics/gradle/gradle-binary-compatibility-validation.md"
+        },
+        {
+          "id": "published-artifacts",
+          "text": "States that dumps come from compilation output by default, and sets `binariesSource` to `MAVEN_PUBLICATIONS` for `:client` so that the relocated jar is checked.",
+          "source": "https://raw.githubusercontent.com/JetBrains/kotlin-web-site/master/docs/topics/gradle/gradle-binary-compatibility-validation.md"
+        },
+        {
+          "id": "no-auto-update",
+          "text": "Advises against updating the dump automatically when the check fails, because the reference should only be updated after someone has confirmed the change is compatible or intended.",
+          "source": "https://raw.githubusercontent.com/JetBrains/kotlin-web-site/master/docs/topics/gradle/gradle-binary-compatibility-validation.md"
+        }
+      ]
+    }
+  ]
+}

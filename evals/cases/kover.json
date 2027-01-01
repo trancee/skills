@@ -1,0 +1,67 @@
+{
+  "skill": "kover",
+  "cases": [
+    {
+      "id": "dev",
+      "prompt": "Our Gradle build has `:app`, `:domain` and `:data`, all Kotlin/JVM. Most of the tests for `:domain` are in `:app`. I applied Kover 0.9 to the root project only:\n\n```kotlin\n// root build.gradle.kts\nplugins { id(\"org.jetbrains.kotlinx.kover\") version \"0.9.11\" }\nkover {\n  reports { verify { rule { minBound(70) } } }\n}\n```\n\nThe root report is empty. When I tried applying it in `:domain` as well, `:domain:koverHtmlReport` showed 0%. I need one combined report, and CI must fail if any single class drops below 70% branch coverage. What should the build files look like, and which tasks should CI run?",
+      "criteria": [
+        {
+          "id": "apply-everywhere",
+          "text": "Applies the Kover plugin in `:app`, `:domain` and `:data`, as well as in the project that produces the combined report.",
+          "source": "https://raw.githubusercontent.com/Kotlin/kotlinx-kover/main/kover-gradle-plugin/docs/index.md"
+        },
+        {
+          "id": "merge-dependencies",
+          "text": "Adds `kover(project(...))` dependencies for the three modules in the project that produces the combined report.",
+          "source": "https://raw.githubusercontent.com/Kotlin/kotlinx-kover/main/kover-gradle-plugin/docs/index.md"
+        },
+        {
+          "id": "class-grouping",
+          "text": "Sets `groupBy = GroupingEntityType.CLASS` on the rule, because by default it applies to the application as a whole.",
+          "source": "https://raw.githubusercontent.com/Kotlin/kotlinx-kover/main/kover-gradle-plugin/docs/index.md"
+        },
+        {
+          "id": "branch-unit",
+          "text": "Sets the coverage unit to `BRANCH`, because the default is line coverage.",
+          "source": "https://raw.githubusercontent.com/Kotlin/kotlinx-kover/main/kover-gradle-plugin/docs/index.md"
+        },
+        {
+          "id": "rooted-tasks",
+          "text": "Tells CI to use full task paths such as `:koverVerify` and `:koverHtmlReport`, not the short names.",
+          "source": "https://raw.githubusercontent.com/Kotlin/kotlinx-kover/main/kover-gradle-plugin/docs/index.md"
+        }
+      ]
+    },
+    {
+      "id": "holdout",
+      "prompt": "Android app module with Kover 0.9. This is the relevant config:\n\n```kotlin\nkover {\n  currentProject {\n    instrumentation { excludedClasses.add(\"com.acme.NativeBridge\") }\n  }\n  reports {\n    filters { excludes { annotatedBy(\"com.acme.Generated\") } }\n    variant(\"release\") {\n      filters { excludes { classes(\"*_Factory\") } }\n    }\n  }\n}\n```\n\nI excluded `NativeBridge` because instrumenting it broke our unit tests. Questions about the release report: `NativeBridge` shows up at 0% and drags the total down. Classes marked `@Generated` are back in the report, although they are missing from the debug one. And our Espresso tests cover most of the UI, but those screens show as uncovered. How do I fix each of these?",
+      "criteria": [
+        {
+          "id": "instrumentation-vs-report",
+          "text": "States that excluding a class from instrumentation only stops it being measured and leaves it in the report at 0%.",
+          "source": "https://raw.githubusercontent.com/Kotlin/kotlinx-kover/main/kover-gradle-plugin/docs/index.md"
+        },
+        {
+          "id": "exclude-bridge-report",
+          "text": "Adds `com.acme.NativeBridge` to the report filter excludes as well, in a way that applies to the release report.",
+          "source": "https://raw.githubusercontent.com/Kotlin/kotlinx-kover/main/kover-gradle-plugin/docs/index.md"
+        },
+        {
+          "id": "variant-replaces",
+          "text": "States that the filters on the `release` variant completely replace the common filters, which is why the `@Generated` exclusion is lost.",
+          "source": "https://raw.githubusercontent.com/Kotlin/kotlinx-kover/main/kover-gradle-plugin/docs/index.md"
+        },
+        {
+          "id": "append-or-repeat",
+          "text": "Restores the `@Generated` exclusion for release by using `filtersAppend` or by repeating it in the variant's filters.",
+          "source": "https://raw.githubusercontent.com/Kotlin/kotlinx-kover/main/kover-gradle-plugin/docs/index.md"
+        },
+        {
+          "id": "no-device-tests",
+          "text": "States that Kover cannot collect coverage from on-device tests such as Espresso, so those screens need local unit tests or another coverage tool.",
+          "source": "https://raw.githubusercontent.com/Kotlin/kotlinx-kover/main/kover-gradle-plugin/docs/index.md"
+        }
+      ]
+    }
+  ]
+}

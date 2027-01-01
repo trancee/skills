@@ -1,161 +1,81 @@
 ---
 name: ble-protocol-stack
 description: "Designs BLE interoperability. Use for GAP roles/discovery, GATT schemas/cache/CCCDs, ATT procedures/MTU, EATT or L2CAP CoC. Don't use for Bluetooth Classic, LE Audio, PHY tuning or platform UI."
-compatibility: "Bluetooth Core 6.3; 6.2 GAP/GATT/ATT/L2CAP baseline retained. Platform/controller APIs expose subsets and may synthesize attributes. Verify mandatory updates, assigned numbers, profiles, and platform behavior for the claimed version. Schema validator requires Python 3.11+."
+compatibility: "Bluetooth Core 6.3 host rules, also valid for 6.2. Platforms and controllers expose subsets. The schema validator needs Python 3.11+."
 metadata:
   category: "bluetooth"
   author: "Philipp Grosswiler"
   tags: "ble-gatt"
-  source: "https://argenox.com/blog/understanding-ble-gap-gatt-and-l2cap"
-  sourceVersion: "Bluetooth Core 6.3 adopted; Vol 3 Part F §§3.3.2 and 3.4.6; 6.2 retained as a supported baseline"
+  source: "https://www.bluetooth.com/specifications/specs/core-specification-6-3/"
+  sourceVersion: "Bluetooth Core 6.3, Vol 3 Parts A, F and G, read 2027-01-01"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-30T22:55:25+02:00"
-  updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-22T19:03:24+01:00"
+  updatedBy: "github-copilot/claude-opus-5.6"
+  updatedAt: "2027-01-01T16:03:17+01:00"
 ---
 
 # BLE Protocol Stack
 
 ## Purpose
 
-Define and validate the cross-platform BLE contract: GAP discovery and roles, GATT schema and cache, ATT procedures and security, and fixed/EATT bearers or L2CAP credit-based channels. Diagnose the layer that owns an interoperability failure rather than treating a platform callback as the wire contract.
+Define and check the BLE contract two devices share, independent of platform: advertising and roles, GATT schema and caching, ATT procedures, EATT, and L2CAP credit-based channels. Use it to find which layer owns an interoperability fault.
 
 ## Prerequisites
 
-- Identify peer, host, controller, profile and Core versions; start with adopted Bluetooth Core 6.3 and the retained 6.2 baseline. Check mandatory updates and assigned numbers for the claimed profile.
-- Use Python 3.11+ for the schema validator and authorized physical peers for interoperability claims. Capture host or air evidence when API callbacks cannot establish the wire outcome.
+- Know each peer's host, controller, profile and Core version. Python 3.11+ runs the validator.
+- Interoperability claims need physical peers, and an HCI or air capture where the platform API hides the wire result.
 
 ## Limitations
 
-A logical schema pass does not validate encoded advertisements or negotiated runtime capabilities. Platforms expose subsets of Core features, may generate descriptors, and may not expose EATT bearer scheduling, raw ATT errors, or CoC credits directly.
+The validator checks a logical schema. It does not check encoded advertising bytes, a running database or negotiated capabilities. Mobile platforms expose only part of Core: they may create CCCDs themselves and hide EATT scheduling, raw ATT errors or CoC credits.
 
 ## Available Scripts
 
 Finn code mode: if `run_script` lists `bash`, set `code` to `bash(command=...)` with the shell example and its required working directory. Otherwise use the CLI directly. Stop on denial.
 
-Run from the skill root and point to the schema file. Omit `--json` for a text summary. Exit `0` means valid, `1` means schema violations, and `2` means input could not be read or parsed (or arguments were invalid).
+Run from the skill root and point to the schema file. Omit `--json` for a text summary. Exit `0` means valid, `1` means schema violations, and `2` means the input could not be read or parsed (or arguments were invalid).
 
 | Script | Use | Command |
 | --- | --- | --- |
 | `scripts/validate-schema.py` | Check the logical roles, advertising declarations, GATT database and optional L2CAP channels. | `python3 scripts/validate-schema.py path/to/gatt-schema.json --json` |
 
-## Step 1: Define the protocol contract
+Start from [assets/gatt-schema.json](assets/gatt-schema.json).
 
-1. DEFINE advertising/discovery | connection lifecycle | GATT database | client procedure | notification/indication | caching/versioning | ATT bearer/EATT | L2CAP CoC | interoperability defect.
-2. IDENTIFY GAP roles, Link Layer central/peripheral, GATT client/server per procedure, service owner, peer/platform/controller/stack/Core/profile versions, UUID namespace, value schemas, permissions/security levels, cache policy, ATT bearers, L2CAP channels, failure/reconnect behavior, and compatibility matrix.
-3. READ `references/layers-roles.md`, then the identified Core 6.3 GAP/GATT/ATT/L2CAP sections for the change; retained 6.2 host semantics are unchanged in scope.
-4. SEPARATE roles: central/peripheral controls link establishment; client/server controls each GATT procedure. Either connected peer can be client, server, or both.
-5. ROUTE Apple platform mechanics to `corebluetooth`, Android GATT client/platform mechanics to `android-ble`, Android local GATT server mechanics to `android-ble-gatt-server`, Android RFCOMM/LE CoC socket mechanics to `android-bluetooth-sockets`, PHY/DLE/interval/throughput tuning to `ble-throughput`, and application cryptographic handshakes to `noise-protocol`.
+## Contract rules
 
-Completion: roles, discovery/connection flow, logical schema, wire procedures, security/cache/channel ownership, and target matrix are explicit.
+- Central/peripheral describes the link; client/server describes each GATT procedure. Either device can be client, server or both.
+- Legacy advertising and scan response hold 31 bytes each, including two bytes of overhead per AD structure. Keep a legacy advertisement if older scanners matter.
+- Names, addresses and RSSI are hints, not identity. Advertising is public and replayable; put no secrets or authorization in it. Put a version byte in custom manufacturer or service data.
+- Use 16-bit UUIDs only as [assigned by the SIG](https://www.bluetooth.com/specifications/assigned-numbers). Vendor definitions use 128-bit UUIDs.
+- A property says which procedure exists; a permission says who may use it. Define both, and the error returned.
+- Each notify or indicate characteristic has one CCCD (`0x2902`), however many bearers exist. Its value is per client: kept for bonded clients, reset to zero for others.
+- A value holds at most 512 bytes. Specify byte order, units, range, "no data" value and version. Larger objects need an application transfer protocol.
+- Handles belong to one server's current database. Give attributes logical IDs; never ship hard-coded handles.
 
-## Step 2: Model and validate the logical schema
+For prepared writes, caching, EATT or CoC, read [references/wire-rules.md](references/wire-rules.md).
 
-1. COPY `assets/gatt-schema.json`; replace examples with the product's GAP advertisement, GATT database, and optional LE credit-based channels.
-2. ASSIGN stable logical IDs distinct from runtime attribute handles; handles are server-instance bindings discovered by clients.
-3. USE 16-bit UUIDs only for Bluetooth SIG-assigned definitions and 128-bit UUIDs for vendor definitions. Verify every SIG UUID/profile against [Assigned Numbers](https://www.bluetooth.com/specifications/assigned-numbers) and its profile specification.
-4. DEFINE each value's byte length, encoding, byte order, units/scaling/range/sentinel/version, properties, permissions, subscription security, and error behavior.
-5. RUN the schema validator on the adapted schema, then verify actual encoded advertisements and platform attribute publication independently.
+## Diagnose by layer
 
-READ `references/gatt-schema.md`.
+| Symptom | Look at |
+|---|---|
+| Found by some scanners only | encoded AD bytes, legacy or extended mode, scan filter, background limits |
+| Attribute visible, access fails | property, permission, current link security, offset, and the ATT error |
+| No notifications | CCCD value on the server for this client, local registration on the client, change-unaware state |
+| Commands silently ignored after a firmware update | client is change-unaware; see caching |
+| Indications stop | missing confirmation; one may be outstanding per bearer |
+| CoC stalls | credits, unreleased receive buffers, SDU larger than MTU |
 
-Completion: schema validation passes and every logical field maps to an explicit GAP/GATT/L2CAP contract.
+## Related skills
 
-## Step 3: Design GAP advertising, scanning, and connection flow
+- `corebluetooth`: Apple APIs
+- `android-ble`, `android-ble-gatt-server`, `android-bluetooth-sockets`: Android APIs
+- `ble-throughput`: PHY, intervals and speed
+- `noise-protocol`: cryptography above the link
 
-READ `references/gap-advertising.md`.
+## Example
 
-1. SELECT broadcaster/observer/peripheral/central capabilities independently; support concurrent roles only when controller/host combinations allow them.
-2. PLACE only discovery/routing data in advertising. Keep secrets, mutable bulk state, and authorization decisions out.
-3. FIT encoded AD structures—including length/type overhead—within the selected legacy/extended/scan-response limits; preserve a legacy discovery path when required by peers.
-4. SCAN by stable service/manufacturer identifiers and validate payload format/version; device name/address/RSSI alone is not identity.
-5. DEFINE connect/cancel/timeout/reconnect/backoff and link-state ownership. Begin GATT work only after connection and required security state.
+In `assets/gatt-schema.json`, set `measurement.subscription.cccd` to `explicit` and leave `descriptors` empty. The validator exits `1` with `explicit subscription requires descriptor 0x2902`. Add the descriptor, or keep `stack-managed` if the platform creates it.
 
-Completion: advertisements encode deterministically, target scanners discover them, and connection transitions cannot race or leak stale peers.
+## Verify
 
-## Step 4: Design services, characteristics, and descriptors
-
-1. GROUP one coherent capability per service; reuse adopted SIG services exactly or allocate vendor 128-bit UUIDs.
-2. DEFINE characteristic properties as permitted GATT procedures and permissions as server enforcement. A property bit does not grant security/access.
-3. USE read for current snapshots, write/write-command for client changes, notification for unconfirmed updates, and indication for confirmed sparse events.
-4. ADD one CCCD (`0x2902`) for every notify/indicate characteristic, whether explicitly or stack-generated; store configuration per client and persist for bonded clients as required.
-5. ADD Extended Properties (`0x2900`) only with its property bit; add presentation/user descriptors only when semantics require them.
-6. KEEP values at most 512 octets and specify application segmentation for larger objects.
-
-Completion: every characteristic procedure, permission, descriptor, value format, and client-specific state is internally consistent.
-
-## Step 5: Implement ATT procedures and serialization
-
-READ `references/att-procedures.md`.
-
-1. DISCOVER services, characteristics, descriptors, and handles before access unless a valid cache is proven current.
-2. SERIALIZE each client's request/response transactions to the same server per ATT bearer, including EATT. Correlate callbacks to their owner and reject stale completions.
-3. IMPLEMENT read/read-blob and write/prepare/execute offset/length/atomicity precisely. Keep one prepare queue per client across all bearers; await all intended Prepare Write responses before Execute Write.
-4. ENABLE notifications/indications by writing the peer's CCCD, not by toggling only local callbacks. Confirm indication lifecycle and allow no conflicting outstanding transaction.
-5. RETURN exact ATT errors for invalid handle, permission, authentication, authorization, encryption key size, offset, length, unsupported request, resources, or database state.
-6. COPY callback data before lifetime expires and keep callbacks nonblocking.
-
-Completion: positive and negative procedures produce the expected ATT opcode/error and state transition on each bearer.
-
-## Step 6: Handle MTU, long values, and application framing
-
-1. TREAT ATT MTU as a per-bearer maximum PDU size; on the fixed bearer, use the minimum exchanged receive MTUs after the one exchange.
-2. SIZE each procedure from its own opcode/handle/offset overhead; do not equate MTU with characteristic-value bytes.
-3. USE read blob for long reads and prepare/execute for reliable long writes when the peer/profile supports them.
-4. KEEP the 512-octet maximum attribute value; split larger application objects with explicit transfer ID, total length, offsets/sequences, integrity, cancellation, and resume behavior.
-5. DISTINGUISH ATT/L2CAP SDU segmentation from lower-layer fragmentation. Diagnose at the layer that owns the boundary.
-
-Completion: every boundary value (empty, exact MTU, MTU+1, max attribute, multi-segment object) is handled without truncation or partial commit.
-
-## Step 7: Preserve discovery cache correctness
-
-READ `references/caching-eatt.md`.
-
-1. KEEP handles stable when the database does not change; clients never treat hard-coded handles as schema identity.
-2. WHEN services/characteristics/descriptor bindings can change, expose and drive Service Changed; retain pending changed ranges for bonded disconnected clients.
-3. SUPPORT Database Hash/Robust Caching together when claiming robust caching and follow change-aware/change-unaware transitions.
-4. INVALIDATE affected cached handle ranges before new requests; rediscover or obtain authenticated out-of-band definitions before reuse.
-5. VERSION vendor value payloads independently from handles so additive schema evolution remains decodable.
-
-Completion: firmware/database changes force correct cache invalidation across bonded, unbonded, connected, and reconnecting clients.
-
-## Step 8: Choose ATT bearers or L2CAP channels
-
-READ `references/l2cap-eatt.md`.
-
-1. USE the fixed ATT bearer (LE CID `0x0004`) for baseline GATT interoperability.
-2. USE EATT only when both peers/security/platform support it; schedule independent transactions across bearers without assuming cross-bearer ordering.
-3. USE LE/Enhanced Credit Based L2CAP CoC for application SDUs only when both peers expose the SPSM/channel APIs and GATT is the agreed discovery mechanism where required.
-4. NEGOTIATE directional MTU/MPS/initial credits; decrement one credit per K-frame, replenish from bounded receive capacity, and stop at zero.
-5. PRESERVE SDU boundaries, validate SDU length/segment totals, reject oversize MTU/MPS, and close channels on protocol violations.
-
-Completion: bearer/channel mode, CID/SPSM, MTU/MPS/credits, security, framing, ordering, and close behavior are explicit and interoperable.
-
-## Step 9: Test and troubleshoot the full lifecycle
-
-READ `references/platform-testing.md`.
-
-1. RUN advertise -> scan -> connect -> secure -> discover/cache -> subscribe -> transfer -> unsubscribe -> disconnect -> reconnect.
-2. TEST both role combinations actually supported, multiple clients/bearers, cancellation/races, background/permission changes, service/database updates, and resource exhaustion.
-3. CAPTURE host logs and over-the-air/HCI traces; map each API callback to GAP procedure, ATT opcode/error, L2CAP CID/credit, and connection epoch.
-4. CROSS-TEST representative iOS/Android/embedded stacks and a generic GATT client, using logical IDs/UUIDs rather than platform object identity.
-5. COPY `assets/ble-stack-report.md`; fill roles, advertising, database/value schema, procedures/errors, cache behavior, bearers/channels, traces, and platform gaps.
-
-Completion: every contract path passes on the declared matrix or is tied to one evidenced platform/controller limitation.
-
-## Examples
-
-- Starting from `assets/gatt-schema.json`, set `measurement.subscription.cccd` to `explicit` while keeping the descriptor list empty. The validator rejects it with `explicit subscription requires descriptor 0x2902` and exit `1`. Add that descriptor for an explicit database, or keep `stack-managed` if the platform creates it.
-
-## Troubleshooting
-
-- Central assumed to be GATT client -> remap GAP and GATT roles per procedure; preserve connection role separately.
-- Device discovered inconsistently -> inspect encoded AD structures, scan mode/filter/duplicate policy, legacy versus extended support, permissions, and background limits.
-- Characteristic visible but access fails -> compare property, value-attribute permission, current link security, handle, length/offset, and server error.
-- Notifications never arrive -> verify characteristic property, CCCD discovery/write/security/per-client value, local subscription registration, and server update path.
-- Indication stalls -> wait for/trace confirmation and enforce one indication transaction per bearer instead of retrying blindly.
-- Works once then fails after firmware update -> invalidate handles through Service Changed/Database Hash and rediscover; never pin runtime handles.
-- Long write partially applies -> stage prepare writes in the client's shared queue, wait for every intended prepare response, and commit only on execute after validation.
-- EATT reorders operations -> define application ordering and transaction ownership across independent bearers.
-- CoC stalls -> inspect peer credits, receive-buffer release, MTU/MPS/SDU segmentation, CID/SPSM, and security; never transmit K-frames at zero credits.
-- Throughput-only issue -> switch to `ble-throughput` after confirming the GAP/GATT/L2CAP contract is correct.
+Test on every claimed platform pair: bonded and unbonded reconnect, a database change while disconnected, values at 0, maximum and maximum + 1 bytes, wrong offsets, and each permission at each security level. Check wire behavior in a capture, not from API success.

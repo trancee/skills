@@ -1,0 +1,67 @@
+{
+  "skill": "kotlin-gradle",
+  "cases": [
+    {
+      "id": "dev",
+      "prompt": "Upgrading an Android app module from AGP 8.13 to 9.6. Kotlin is pinned to 2.2.0. Current build file, shortened:\n\nplugins {\n  id(\"com.android.application\")\n  id(\"org.jetbrains.kotlin.android\")\n  id(\"org.jetbrains.kotlin.kapt\")\n}\nandroid {\n  kotlinOptions { jvmTarget = \"17\" }\n}\nkotlin.sourceSets.getByName(\"main\").kotlin.srcDir(\"src/shared/kotlin\")\n\nSync dies with \"Cannot add extension with name 'kotlin'\", and before that I saw a resolution failure about the Kotlin Gradle plugin version. We still have one annotation processor with no KSP version. I'd rather do this properly than switch things off with `android.builtInKotlin=false`. What should the file look like, and which version do I need?",
+      "criteria": [
+        {
+          "id": "remove-kotlin-android",
+          "text": "Removes the org.jetbrains.kotlin.android plugin, explaining that AGP 9 has built-in Kotlin support.",
+          "source": "https://developer.android.com/build/migrate-to-built-in-kotlin"
+        },
+        {
+          "id": "legacy-kapt",
+          "text": "Replaces the org.jetbrains.kotlin.kapt plugin with com.android.legacy-kapt for the processor that has no KSP version.",
+          "source": "https://developer.android.com/build/migrate-to-built-in-kotlin"
+        },
+        {
+          "id": "compiler-options",
+          "text": "Replaces android.kotlinOptions with kotlin { compilerOptions { ... } }, or drops it because jvmTarget follows compileOptions.targetCompatibility.",
+          "source": "https://developer.android.com/build/migrate-to-built-in-kotlin"
+        },
+        {
+          "id": "android-source-sets",
+          "text": "Registers the extra directory through android.sourceSets (its kotlin directories) instead of kotlin.sourceSets.",
+          "source": "https://developer.android.com/build/migrate-to-built-in-kotlin"
+        },
+        {
+          "id": "kgp-minimum",
+          "text": "States that AGP 9.6 rejects Kotlin Gradle plugin versions below 2.2.10, so the 2.2.0 pin must be raised or removed.",
+          "source": "https://developer.android.com/build/releases/agp-9-6-0-release-notes"
+        }
+      ]
+    },
+    {
+      "id": "holdout",
+      "prompt": "We publish a pure-Kotlin JVM library built with Gradle 9 on JDK 17. A customer on Java 11 can't resolve it: \"No matching variant ... compatible with Java 17 and the consumer needed a component compatible with Java 11\". But javap shows our class files are version 52, so the bytecode is fine for Java 8! We set neither a toolchain nor jvmTarget. I'd like to target 11. Does that mean Gradle itself has to run on JDK 11? Our CI image only has JDK 17, and when I tried a toolchain there it said no matching toolchain could be found and no download repositories were configured. Also, we created an `integrationTest` source set by hand and it can't see `internal` declarations from main. How do I fix these?",
+      "criteria": [
+        {
+          "id": "metadata-cause",
+          "text": "Explains that the published metadata takes its Java version from the Java side (targetCompatibility), which defaults to the JDK in use (17), while Kotlin's jvmTarget defaulted to 1.8.",
+          "source": "https://kotlinlang.org/docs/gradle-configure-project.html"
+        },
+        {
+          "id": "align-to-11",
+          "text": "Fixes it with jvmToolchain(11), or by setting both Java targetCompatibility/release and Kotlin jvmTarget to 11, not only jvmTarget.",
+          "source": "https://kotlinlang.org/docs/gradle-configure-project.html"
+        },
+        {
+          "id": "daemon-separate",
+          "text": "States that Gradle does not need to run on JDK 11, because the toolchain is separate from the JDK that runs the Gradle daemon.",
+          "source": "https://kotlinlang.org/docs/gradle-configure-project.html"
+        },
+        {
+          "id": "foojay",
+          "text": "Adds the org.gradle.toolchains.foojay-resolver-convention plugin in settings.gradle(.kts) so the JDK can be downloaded, or installs JDK 11 in the CI image.",
+          "source": "https://kotlinlang.org/docs/gradle-configure-project.html"
+        },
+        {
+          "id": "associate-with",
+          "text": "Associates the integrationTest compilation with main using associateWith so it can access internal declarations.",
+          "source": "https://kotlinlang.org/docs/gradle-configure-project.html"
+        }
+      ]
+    }
+  ]
+}

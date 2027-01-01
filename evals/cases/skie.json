@@ -1,0 +1,62 @@
+{
+  "skill": "skie",
+  "cases": [
+    {
+      "id": "dev",
+      "prompt": "We just applied SKIE 0.10.17 to the KMP module that builds our iOS framework (Kotlin 2.5.0). Swift side effects:\n\n- dozens of files fail with \"Cannot find 'URL' in scope\", though they compiled yesterday; they only `import Shared`\n- our test double `class FakeApi: Api { override func fetch() async throws -> KotlinInt { ... } }` no longer compiles (`Api` is an open Kotlin class with `open suspend fun fetch(): Int`)\n- a Kotlin `suspend fun` that updates UI state directly now sometimes runs off the main thread\n- I expected `searcher.search(query: \"x\")` to work for `fun search(query: String, limit: Int = 20, page: Int = 0)` on a Kotlin class, but Swift still demands all arguments\n\nIs SKIE broken, or what do we need to change?",
+      "criteria": [
+        {
+          "id": "import-foundation",
+          "text": "Says SKIE frameworks do not re-export Foundation, and adds an explicit `import Foundation` to the files that import the Kotlin framework.",
+          "source": "https://skie.touchlab.co/known-issues/missing-foundation"
+        },
+        {
+          "id": "underscore-override",
+          "text": "Says SKIE renames the original suspend function with a `__` prefix, and overrides `__fetch()` in the Swift subclass.",
+          "source": "https://skie.touchlab.co/features/suspend"
+        },
+        {
+          "id": "thread-switch",
+          "text": "Explains that Swift now chooses the thread (a background one by default), and fixes it by switching explicitly in the Kotlin function, for example `withContext(Dispatchers.Main)`.",
+          "source": "https://skie.touchlab.co/features/suspend"
+        },
+        {
+          "id": "default-args-opt-in",
+          "text": "Says default argument support is disabled by default, and enables it for `search` with `@DefaultArgumentInterop.Enabled` (or a Gradle group).",
+          "source": "https://skie.touchlab.co/configuration/default-arguments"
+        },
+        {
+          "id": "default-args-cost",
+          "text": "Warns against enabling default arguments everywhere, because the number of generated overloads grows exponentially with the number of default arguments.",
+          "source": "https://skie.touchlab.co/features/default-arguments"
+        }
+      ]
+    },
+    {
+      "id": "holdout",
+      "prompt": "We use SKIE 0.10.17 and consume Kotlin Flows from Swift:\n\n```swift\ndo {\n  for await item in sdk.updates() { show(item) }   // Kotlin: flow { ... throws IOException }\n} catch { showError(error) }\n\nlet typed = sdk.events() as! SkieKotlinFlow<BaseEvent>   // Kotlin: Flow<DerivedEvent>\n```\n\nThe first one crashes the app when the connection drops instead of reaching `catch`. The second one crashes at runtime. If the Kotlin side cancels the flow, the loop just ends and we can't tell that from normal completion. We also want Flow conversion off for everything under `com.vendor.sdk`, a binary dependency we export, except for `com.vendor.sdk.live`. This is my config, but `live` stays unconverted:\n\n```kotlin\ngroup(\"com.vendor.sdk.live\") { FlowInterop.Enabled(true) }\ngroup(\"com.vendor.sdk\") { FlowInterop.Enabled(false) }\n```",
+      "criteria": [
+        {
+          "id": "flow-exceptions",
+          "text": "Says exceptions thrown in a Flow cannot be propagated to Swift and crash at runtime, so they must be caught in Kotlin and exposed as a value (for example with `catch` emitting a result or state type).",
+          "source": "https://skie.touchlab.co/features/flows"
+        },
+        {
+          "id": "no-casts",
+          "text": "Says SKIE flow types do not support casting, and converts with the SKIE conversion constructors (such as `SkieKotlinFlow<...>(...)`) or maps the elements instead.",
+          "source": "https://skie.touchlab.co/features/flows"
+        },
+        {
+          "id": "cancel-semantics",
+          "text": "Explains that cancellation from Kotlin ends the `for await` loop with no error by design, and gives a way to tell them apart, such as `withTaskCancellationHandler` or an explicit terminal value.",
+          "source": "https://skie.touchlab.co/features/flows"
+        },
+        {
+          "id": "group-order",
+          "text": "Explains that the last matching group wins, and puts the general `com.vendor.sdk` group before the `com.vendor.sdk.live` group.",
+          "source": "https://skie.touchlab.co/configuration/"
+        }
+      ]
+    }
+  ]
+}

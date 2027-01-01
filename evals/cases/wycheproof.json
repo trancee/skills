@@ -1,0 +1,67 @@
+{
+  "skill": "wycheproof",
+  "cases": [
+    {
+      "id": "dev",
+      "prompt": "I bumped our `C2SP/wycheproof` submodule from a 2023 commit to current `main` and CI broke with `ENOENT: testvectors/ecdsa_secp256r1_sha256_test.json`. While fixing that I looked at the harness, which tests WebCrypto in Node:\n\n```js\nconst ok = await subtle.verify({name:\"ECDSA\",hash:\"SHA-256\"}, key, hex(t.sig), hex(t.msg));\nassert.equal(ok, t.result === \"valid\");\n```\n\nEven on the old commit, nearly all the `valid` ECDSA cases failed, so they had been skipped. I also want to reuse the pattern for `x25519_test.json`: the library under test returns a shared secret for about 250 vectors that aren't marked `valid`, and throws for about 30 of them. Is that a security problem? What should the harness do for each?",
+      "criteria": [
+        {
+          "id": "new-path",
+          "text": "States that the vectors now live in `testvectors_v1/`, because the old `testvectors/` directory was removed.",
+          "source": "https://raw.githubusercontent.com/C2SP/wycheproof/main/README.md"
+        },
+        {
+          "id": "p1363",
+          "text": "States that WebCrypto expects raw r||s signatures while this file has ASN.1/DER ones, so the `ecdsa_secp256r1_sha256_p1363_test.json` file should be used.",
+          "source": "https://raw.githubusercontent.com/C2SP/wycheproof/main/testvectors_v1/ecdsa_secp256r1_sha256_test.json"
+        },
+        {
+          "id": "acceptable",
+          "text": "States that those X25519 vectors are marked `acceptable`, not `invalid`, so either rejecting the key or computing a result is allowed.",
+          "source": "https://raw.githubusercontent.com/C2SP/wycheproof/main/testvectors_v1/x25519_test.json"
+        },
+        {
+          "id": "acceptable-must-match",
+          "text": "States that if the library does compute a secret for an `acceptable` vector, the harness must still check that it equals the `shared` value.",
+          "source": "https://raw.githubusercontent.com/C2SP/wycheproof/main/testvectors_v1/x25519_test.json"
+        },
+        {
+          "id": "flags",
+          "text": "States that the vectors' flags and the file's `notes` explain each case, such as low-order or twist points, and should drive any policy on which ones to reject.",
+          "source": "https://raw.githubusercontent.com/C2SP/wycheproof/main/doc/formats.md"
+        }
+      ]
+    },
+    {
+      "id": "holdout",
+      "prompt": "I'm wiring Wycheproof into our new ML-DSA-65 library. We store private keys only as 32-byte seeds, and our public API is hedged `sign(msg, ctx)`; there is no external-mu entry point. I found `mldsa_65_sign_noseed_test.json`, `mldsa_65_sign_seed_test.json` and `mldsa_65_verify_test.json`.\n\nMy runner calls `sign` on both signing files and compares the signature with `sig`. Nothing matches. In the seed file some cases have no `msg` at all, and my runner treats that as an empty message. Only one case seems to have an `rnd` field. Which files apply to us, how do I test hedged signing against fixed signatures, and what should I do with the cases that have no `msg`?",
+      "criteria": [
+        {
+          "id": "skip-noseed",
+          "text": "States that the `noseed` file tests imported semi-expanded private keys, so a seed-only library can skip it.",
+          "source": "https://raw.githubusercontent.com/C2SP/wycheproof/main/doc/mldsa.md"
+        },
+        {
+          "id": "zero-rnd",
+          "text": "States that for cases without an `rnd` field the randomness input must be 32 zero bytes, with the supplied value used where `rnd` is present.",
+          "source": "https://raw.githubusercontent.com/C2SP/wycheproof/main/doc/mldsa.md"
+        },
+        {
+          "id": "inject-randomness",
+          "text": "States that the test needs an internal or test-only way to supply the signing randomness, because the public hedged API cannot reproduce fixed signatures.",
+          "source": "https://raw.githubusercontent.com/C2SP/wycheproof/main/doc/mldsa.md"
+        },
+        {
+          "id": "mu-only",
+          "text": "States that cases without `msg` provide only `mu` and can be used only with an external-mu interface, so this library should skip them rather than sign an empty message.",
+          "source": "https://raw.githubusercontent.com/C2SP/wycheproof/main/doc/mldsa.md"
+        },
+        {
+          "id": "keygen-check",
+          "text": "Recommends also deriving the public key from each valid seed and comparing it with `publicKey`, which covers key generation.",
+          "source": "https://raw.githubusercontent.com/C2SP/wycheproof/main/doc/mldsa.md"
+        }
+      ]
+    }
+  ]
+}

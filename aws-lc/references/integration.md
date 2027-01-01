@@ -1,22 +1,13 @@
 # Direct linkage, OpenSSL migration, and upgrades
 
-Sources: v5.18.0 [INCORPORATING.md](https://github.com/aws/aws-lc/blob/v5.18.0/INCORPORATING.md), [PORTING.md](https://github.com/aws/aws-lc/blob/v5.18.0/PORTING.md), and historical v5.12.0 [functionality](https://github.com/aws/aws-lc/blob/v5.12.0/docs/porting/functionality-differences.md)/[configuration](https://github.com/aws/aws-lc/blob/v5.12.0/docs/porting/configuration-differences.md) differences. Resolve stale or inherited prose against the selected headers and consumer behavior.
+Sources: v5.19.0 [INCORPORATING.md](https://github.com/aws/aws-lc/blob/v5.19.0/INCORPORATING.md), [PORTING.md](https://github.com/aws/aws-lc/blob/v5.19.0/PORTING.md), and historical v5.12.0 [functionality](https://github.com/aws/aws-lc/blob/v5.12.0/docs/porting/functionality-differences.md)/[configuration](https://github.com/aws/aws-lc/blob/v5.12.0/docs/porting/configuration-differences.md) differences. Resolve stale or inherited prose against the selected headers and consumer behavior.
 
 ## 1. Establish one header/library set
 
 1. INVENTORY direct and transitive consumers of `openssl/*.h`, libcrypto/libssl, FFI bindings, plugins, and embedded public structures. Recompile the whole affected graph; AWS-LC is not an ABI-compatible binary replacement for OpenSSL.
 2. Ordinary install -> headers at `<prefix>/include/openssl`, libraries `crypto` and `ssl`. Dist package -> headers at `<prefix>/include/aws-lc/openssl`, libraries `crypto-awslc` and `ssl-awslc`. Static order is application objects, ssl, crypto, system thread dependencies.
 3. Preserve the project's build convention. If it uses `find_package(OpenSSL)`, pass `OPENSSL_ROOT_DIR` with a private ordinary install or deliberate dist-package shim; inspect actual `OPENSSL_INCLUDE_DIR`, `OPENSSL_CRYPTO_LIBRARY`, and `OPENSSL_SSL_LIBRARY` after configuration. Cached discovery and pkg-config hints can select the system implementation instead.
-4. For an explicit-prefix disposable proof, copy `assets/CMakeLists.txt` and `assets/smoke.c` from the skill into a probe directory, then run:
-
-```bash
-cmake -S probe -B probe-build -GNinja \
-  -DAWSLC_PREFIX="$AWSLC_PREFIX" -DCMAKE_BUILD_TYPE=Release
-cmake --build probe-build
-./probe-build/awslc-smoke 0
-```
-
-Dist mode -> add `-DAWSLC_DIST_PKG=ON`. Shared Windows -> add `-DAWSLC_WINDOWS_SHARED=ON` and supply the matching DLL at runtime. FIPS build -> expect `1` instead of `0`. Crypto-only consumers can drop the asset's ssl discovery/link: the probe exercises libcrypto, not TLS. Use a new probe build directory when switching prefixes/linkage modes. The asset's `NO_DEFAULT_PATH` discovery and `OPENSSL_IS_AWSLC` compile gate reject accidental fallback.
+4. Probe the install with the commands in [SKILL.md](../SKILL.md#prove-the-running-consumer). Dist mode: add `-DAWSLC_DIST_PKG=ON`. Shared Windows: add `-DAWSLC_WINDOWS_SHARED=ON` and supply the matching DLL. Crypto-only builds: drop the asset's ssl discovery and link. The asset uses `NO_DEFAULT_PATH` and an `OPENSSL_IS_AWSLC` check so it cannot fall back to the system library.
 
 ## 2. pkg-config and loader boundaries
 
@@ -40,12 +31,10 @@ Dist mode installs native `libcrypto-awslc.pc`, `libssl-awslc.pc`, and `aws-lc.p
 ## 3. Migrate behavior, not just compilation
 
 1. Use `OPENSSL_IS_AWSLC` for implementation branches. Preserve opaque types with accessors and `*_up_ref`; respect `size_t` length/index APIs and range-check narrowing at application boundaries.
-2. Check ownership in the selected headers, especially parse/reuse, set0/set1, get0/get1, and externally allocated objects. Avoid code that assumes exact OpenSSL function/reason codes; handle actual API outcomes and retain diagnostic error stacks.
-3. Search consumers of cipher/group/protocol/verification/security-level setters. Require the corresponding desired behavior in tests. Baseline examples: `SSL_CTX_set_security_level` is a no-op, its getter returns zero, FFDH TLS cipher suites are absent, TLS server/DTLS renegotiation is unsupported, and TLS 1.3 post-handshake authentication is not supplied by compatibility setters.
+2. Do not match on exact OpenSSL function or reason codes; they differ.
+3. Search for cipher, group, protocol, verification and security-level setters, and test the behavior each should produce. Known differences: `SSL_CTX_set_security_level` is a no-op, its getter returns zero, FFDH TLS cipher suites are absent, TLS server/DTLS renegotiation is unsupported, and TLS 1.3 post-handshake authentication is not supplied by compatibility setters.
 4. System crypto policy is opt-in via `ENABLE_CRYPTO_POLICIES=ON`, best-effort, and overridable by application setters. `SSL_CTX_new` seeds from `/etc/crypto-policies/back-ends/opensslcnf.config`; missing/malformed files and unsupported directives are ignored, and `@SECLEVEL=N` is dropped. It is not strict application-policy enforcement. Supported directives include cipher lists, TLS/DTLS bounds, groups, and signature algorithms.
    Groups/signature lists retain supported algorithms and operator order; `*`/`?` are stripped and `-` removes algorithms from defaults. An empty group list falls back to defaults. An unsupported `MinProtocol` raises the floor to the policy's `MaxProtocol`; a floor older than TLS 1.0 retains the stricter built-in floor. PQ defaults survive policies naming no PQ algorithms; explicit removals stay removed, and removing a hybrid's classical half removes the hybrid. Disable PQ through `AWSLC.PostQuantum = off` in `/etc/crypto-policies/local.d/opensslcnf-awslc.config`, then run `update-crypto-policies`, not by editing its generated backend file. Successful reads are cached per process; failed reads retry on the next context creation. `AWSLC_CRYPTO_POLICY_FILE` selects the file at build time or via a runtime environment override; the environment is ignored for set-uid/set-gid processes. Test the effective policy in a newly started consumer.
-5. Prefer maintained high-level EVP/AEAD APIs where supported; check success before consuming output. Keep production AEAD nonces unique under each key, authenticate required associated data, and discard unauthenticated plaintext on failure. Preserve the protocol's required algorithms and key formats.
-6. TLS consumer -> explicitly test trusted and untrusted chains, hostname match/mismatch, configured versions/groups/ciphers, application-data exchange, and required resumption/client-auth behavior. Upstream library tests do not prove application trust configuration.
 
 ## 4. v5.12.0 upgrade gate
 
@@ -63,11 +52,23 @@ Read [the release notes](https://github.com/aws/aws-lc/releases/tag/v5.12.0) and
 
 Read [v5.15.0 release notes](https://github.com/aws/aws-lc/releases/tag/v5.15.0). Where affected, test parser overflow rejection, zero-modulus rejection in `RSA_verify_PKCS1_PSS_mgf1`, ChaCha20-Poly1305 counter-wrap rejection through EVP, CN name constraints at boundary hyphens/trailing dots, and preserved zero-length EVP update behavior. Do not work around the tightened rejection paths by weakening validation.
 
-`AWSLC_API_VERSION` is 38. Consumers of batched SHAKE must review the `SHAKE128_Init_x4` rename and newly exposed batched SHAKE256 against selected headers; do not guess replacement signatures from the release summary. FIPS 1.x branches are no longer actively maintained; retain their historical validation evidence but do not select them as actively maintained defaults or substitute mainline for a policy-matched module.
+`AWSLC_API_VERSION` is 38. Consumers of batched SHAKE must review the `SHAKE128_Init_x4` rename and newly exposed batched SHAKE256 against selected headers; do not guess replacement signatures from the release summary.
 
 ## 6. v5.16.0–v5.18.0 upgrade checks
 
-- TLS 1.3 tickets default to the server's next `SSL_write`; set `SSL_MODE_FLUSH_TLS13_TICKETS` for OpenSSL-style timing during `SSL_accept`. Assert arrival and resumption with the real client. Count/`SSL_OP_NO_TICKET` behavior still differs; read [PORTING.md](https://github.com/aws/aws-lc/blob/v5.18.0/PORTING.md#tls-13-session-ticket-timing).
+- TLS 1.3 tickets default to the server's next `SSL_write`; set `SSL_MODE_FLUSH_TLS13_TICKETS` for OpenSSL-style timing during `SSL_accept`. Assert arrival and resumption with the real client. Count/`SSL_OP_NO_TICKET` behavior still differs; read [PORTING.md](https://github.com/aws/aws-lc/blob/v5.19.0/PORTING.md#tls-13-session-ticket-timing).
 - Affected callers: check TLS read handling with custom BIOs (explicit EOF vs retry), PSS salt/PBKDF2 iterations outside `int` range, zero-length digest in `PKCS1_MGF1`, and `PKCS12_set_mac` failure preserving the prior object. Read [v5.16.0](https://github.com/aws/aws-lc/releases/tag/v5.16.0) and [v5.18.0](https://github.com/aws/aws-lc/releases/tag/v5.18.0) release notes.
 
-DONE: updated callers obey the selected ownership/API contracts, header/library identities match, and affected consumer-visible acceptance and rejection behavior is exercised.
+## 7. v5.19.0 upgrade checks
+
+Source: [release notes](https://github.com/aws/aws-lc/releases/tag/v5.19.0) and the linked pull requests. `AWSLC_API_VERSION` is still 38, so it cannot detect these changes.
+
+- **SSL BIO chains** ([#3782](https://github.com/aws/aws-lc/pull/3782)): `BIO_push` onto an SSL BIO now attaches the transport and replaces any BIOs set with `SSL_set_bio`. `BIO_pop` detaches them and may free the transport; take a reference with `BIO_up_ref` to keep it. A popped SSL BIO cannot send close_notify, so call `SSL_shutdown` first.
+- `BIO_do_handshake` is new. `BIO_do_connect` on an SSL BIO now also runs the TLS handshake.
+- Custom BIOs now receive `BIO_CTRL_PUSH` and `BIO_CTRL_POP`. `BIO_set_retry_special` now makes `BIO_should_retry` true. A custom transport that uses it without a connect or accept reason now yields `SSL_ERROR_SYSCALL` instead of `SSL_ERROR_WANT_READ`.
+- **ML-DSA certificates** ([#3969](https://github.com/aws/aws-lc/pull/3969)): verification now fails with `ASN1_R_WRONG_PUBLIC_KEY_TYPE` if the key's parameter set differs from the signature algorithm. Before, a certificate labeled ML-DSA-87 could be verified with an ML-DSA-44 key. Callers that trust the reported algorithm on older versions need their own check.
+- `RSA_check_key` rejects a negative private exponent or one above 16,384 bits ([#3912](https://github.com/aws/aws-lc/pull/3912)).
+- A failed HPKE setup now leaves the context empty ([#3885](https://github.com/aws/aws-lc/pull/3885)). Default TLS 1.0 and 1.1 ClientHellos grow by 5 bytes; TLS 1.2 and 1.3 defaults do not change.
+- Before v5.19.0, retrying `HMAC_Init_ex` after it rejected a digest could crash ([#3798](https://github.com/aws/aws-lc/pull/3798)).
+- The allocator change is described in [build.md](build.md#2-configure-build-install).
+

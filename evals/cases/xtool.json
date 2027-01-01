@@ -1,0 +1,67 @@
+{
+  "skill": "xtool",
+  "cases": [
+    {
+      "id": "dev",
+      "prompt": "I build a small SwiftUI app on Ubuntu with xtool. The SDK was set up months ago with `xtool sdk install ~/Xcode_26.xip --slim`. I've now downloaded the Xcode 27.1 .xip and want to move to it, but `xtool sdk update` refuses.\n\nAt the same time I want to add a home-screen widget. My Package.swift has one library product, \"Hello\", and xtool.yml is just:\n\n```yaml\nversion: 1\nbundleID: com.example.Hello\n```\n\nI added a HelloWidget target with the WidgetKit code, but the built app contains no widget. Finally, I'd like an .ipa I can hand to a colleague who will sign it himself.\n\nHow do I get the new SDK in place, what is missing for the widget, and what command produces the .ipa?",
+      "criteria": [
+        {
+          "id": "slim-reinstall",
+          "text": "States that an SDK installed with --slim can't be updated in place and must be reinstalled with `xtool sdk install <path to the new .xip>` (with or without --slim).",
+          "source": "https://github.com/xtool-org/xtool/blob/main/Sources/XToolSupport/SDKCommand.swift"
+        },
+        {
+          "id": "library-product",
+          "text": "Says to add HelloWidget as its own library product in Package.swift, not only as a target.",
+          "source": "https://github.com/xtool-org/xtool/blob/main/Documentation/xtool.docc/Appex.md"
+        },
+        {
+          "id": "yml-extensions",
+          "text": "Says xtool.yml must name the app with `product: Hello` and list the widget under `extensions:` with its product and infoPath.",
+          "source": "https://github.com/xtool-org/xtool/blob/main/Documentation/xtool.docc/Appex.md"
+        },
+        {
+          "id": "widget-plist",
+          "text": "Says the extension needs an Info.plist with NSExtension / NSExtensionPointIdentifier set to com.apple.widgetkit-extension.",
+          "source": "https://github.com/xtool-org/xtool/blob/main/Documentation/xtool.docc/Appex.md"
+        },
+        {
+          "id": "ipa-command",
+          "text": "Gives `xtool dev build --ipa` as the command, without requiring --sign for the unsigned package.",
+          "source": "https://github.com/xtool-org/xtool/blob/main/Sources/XToolSupport/DevCommand.swift"
+        }
+      ]
+    },
+    {
+      "id": "holdout",
+      "prompt": "I'm on Windows 11 with WSL2 Ubuntu and trying to get a Swift app onto my iPhone with xtool. I have a normal Apple ID, no paid developer membership. Where I'm stuck:\n\n- I fetched Xcode with `curl -O` from Apple's download page inside WSL, and setup says the .xip is invalid.\n- `xtool setup` asks for \"API Key\" or \"Password\" and I don't know which to take.\n- The phone is attached with usbipd, but `xtool dev` ends in `Error: AFCClient.Error.muxError`.\n\nA friend got further on a Linux laptop: his app installs, but tapping it shows \"Untrusted Developer\", and his analytics backend rejects the app because the bundle ID isn't the one in xtool.yml.\n\nHow do I get past each of these, and what is happening on my friend's phone?",
+      "criteria": [
+        {
+          "id": "xip-browser",
+          "text": "States that the Xcode download requires signing in with an Apple ID, so it must be downloaded in a browser rather than with plain curl.",
+          "source": "https://github.com/xtool-org/xtool/blob/main/Documentation/xtool.docc/Installation-Linux.md"
+        },
+        {
+          "id": "password-mode",
+          "text": "Tells the user to choose Password, because API Key mode requires a paid Apple Developer Program membership.",
+          "source": "https://github.com/xtool-org/xtool/blob/main/Documentation/xtool.docc/Installation-Linux.md"
+        },
+        {
+          "id": "mux-relay",
+          "text": "For muxError, says to relay the connection through iTunes / Apple's device service on Windows, for example by forwarding port 27015 and setting USBMUXD_SOCKET_ADDRESS, instead of relying on usbipd.",
+          "source": "https://github.com/xtool-org/xtool/issues/19#issuecomment-2898986718"
+        },
+        {
+          "id": "trust-developer",
+          "text": "Says to trust the developer on the phone under Settings > General > VPN & Device Management.",
+          "source": "https://github.com/xtool-org/xtool/blob/main/Documentation/xtool.docc/First-app.tutorial"
+        },
+        {
+          "id": "bundle-prefix",
+          "text": "Explains that xtool adds an XTL-... prefix to the bundle ID when signing and installing on a device, so the installed ID differs from the one in xtool.yml.",
+          "source": "https://github.com/xtool-org/xtool/blob/main/Documentation/xtool.docc/Control.md"
+        }
+      ]
+    }
+  ]
+}

@@ -1,83 +1,38 @@
-# Account, namespace, and organization
+# Account and namespace
 
-## Account registration
+Sources: [registration](https://central.sonatype.org/register/central-portal/), [namespaces](https://central.sonatype.org/register/namespace/).
 
-Central Portal supports Google, GitHub, and local username/password registration. Use a valid email that remains accessible for verification and support.
+## Account
 
-Record these constraints before signup:
+- Sign in with Google, GitHub, or a username and password. Social login gives Sonatype the account's email address.
+- The username cannot be changed. Losing both the username and the email address can make the account unrecoverable.
 
-- Social login discloses the associated email address to Sonatype.
-- Local password reset uses the Central sign-in flow; Sonatype states it will not request a password directly.
-- Username cannot be renamed. A different username requires a new account.
-- Lost username plus inaccessible email can make account recovery impossible.
-- Full-name/email changes can require Central Support and new email verification.
+## Choose a namespace
 
-Account creation and terms acceptance are external account/legal actions. Present the chosen provider/account and current terms link, then obtain explicit user confirmation at the point of action. Never paste credentials into chat or automation logs.
+A namespace covers its own `groupId` and everything below it: `com.example` allows `com.example.library`, but not `com.examples`. Hyphens are allowed.
 
-## Namespace meaning
+- GitHub login verifies `io.github.<username>` automatically.
+- An owned domain is verified by DNS.
+- Other code-host names (`io.github`, `io.gitlab`, `io.gitee`, `io.bitbucket`) are verified with a repository.
 
-A namespace is the allowed top-level Maven `groupId` prefix. A verified namespace permits publication under itself and descendants. Select the narrowest durable identity the publisher controls.
+## Domain proof
 
-Examples:
+1. Add the namespace and copy the verification key.
+2. Put the key in a TXT record on the **exact** domain: `com.example` needs `example.com`, not a subdomain such as `_central.example.com`.
+3. Check the result. Some DNS forms append the domain to what you type:
 
-- `com.example` verifies control of `example.com`; publication may use `com.example.library`.
-- GitHub login can auto-provision `io.github.<username>` according to current Portal behavior.
-- Supported hosted identities use their documented reversed-host namespace and repository challenge.
+```bash
+dig +short TXT example.com
+```
 
-Do not invent a namespace from a project display name. Verify every publication `groupId` begins with the approved namespace at a segment boundary.
+4. Click Verify only when the key appears. An earlier attempt can cache NXDOMAIN until its TTL ends. Do not create a new key in that case; wait.
 
-## Domain verification
+## Code-host proof
 
-For an owned domain:
+Create a temporary **public** repository named exactly like the verification key, under the account in the namespace. It can be deleted after verification.
 
-1. Enter the exact reversed domain namespace.
-2. Copy the Central-provided verification key.
-3. Publish the required DNS TXT record at the exact domain/host Central specifies.
-4. Query authoritative/public DNS and confirm the exact value.
-5. Submit verification only after the record resolves.
+## Existing names and organizations
 
-DNS providers differ in whether the UI expects a relative host or full domain. Inspect the actual resulting record; do not infer it from the provider form. If a lookup returned NXDOMAIN before creation, recursive resolvers may cache that negative answer until TTL expiry.
-
-Keep verification records unless current Central documentation explicitly permits removal and the organization accepts future re-verification risk.
-
-## Hosted personal namespace verification
-
-For supported services such as GitHub-based namespaces, Central may require a temporary public repository named exactly from the verification key.
-
-1. Use the account that owns the namespace identity.
-2. Create the exact public repository challenge only after user confirmation.
-3. Verify its public URL from a logged-out request.
-4. Submit namespace verification.
-5. Delete or retain the challenge repository only according to current Central guidance and explicit user choice.
-
-Repository creation/deletion and public disclosure are external side effects; obtain confirmation for each action.
-
-## Existing namespaces and OSSRH
-
-Before creating or migrating:
-
-- Search the account's namespaces and organizations.
-- Identify current admins and publishers.
-- For a former OSSRH namespace, look for the migrated namespace in the Portal; if access is missing, preserve prior ownership evidence and follow [Sonatype's OSSRH Sunset guidance](https://central.sonatype.org/pages/ossrh-eol/) instead of creating a similar namespace or changing `groupId`.
-
-## Organizations and access
-
-Creating a namespace can map it to an existing organization of the same name or create a new organization with the creator as administrator. A user without a namespace cannot self-join an organization; an administrator must invite them.
-
-Apply least privilege:
-
-- Separate organization administration from routine CI publishing where possible.
-- Keep at least two recoverable administrators for team-owned coordinates.
-- Remove departed publishers and rotate affected tokens.
-- Record namespace, organization, role, and recovery owner in the release report without credentials.
-
-## Completion evidence
-
-Capture:
-
-- Central account identifier and login method, excluding secrets.
-- Verified namespace and proof method.
-- Organization and administrators.
-- Exact allowed `groupId` prefixes.
-- Legacy OSSRH/migration status.
-- Date and official documentation version checked.
+- OSSRH namespaces were moved to the Portal. If one is missing, check that you use the right account, then follow the [OSSRH guidance](https://central.sonatype.org/pages/ossrh-eol/). Do not register a similar name or change the `groupId`.
+- A user without a namespace cannot join an organization alone; an administrator must invite them. Keep at least two administrators.
+- Manage people through Organizations. "View Users" in the namespace menu is no longer supported.

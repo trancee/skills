@@ -1,33 +1,33 @@
 ---
 name: android-ble-gatt-status
 description: "Diagnoses Android GATT failures. Use for status 133, failed connections/discovery, stale callbacks, retry leaks, or OEM/HCI evidence. Don't use for routine BLE features or BluetoothSocket errors."
-compatibility: "Targets Android BluetoothGatt through API 37.2 documentation. Current public API 37/37.1 exposes GATT_FAILURE=257, GATT_CONNECTION_CONGESTED=143, and GATT_CONNECTION_TIMEOUT=147; it does not expose a GATT_ERROR/status-133 constant. Treat raw 133/0x85 as opaque evidence, not a diagnosis. Analyzer requires Python 3.11+ and defusedxml 0.7.1."
+compatibility: "Android BluetoothGatt client through API 37.2. GATT_CONNECTION_TIMEOUT needs API 35. The analyzer needs Python 3.11+ and defusedxml 0.7.1."
 metadata:
   category: "bluetooth"
   author: "Philipp Grosswiler"
   tags: "ble-gatt"
-  source: "https://dev.to/ble_advertiser/demystifying-android-ble-gatt-status-133-common-causes-and-robust-solutions-for-connection-32la"
-  sourceVersion: "supplied article 2026-04-04; Android API 37.1 public SDK stubs and API 37.2 Bluetooth diff/callback reference"
+  source: "https://developer.android.com/reference/android/bluetooth/BluetoothGatt"
+  sourceVersion: "Android API 37.2 BluetoothGatt and BluetoothGattCallback reference, read 2027-01-01"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-31T09:54:21+02:00"
-  updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-22T19:03:24+01:00"
+  updatedBy: "github-copilot/claude-opus-5.6"
+  updatedAt: "2027-01-01T16:00:02+01:00"
 ---
 
 # Android BLE GATT Status Diagnosis
 
 ## Purpose
 
-Use app, Android, controller, and peer evidence to diagnose client GATT failures from connection submission through post-connect discovery or operations. Separate stale-attempt/cleanup bugs from platform, RF, security, and peer failures before choosing a retry policy.
+Find the cause of Android client GATT failures, from connection submission to discovery and operations, and separate app lifecycle bugs from platform, radio, security and peer failures before choosing a retry policy.
 
 ## Prerequisites
 
-- Obtain a failure signature and access to an authorized physical Android device and peer; identify at least one known-good control and record OS build and firmware versions.
-- Use `uv` for the optional analyzer, or Python 3.11+ with `defusedxml==0.7.1` installed. Start with read-only source and log collection. Obtain explicit approval before changing device settings, enabling HCI capture, resetting/reinstalling, or exporting sensitive traces.
+- Have the failure details, an authorized physical Android device and peer, and at least one known-good device to compare. Record OS build and firmware.
+- The analyzer needs `uv`, or Python 3.11+ with `defusedxml==0.7.1`. Get approval before changing device settings, enabling HCI capture, resetting, reinstalling or exporting traces.
 
 ## Limitations
 
-Raw status `133` (`0x85`) has no matching public API 37/37.1 constant and does not prove a cause. The analyzer is static; app statuses and controls narrow the boundary but cannot establish a controller, RF, security, or peer cause without supporting lower-layer evidence.
+The analyzer is static. App statuses narrow down where a failure happened; proving a controller, radio or peer cause needs lower-layer evidence.
 
 ## Available Scripts
 
@@ -37,128 +37,57 @@ Run from the skill root; `--root` points to the consumer app. Omit `--json` for 
 
 | Script | Use | Command |
 | --- | --- | --- |
-| `scripts/inspect-project.py` | Find status handling, attempt/epoch checks, retry scheduling, and close paths without altering the project or device. | `uv run --script scripts/inspect-project.py --root path/to/android-project --json` |
+| `scripts/inspect-project.py` | Find status handling, attempt checks, retry scheduling, and close paths without altering the project or device. | `uv run --script scripts/inspect-project.py --root path/to/android-project --json` |
 
-## Step 1: Frame the failure without naming a cause
+## Status values
 
-1. DEFINE initial direct-connect failure | auto-connect stall | disconnect after connection | service-discovery failure | operation status failure | timeout | stale callback | retry storm | OEM-only issue | persistent system-wide failure.
-2. CAPTURE exact callback/API stage, decimal/hex status, `newState`, submission result, attempt ID, connection epoch, elapsed time, Android/API/OEM/device/peripheral firmware matrix, app/process state, adapter/permission/bond state, scan observation freshness/connectability/RSSI, and reproduction rate.
-3. TREAT `status == 133` (`0x85`) as a legacy raw/opaque status. Current public API 37/37.1 has no `GATT_ERROR` or 133 constant; do not infer RF, cache, resource leak, or stack corruption from that number alone.
-4. EVALUATE callback `status` before accepting `newState`. Only `GATT_SUCCESS` plus `STATE_CONNECTED` establishes a usable connection.
-5. READ `references/status-semantics.md` and exact current `BluetoothGatt`/`BluetoothGattCallback` symbols before classifying a status.
-6. READ `references/article-audit.md` before copying the supplied retry, close, delay, address, auto-connect, or adapter-reset examples.
-7. ROUTE ADB executable/device selection/shell/logcat/dumpsys/bugreport mechanics to `android-debug-bridge`, ordinary BLE lifecycle changes to `android-ble`, client operation serialization to `android-ble-gatt-queue`, local server failures to `android-ble-gatt-server`, and inspector UI to `android-ble-inspector`.
+| Status | Meaning |
+|---|---|
+| 133 (`0x85`) | No public constant exists, and it proves no cause. Record it raw. It is not `GATT_FAILURE` |
+| 143 | `GATT_CONNECTION_CONGESTED` |
+| 147 | `GATT_CONNECTION_TIMEOUT`, API 35+: peer likely out of range or not connectable |
+| 257 | `GATT_FAILURE` |
+| 5, 8, 15 | authentication, authorization, encryption required |
 
-Completion: the failure is an observed stage/status/state/timeline/matrix, not “status 133 means X.”
+Always record the status with the stage it came from: connect, discovery, MTU, CCCD or operation. The same number means different things at different stages. A callback status is not an HCI reason unless a trace ties them together. On API 37.2, the status of `onConnectionUpdated` describes only the parameter change, not connection setup or loss.
 
-## Step 2: Inspect connection and retry code
+## Fix app bugs first
 
-Run the project analyzer, then CONFIRM status-first callback handling, attempt/epoch/GATT matching, API 37 settings/executor, one connection owner, timeout/cleanup, fresh GATT per retry, retry classification/budget/backoff/jitter, service-discovery sequencing, fixed delays, raw-address identity/logging, hidden refresh, adapter toggling, permission branches, and diagnostic evidence.
+1. Check `status` before `newState`. Only `GATT_SUCCESS` with `STATE_CONNECTED` is a connection.
+2. Act on the callback's `gatt` argument. A shared field may already hold the next attempt; clear it only if it is the same object.
+3. On failure: retire the attempt, fail its queued work, `close()` that GATT, then schedule a retry. Scheduling first leaks the client and can overlap attempts.
+4. To leave a live connection: `disconnect()`, wait for the callback up to a deadline, then `close()`. "Never close before `STATE_DISCONNECTED`" leaks when that callback never comes. For failed or cancelled connects, close at once.
+5. Retry with a new `connectGatt`. Do not call `connect()` on a failed instance or reuse its characteristics.
+6. Start discovery right after success. A fixed delay such as 500 ms needs a measured, device-specific reason.
 
-Completion: every analyzer warning is fixed or retained with a source-backed/device-evidenced reason.
+Do not:
 
-## Step 3: Build a minimal reproduction matrix
+- call hidden `BluetoothGatt.refresh()` by reflection; rely on Service Changed
+- toggle Bluetooth from code; apps targeting 33+ cannot, and a user toggle is a diagnostic step, not a fix
+- blame "stack corruption" on the strength of a 133
 
-1. REPRODUCE the exact product path without changing retry, delay, or cache behavior mid-run; record successes/failures over enough cold/warm attempts to estimate frequency.
-2. CROSS-CHECK same Android device/app with a known-good peripheral, same peripheral with another Android device/client, and—when safe—a reputable generic BLE client on the failing phone.
-3. VARY one dimension at a time: foreground/background, bonded/unbonded, fresh/recent scan, direct/auto, near/far/RF contention, first/reconnect, Bluetooth toggle/reboot, app reinstall/data clear, and peer reset/firmware.
-4. USE a controllable peripheral to inject non-connectable advertising, max connections, delayed responses, disconnect reasons, malformed services, security rejection, and power cycles.
-5. SEPARATE connection callback failure from post-connect service discovery/MTU/CCCD/operation failure; the latter cannot be diagnosed as connect status 133.
+## Find the boundary
 
-Completion: the matrix identifies the narrowest failing boundary and at least one control path, or records that failure remains system/peripheral-wide.
+Change one thing at a time and count successes and failures:
 
-## Step 4: Capture evidence across layers
+- same phone with a known-good peer, then same peer with another phone
+- a generic BLE client on the failing phone
+- direct or auto-connect, first connect or reconnect, bonded or not, fresh or stale scan result, near or far
 
-READ `references/evidence.md`.
+Then collect logs using [evidence.md](references/evidence.md). If controls do not separate the causes, report "unknown"; that is a valid result.
 
-1. LOG a monotonic event timeline: scan observation, connect submission, callback GATT identity/epoch/status/newState, cleanup, scheduled/cancelled retry, discovery submission/callback, and process/lifecycle transitions.
-2. REDACT addresses/names/payloads; use a session-local device pseudonym and object/attempt IDs.
-3. CAPTURE logcat Bluetooth tags, `dumpsys bluetooth_manager`, permission/AppOps/bond state, bugreport, app exit reason, and Bluetooth HCI snoop/peer trace when available.
-4. CORRELATE HCI connection-complete/disconnection/security/controller reason with the app callback by monotonic time. Distinguish absent controller attempt from rejected/timeout/disconnected links. On API 37.2+, log connection-parameter updates separately when they affect the diagnosis.
-5. RECORD missing evidence explicitly. App status alone cannot prove stack, controller, RF, or peripheral cause.
+## Retry
 
-Completion: each causal claim cites app, system, controller/air, or peer evidence and states gaps.
+Retry only failures that can pass by themselves: timeouts, congestion and opaque statuses with a recent scan result. Do not retry missing permission, Bluetooth off, user cancel, pairing rejection, bad configuration or a schema fault. Use one cancellable scheduler with capped exponential backoff, jitter and a total budget. Details: [retry-policy.md](references/retry-policy.md).
 
-## Step 5: Validate the connection owner and API branch
+## Related skills
 
-READ `references/connection-lifecycle.md`.
+`android-ble` owns connection settings, permissions and bond repair. `android-ble-gatt-queue` owns operation timeouts. `android-ble-gatt-server` owns server failures, `android-bluetooth-sockets` owns socket errors, and `android-debug-bridge` covers adb.
 
-1. REQUIRE current permission, adapter-on, supported feature, intended `BluetoothDevice`, recent/connectable observation where applicable, and one idle connection owner before `connectGatt`.
-2. FOR API 37+, construct `BluetoothGattConnectionSettings`; distinguish direct/auto-connect from `opportunistic` mode, and choose LE transport, automatic MTU, and an explicit serial callback executor. RSSI/pathloss threshold setters require API 37.2.
-3. FOR older APIs, isolate the least-ambiguous overload with explicit LE transport where supported. Never reflection-call private connect/refresh methods.
-4. CREATE exactly one fresh `BluetoothGatt` attempt and install attempt/epoch state before callbacks can arrive. Handle null/throw/submission failure without retrying an unowned object.
-5. MATCH every callback by the callback’s `gatt` object plus attempt ID/epoch. Never let a field holding a newer GATT cause cleanup/state changes for an older callback.
-6. START service discovery only after `GATT_SUCCESS + STATE_CONNECTED`; check `discoverServices()` submission. Use no fixed “stabilization” delay unless a bounded device-specific experiment proves and documents it.
+## Example
 
-Completion: duplicate taps, fast callbacks, stale callbacks, permission/radio change, and direct/auto branches cannot create two live owners or advance the wrong attempt.
+Attempt 7 reports `status=133, newState=STATE_DISCONNECTED` before discovery, and there is no controller trace. Record "connect callback, 133 (0x85), disconnected, cause unknown". Close attempt 7, then test a known-good peer and another phone. Do not start discovery.
 
-## Step 6: Retire and close failed attempts deterministically
+## Verify
 
-1. ON any terminal non-success, atomically retire the exact attempt/epoch before scheduling work; fail its GATT operation queue and reject further callbacks.
-2. CALL `disconnect()` when a connected attempt needs graceful teardown, then wait only for a bounded disconnected callback. CALL `close()` at callback or deadline and clear the field only if it still references that same GATT.
-3. FOR failed/connecting/cancelled attempts, close the retired GATT without waiting indefinitely for a callback that may never arrive. The supplied article’s “never close before disconnected” rule is too absolute.
-4. MAKE cleanup idempotent across callback, timeout, user cancel, permission revoke, Bluetooth off, lifecycle shutdown, and retry cancellation.
-5. CREATE a new GATT for retry. Never call `connect()` on a failed/stale instance or reuse its discovered services/characteristics.
-
-Completion: each attempt closes exactly once; late callbacks are ignored/closed and cannot affect a replacement attempt.
-
-## Step 7: Classify the failure before retry
-
-1. CLASSIFY local precondition: unsupported/off/resetting adapter, permission/AppOps, process/background restriction, stale/rotating address, non-connectable observation, duplicate owner, or invalid API configuration.
-2. CLASSIFY security: bond/key missing, insufficient authentication/encryption/authorization, pairing UI/rejection, or application-authentication failure.
-3. CLASSIFY peer/RF/controller: peer absent/not connectable/max connections/rebooting, range/interference, controller timeout/reject/disconnect reason, or phone controller failure.
-4. CLASSIFY GATT stage: connection, service discovery/cache/service-changed, MTU/configuration, or queued operation. Preserve public statuses such as timeout/congested/security/failure instead of collapsing all to 133.
-5. CLASSIFY platform/OEM only after same app/peripheral succeeds on controls and lower-layer evidence or reproducible device/OS specificity supports it.
-6. MARK unknown when evidence cannot distinguish causes; unknown is a valid result and may be transient, but it does not justify destructive recovery.
-
-Completion: each failure maps to transient, permanent/user-action, code/configuration, peer, platform, or unknown with evidence.
-
-## Step 8: Retry only eligible failures
-
-READ `references/retry-policy.md`.
-
-1. RETRY only product-eligible transient failures after complete prior-attempt cleanup. Do not retry permission denial, Bluetooth off/unsupported, user cancel, invalid address/configuration, permanent security/pairing rejection, or schema/protocol defects.
-2. OWN one retry scheduler in the connection state machine. Cancel its timer on success, user disconnect, owner shutdown, device switch, permission revoke, or adapter off.
-3. USE capped exponential backoff with jitter, attempt/time budget, fresh scan/identity policy, and a final observable failure. Persist no live GATT objects across process death.
-4. CREATE a fresh GATT at retry execution time and revalidate every precondition. Prevent duplicate callback/timeout paths from scheduling multiple retries.
-5. RESET backoff only after a defined stable-ready interval, not merely a connected callback.
-6. TEST virtual-time sequences for callback/timeout races, close failure, stale retry, scheduler shutdown, and permanent-status suppression.
-
-Completion: retries cannot overlap, reuse stale state, loop forever, or hide a permanent/user-action failure.
-
-## Step 9: Apply system/OEM interventions only as diagnostics
-
-1. ASK the user to toggle Bluetooth or reboot only after app cleanup and cross-client controls suggest system-wide failure; label this a diagnostic/recovery action, not code mitigation.
-2. NEVER call deprecated `BluetoothAdapter.disable()`/`enable()` from ordinary production code. Target-33+ ordinary apps cannot programmatically toggle Bluetooth.
-3. NEVER call hidden `BluetoothGatt.refresh()` through reflection as a generic 133 fix. Use documented Service Changed/cache behavior and only device-specific supported recovery.
-4. CAPTURE before/after evidence for Bluetooth toggle, reboot, peer reset, or app reinstall so success does not become unsupported causal folklore.
-5. ESCALATE reproducible OEM/OS defects with minimal app, bugreport, HCI snoop, timestamps, device/build/firmware, and control results.
-
-Completion: every invasive intervention is user-controlled, diagnostic, evidenced, and absent from automatic retry paths.
-
-## Step 10: Verify and report
-
-READ `references/testing.md`.
-
-1. RUN deterministic connection-owner/retry tests, compile every SDK branch, and execute the reproduction matrix on real devices.
-2. ASSERT one live attempt, status-first transitions, callback GATT/epoch matching, bounded cleanup, fresh retry objects, one scheduler, and no post-cancel retry.
-3. VERIFY failures across permission, adapter, peer absent, non-connectable, max connections, security, controller timeout, service discovery, operation timeout, process death, and OEM controls.
-4. COPY `assets/gatt-status-report.md`; record failure signature, matrix, timeline, status classification, cleanup/retry behavior, lower-layer evidence, conclusion, confidence, and unknowns.
-
-Completion: the claimed cause/mitigation follows from reproduced controls and layer evidence; otherwise report the status as unresolved/opaque.
-
-## Examples
-
-- Input: attempt 7 receives `onConnectionStateChange(status=133, newState=STATE_DISCONNECTED)` before discovery, with no controller trace. Record `connect callback / 133 (0x85) / disconnected / cause unknown`, retire attempt 7, and use a known-good peer/client control before attributing a cause. Do not start service discovery.
-
-## Troubleshooting
-
-- Code checks only `status == 133` -> handle every non-success status, preserve the raw value, and route by stage/evidence.
-- `STATE_CONNECTED` with non-success status advances -> evaluate status first and retire the attempt.
-- Retry starts before old GATT closes -> serialize cleanup, then construct a fresh attempt.
-- Callback closes the field’s GATT -> close the callback argument/attempt object and compare-and-clear the field by identity.
-- Retry scheduler was shut down then reused -> replace it with one lifecycle-owned cancellable scheduler; test cancellation/recreation.
-- Discovery starts after `postDelayed(500)` -> submit from verified connected transition and measure; isolate any proven device workaround.
-- `autoConnect` called opportunistic -> separate `setAutoConnectEnabled` from `setOpportunisticEnabled`; they are different API 37 settings.
-- Persistent 133 triggers app-controlled Bluetooth reset -> remove programmatic toggle; gather cross-client/HCI evidence and require user action.
-- Logs contain MAC addresses -> replace with per-session pseudonyms before exporting diagnostics.
+With fakes and virtual time, test non-success with `STATE_CONNECTED`, a late callback from an old GATT, a callback racing the timeout, and cancellation during backoff. Each attempt must close once, and only one retry may be pending. Then repeat the device comparison with the same attempt counts before and after the fix.

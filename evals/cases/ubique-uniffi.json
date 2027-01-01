@@ -1,0 +1,67 @@
+{
+  "skill": "ubique-uniffi",
+  "cases": [
+    {
+      "id": "dev",
+      "prompt": "Our KMP repo generates Rust bindings with the Ubique UniFFI Gradle plugin:\n\n```kotlin\nplugins { id(\"ch.ubique.uniffi.plugin\") version \"1.3.5\" }\ncargo { buildWorkspaceLibraries = false }\n```\n\n`settings.gradle.kts` restricts one repository with `includeGroupAndSubgroups(\"ch.ubique.uniffi\")`. About 400 Kotlin files import `uniffi.wallet.*` (the crate namespace is `wallet`, with no package configured), our ProGuard rules keep `uniffi.**`, and a desktop packaging script copies `libuniffi_runtime.so`. I heard the project was renamed, and I want to go to 1.5.0 with as few source changes as possible, keeping each crate built separately as today. What exactly do I change, and what will break silently if I miss it?",
+      "criteria": [
+        {
+          "id": "plugin-id",
+          "text": "Changes the plugin ID to `dev.oxikt.gradle.plugin` with version 1.5.0.",
+          "source": "https://github.com/UbiqueInnovation/oxikt/blob/main/docs/guide/migrating.md"
+        },
+        {
+          "id": "keep-package",
+          "text": "Says the default bindings package changes to `dev.oxikt.wallet`, and keeps the imports working by setting `package_name = \"uniffi.wallet\"` in the crate's `uniffi.toml`.",
+          "source": "https://github.com/UbiqueInnovation/oxikt/blob/main/docs/guide/migrating.md"
+        },
+        {
+          "id": "build-mode",
+          "text": "Replaces `buildWorkspaceLibraries = false` with `buildMode = BuildMode.Individual`, because the new default is workspace mode; just deleting the line does not pass.",
+          "source": "https://github.com/UbiqueInnovation/oxikt/blob/main/docs/guide/migrating.md"
+        },
+        {
+          "id": "repo-filter",
+          "text": "Changes the repository content filter to the `dev.oxikt` group so that the plugin and runtime resolve.",
+          "source": "https://github.com/UbiqueInnovation/oxikt/blob/main/docs/guide/migrating.md"
+        },
+        {
+          "id": "runtime-names",
+          "text": "Updates the packaging script to the new native library name `oxikt_runtime` and the ProGuard rules to cover `dev.oxikt` runtime classes.",
+          "source": "https://github.com/UbiqueInnovation/oxikt/blob/main/docs/guide/migrating.md"
+        }
+      ]
+    },
+    {
+      "id": "holdout",
+      "prompt": "We split our Rust code into crates with one Gradle module each, using OxiKT 1.5.0. `rust-common` declares shared records and\n\n```rust\n#[uniffi::export(with_foreign)]\npub trait Logger: Send + Sync { fn log(&self, msg: String); }\n```\n\n`mod-a` depends on `rust-common` and exports `fn start(logger: Arc<dyn Logger>)`. Passing a Kotlin `class AppLogger : Logger` to `start` kills the process as soon as Rust logs, with no Kotlin exception. Passing the same object to a function of `rust-common` works. A colleague wants to set `generateBindingsForExternalCrates = true` in `mod-a` to fix it. We also plan to release `mod-a` and `mod-b` on independent schedules, each pinned to whatever `rust-common` version it was built with. What is wrong, how do we work around it, and is the release plan safe?",
+      "criteria": [
+        {
+          "id": "known-limitation",
+          "text": "Identifies it as an OxiKT limitation: a Kotlin implementation of a foreign trait declared in one module cannot be passed to another module's functions, because each library has its own callback table and only `rust-common`'s is initialised from Kotlin.",
+          "source": "https://github.com/UbiqueInnovation/oxikt/blob/main/docs/guide/features/multi-module.md"
+        },
+        {
+          "id": "workaround",
+          "text": "Gives a workable alternative: hand the Kotlin logger to a `rust-common` function and pass a Rust implementation of the trait to `mod-a`, or declare the foreign trait in the module that consumes it.",
+          "source": "https://github.com/UbiqueInnovation/oxikt/blob/main/docs/guide/features/multi-module.md"
+        },
+        {
+          "id": "no-external-bindings",
+          "text": "Rejects `generateBindingsForExternalCrates = true` for this setup, because each module would then generate its own duplicate copy of the shared types.",
+          "source": "https://github.com/UbiqueInnovation/oxikt/blob/main/docs/guide/features/multi-module.md"
+        },
+        {
+          "id": "same-common-version",
+          "text": "Says the release plan is unsafe: all modules used together must be built against the same `rust-common` version.",
+          "source": "https://github.com/UbiqueInnovation/oxikt/blob/main/docs/guide/features/multi-module.md"
+        },
+        {
+          "id": "silent-layout-mismatch",
+          "text": "Warns that a version mismatch causes disagreement about the memory layout of shared types that nothing detects at runtime.",
+          "source": "https://github.com/UbiqueInnovation/oxikt/blob/main/docs/guide/features/multi-module.md"
+        }
+      ]
+    }
+  ]
+}

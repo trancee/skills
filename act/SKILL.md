@@ -10,43 +10,57 @@ metadata:
   sourceVersion: "v0.2.99@9ae6f10002ba61c3af7112d2a2df1458e22d872a; current usage guide unversioned; historical act-docs@35cab6107d2afb3269a61dc5de5c15c151a4574f and v0.2.89 behavioral evidence retained"
   createdBy: "github-copilot/gpt-6.1-sol"
   createdAt: "2026-10-09T11:18:41+02:00"
-  updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-22T19:03:24+01:00"
+  updatedBy: "github-copilot/claude-opus-5.6"
+  updatedAt: "2027-01-01T16:01:35+01:00"
 ---
 
 # act: local GitHub Actions
 
 ## Purpose
 
-1. Identify the repository, workflow file, explicit event, job IDs, dependency jobs, matrix cells, host OS/architecture, and required toolchains. Read every selected job/action before execution, including reusable workflows and local actions.
-2. Read `references/security-parity.md`. Treat workflow code as executable code with local file/network access; approve deployment, publication, destructive steps, and credential exposure separately from a local test.
-3. Inspect invocation-directory/home/XDG act configuration and `.env`, `.vars`, `.input`, `.secrets` ownership without printing secret values. Existing config can add mounts, privileges, tokens, and flags even to an apparently narrow command.
-4. Choose a disposable workspace and minimal non-production credentials. Prefer a container with its daemon socket mount disabled unless the reviewed job needs nested Docker. Host execution is an explicit non-isolated alternative, not a Docker failure fallback.
-
-Gate: exact execution scope, transitive actions, side effects, configuration, and credential boundary are known.
+Run GitHub Actions workflows locally with act without leaking credentials, running unintended steps or overclaiming GitHub parity.
 
 ## Prerequisites
 
-1. Read `references/installation-runners.md`. Establish `act --version` and installed `act --help`; the released binary and pinned source take precedence over stale documentation snippets.
-2. Container path -> verify Docker daemon/API access, select an image for each exact `runs-on` label with `-P`, and establish architecture/tool availability. macOS/Windows labels do not become those operating systems inside a Linux image.
-3. Host path -> use `-P label=-self-hosted` only for reviewed code on a capable host; provision required shells/Node/toolchains. Keep host results distinct from container results.
-4. Record image tag/digest and tool versions. Supply explicit platform mappings for unattended runs rather than accepting the first-run size prompt. Preserve existing version/config ownership.
+Baseline: act 0.2.99. Container jobs need a reachable Docker Engine API; host jobs need the real OS and tools and are not isolated. Read [setup and config](references/setup-config.md) for engines, images, `.actrc` or stale state. Read [events and parity](references/events-parity.md) for payloads, artifacts, checkout, or a result that differs from GitHub.
 
-Gate: the selected runner backend executes on the intended OS/architecture; every required label/tool has a deliberate mapping.
+## Limitations
 
-## Select and prepare the event
+Local success does not prove permissions, OIDC, environments, concurrency, cancellation or hosted-image behavior. Verify those on GitHub.
 
-1. Read `references/usage-events.md`. In the target repository, set `workflow` to the reviewed workflow path and `job` to its YAML job ID. Pair `-W` with `-j` to avoid matching that ID in unrelated files:
-   ```bash
-   act push -W "$workflow" --list -s GITHUB_TOKEN=
-   act push -W "$workflow" -j "$job" --graph -s GITHUB_TOKEN=
-   ```
-2. Always name the event. No-argument runs usually select push but can select the sole available event; `-j` plans a job and its dependencies rather than reproducing GitHub's entire trigger filtering.
-3. Event-dependent conditions -> use a sanitized real payload or generate a minimal local payload with the helper below. Add every field the workflow accesses; validate with `python3 -m json.tool local-event.json`.
-4. Supply inputs, repository vars, step env, and secrets through their distinct flags/files. Use `-s GITHUB_TOKEN=` for credential-free runs, including planning; omitting it can import the GitHub CLI credential. For approved authenticated runs, use a protected secret file outside the workspace or supply the secret by name via prompt/environment. Keep values out of argv, logs, and version control.
-5. Optional matrix narrowing -> repeat `--matrix axis:value` for existing combinations. Inspect logs to confirm a selected cell actually ran; exclusions or absent values can select nothing.
+## Traps
 
-Gate: the plan, event values, config sources, and required contexts match the intended scenario without accidental token injection.
+- **`-n` is not a safe dry run.** With `-P label=-self-hosted`, act 0.2.99 still executes the shell steps and only labels them `*DRYRUN*`. The flag only disables container creation. Use `--list`, `--graph` or `--validate --strict` to plan.
+- **act picks up your GitHub credential.** If `GITHUB_TOKEN` is not set, act gets a token from the GitHub CLI, even for `--list`, `--graph` and `--validate`. Pass `-s GITHUB_TOKEN=` for every run that needs no credential.
+- **Nothing selected still exits 0.** A `--matrix` value that matches no combination runs no job and reports no error. Require evidence that the expected steps ran.
+- **`-j` skips trigger checks.** It plans the job and its `needs`, even if the named event would not trigger the workflow on GitHub. It takes the job ID, not the display name, and matches that ID in every loaded workflow, so always add `-W`.
+- **Inherited config widens a run.** An `.actrc` in your home, XDG or current directory can add mounts, privileges and secrets. Repeated flags add to it; they do not replace it.
+- **Workflow code is real code.** It can publish, deploy or delete. Read every selected job and action first. Do not fall back to the host because Docker is missing.
+
+## Run
+
+```bash
+act push -W .github/workflows/ci.yml -j test --graph -s GITHUB_TOKEN=
+act push -W .github/workflows/ci.yml -j test \
+  -P ubuntu-latest=catthehacker/ubuntu:act-latest \
+  --container-daemon-socket=- -s GITHUB_TOKEN=
+```
+
+Always name the event. `--container-daemon-socket=-` keeps the Docker socket out of job containers; omit it only for reviewed jobs that build images. When a job needs a secret, pass `-s NAME` so that act reads or prompts for the value. Do not put the value on the command line.
+
+## Check the setup
+
+Copy [smoke.yml](assets/smoke.yml) to `.github/workflows/local-smoke.yml` in a disposable repository:
+
+```bash
+act workflow_dispatch -W .github/workflows/local-smoke.yml \
+  --input 'MESSAGE=Grüezi = local' --var CHANNEL=local \
+  -s LOCAL_PROBE=public-smoke-sentinel -s GITHUB_TOKEN= \
+  --matrix flavor:beta -P ubuntu-latest=catthehacker/ubuntu:act-latest \
+  --container-daemon-socket=- --no-cache-server
+```
+
+Expect `prepare` to run only for `beta`, then `verify` to print `Observed dependency output: Grüezi = local/local/beta`. `LOCAL_PROBE` is public test data. `--matrix flavor:alpha` is meant to fail.
 
 ## Available Scripts
 
@@ -57,35 +71,3 @@ Use `scripts/make-event.py` from this skill's root to seed a local event. Pass t
 ```bash
 python3 scripts/make-event.py workflow_dispatch --input MESSAGE=local > local-event.json
 ```
-
-## Plan, execute, and inspect
-
-1. Validate schema/plan with `act --validate --strict -W "$workflow" -s GITHUB_TOKEN=`, list, and graph. Then apply the execution limits below.
-2. Execute one scoped scenario using an explicit runner mapping, event payload, and non-production credentials. For a container shell-only job:
-   ```bash
-   act workflow_dispatch -W "$workflow" -j "$job" \
-     -e local-event.json -P ubuntu-latest=catthehacker/ubuntu:act-latest \
-     --container-daemon-socket=- -s GITHUB_TOKEN=
-   ```
-   Replace paths/label/image with the reviewed plan. Preserve exit status; verify expected steps, outputs, artifacts, and failures rather than accepting an empty plan or skipped job as success.
-3. Artifact actions -> enable `--artifact-server-path` only when needed, choose a reachable address/port, and inspect downloaded files. Cache/image reuse is a separate branch; offline mode is not network isolation.
-4. Fresh-copy run first. Use `--bind`, `--reuse`, watch mode, privileged mode, daemon exposure, or alternate network only when the scenario requires their changed state/security semantics.
-5. New setup proof -> copy `assets/smoke.yml` into a disposable repository's workflow directory as shown in `references/usage-events.md`. Run the fixture with flavor:beta, MESSAGE, the public LOCAL_PROBE sentinel, and CHANNEL. Verify matrix selection, context values, step/job output propagation, and the result. Keep this fixture out of production CI.
-
-Gate: the intended job/cells and dependency path actually executed; expected values/artifacts and a relevant failure path were observed.
-
-## Limitations
-
-- `-n` requests no container creation, not a sandbox. With act 0.2.89, host steps ran even with `-n`; use list, graph or schema validation for planning. Planning cannot prove runtime behavior.
-- Local success cannot verify GitHub permissions/OIDC, environment approvals/secrets, concurrency/cancellation, hosted OS/tool images, or cross-run services. Read `references/security-parity.md`; keep actual GitHub verification for these features.
-
-## Troubleshooting
-
-Locate the first failed boundary: event/job selection, runner/tool, engine/mount, action source/checkout, secret/context, or application command. Fix the owning config or code rather than wiping caches or adding local bypasses. Copy `assets/run-report.md`; record act version, effective config, event/job/matrix, runner, non-secret inputs, observed output and unverified parity. Redact diagnostics before sharing.
-
-- Missing act/daemon/architecture/tool -> follow `references/installation-runners.md`; repair the evidenced prerequisite rather than silently running on the host.
-- No stages, skipped cells, unexpected job -> name the event, check `-W`, job ID/needs, event conditions, and matrix exclusions; compare list/graph with actual logs.
-- Missing input/var/secret or auth failure -> follow `references/usage-events.md`; distinguish contexts and token availability from GitHub permission enforcement.
-- Missing artifact/cache URL -> enable the appropriate local service and prove runner reachability; do not claim cross-run GitHub behavior.
-- Event helper error -> correct required event arguments/KEY=VALUE format; stdout is JSON, stderr is actionable diagnostics.
-- Local success/GitHub failure -> compare documented parity gaps and actual hosted runner evidence before modifying application behavior.

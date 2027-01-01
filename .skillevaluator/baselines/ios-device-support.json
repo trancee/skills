@@ -22,7 +22,7 @@
       "reason": "Selects the parsed ref argument for one of two fixed public inventory sources; dispatches no dynamic code."
     },
     {
-      "hash": "sha256:59a13ea34aacd09408c3dc34d8000be586b7bc52b186511ae71812a465328998",
+      "hash": "sha256:7bbdcb8569cd228bfeb84f56c645d2f9ad4f9a5adf442dace41ec694848fd629",
       "rule_id": "LP3",
       "file": "SKILL.md",
       "reason": "Local device metadata and public inventory are explicit inputs; normal tool approvals still apply."
@@ -40,46 +40,10 @@
       "reason": "Requests public GitHub inventory only. The HTTPS host is fixed and local device metadata is not sent."
     },
     {
-      "hash": "sha256:4fe0bd759581dcd590ded9d6aeeff9cefcfe03fed8b1a8f85b84d5b8806f94ec",
+      "hash": "sha256:fe5739db33388776a72c7521e7e907544f79c691804ad24396d66a6d7db0ff08",
       "rule_id": "RA2",
       "file": "SKILL.md",
       "reason": "The plist is device identity data read for compatibility, not startup configuration."
-    },
-    {
-      "hash": "sha256:b7b217463001f3356c0ae2e2f2f182aa0443169dc6d49d9bdd2da661d72dfb7a",
-      "rule_id": "RA2",
-      "file": "references/selection-and-verification.md",
-      "reason": "The plist is a local device inventory input; it does not register a service."
-    },
-    {
-      "hash": "sha256:b02987e7a902c16bc2a7cc1ae4f33b8324d48222480d88602682ed5965e057b8",
-      "rule_id": "RA2",
-      "file": "references/selection-and-verification.md",
-      "reason": "The plist is a local device inventory input; it does not register a service."
-    },
-    {
-      "hash": "sha256:b1acab97e423dcc6f278880736e0bd7dfde986b1758023ab45f327bc5a58475f",
-      "rule_id": "RA2",
-      "file": "references/selection-and-verification.md",
-      "reason": "The plist is a local device inventory input; it does not register a service."
-    },
-    {
-      "hash": "sha256:5c05a2434d0021d387e52e7c262b846e3554591bb3693b7869c7a8b1a41ae60d",
-      "rule_id": "RA2",
-      "file": "references/selection-and-verification.md",
-      "reason": "The plist is a local device inventory input; it does not register a service."
-    },
-    {
-      "hash": "sha256:130f02875eee8f8102201dd7e8e914f8cd3e3e1286be08a808e56cdb4e69c88a",
-      "rule_id": "RA2",
-      "file": "references/selection-and-verification.md",
-      "reason": "The plist is a local device inventory input; it does not register a service."
-    },
-    {
-      "hash": "sha256:4ca862562d86728197125a62ee420c0b69b87ba5715c8d462aee0f6b168a16ab",
-      "rule_id": "RA2",
-      "file": "references/selection-and-verification.md",
-      "reason": "The plist is a local device inventory input; it does not register a service."
     },
     {
       "hash": "sha256:a5bd9821af013272f88affe47c10ef1d73a2a6bad2f9ee881a77bf20ad4d34f6",

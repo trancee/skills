@@ -1,21 +1,28 @@
 # Install and register a Mac
 
-1. Under the dedicated non-admin account, check `sw_vers`, `uname -m`, `id -un`, and free disk space. `arm64` selects `osx-arm64`; native Intel `x86_64` selects `osx-x64`. On Apple silicon an `x86_64` shell may be translated (`sysctl -in sysctl.proc_translated` reports `1`); switch to a native shell before selecting the package. Check [supported OS/architecture and outbound network requirements](https://docs.github.com/en/actions/reference/runners/self-hosted-runners), including HTTPS on port 443 and required domains/CNAMEs.
-2. For Xcode jobs, select a [compatible macOS/Xcode/SDK combination](https://developer.apple.com/xcode/system-requirements/) and have the Mac administrator install full Xcode and complete first-launch and license requirements. Check `xcodebuild -version` and `xcrun --sdk iphoneos --show-sdk-path` for iOS jobs; Command Line Tools alone are not full Xcode. Set `DEVELOPER_DIR` in the workflow or job to the intended `Xcode.app/Contents/Developer` when multiple versions coexist; do not change global tool selection from CI. Install only required tooling, using absolute paths or an explicit job `PATH` where needed.
-3. In the intended scope's **Settings → Actions → Runners → New self-hosted runner**, select macOS and the native architecture. Use the offered runner version even if [the latest release](https://github.com/actions/runner/releases/latest) differs; GitHub rolls out progressively. Create a fresh user-owned runner directory under the dedicated user's home (outside shared or privacy-protected folders). Download the official archive to that directory, compare `shasum -a 256` against the published digest for that exact version and architecture, and extract only on a match. Do not reuse the runner root or work directory across differently scoped registrations.
-4. After the operator approves registration at the selected scope, use interactive `./config.sh` from the fresh runner root with the approved scope URL, distinct name and labels. For organization/enterprise registration select the restricted group in the prompt or pass `--runnergroup GROUP`; omit it at repository scope. Keep built-in `self-hosted`, `macOS`, and architecture labels unless intentionally changing routing. Leave the token out of the command so the operator enters it at the runner prompt in an unrecorded terminal. If the identity already exists, confirm ownership and follow the retirement procedure before reusing its name.
+1. **Check the architecture in a native shell.** On Apple silicon, a translated shell reports `x86_64`. If `sysctl -in sysctl.proc_translated` prints `1`, switch to a native shell. `arm64` needs the `osx-arm64` package and Intel needs `osx-x64`.
+2. **Prepare Xcode.** Check `xcodebuild -version` and `xcrun --sdk iphoneos --show-sdk-path`. Command Line Tools alone are not enough. With several Xcode versions, set `DEVELOPER_DIR` in the workflow instead of changing the global selection from CI.
+3. **Download the offered version.** Open **Settings → Actions → Runners → New self-hosted runner** at the intended scope. GitHub rolls versions out gradually, so the offered version can be older than the latest release. Compare `shasum -a 256` with the published digest for that version and architecture.
+4. **Use a fresh directory** in the runner account's home. Do not share a runner root or work directory between registrations. Protected folders such as Documents can trigger privacy prompts.
+5. **Register** without the token on the command line, so that the operator can type it at the prompt:
 
    ```bash
    ./config.sh --url https://github.com/EXAMPLE-ORG \
      --runnergroup trusted-macos --name mac-ci-01 --labels trusted-macos-arm64
    ```
 
-   Replace the example organization, group, runner name, and capability label with the approved values.
+   Omit `--runnergroup` at repository scope. The labels `self-hosted`, `macOS` and the architecture are added automatically.
+6. **Test in the foreground.** `./run.sh` must print `Listening for Jobs`. Stop it before starting the service; never run both for one registration.
+7. **Install the service without `sudo`**, in the runner account's logged-in session:
 
-5. Run `./run.sh` from the runner root. Require `Listening for Jobs` and the correct GitHub identity and labels; prove a smoke job if diagnosing registration versus service. Stop the foreground listener with Ctrl-C before switching modes. Never run foreground and service listeners concurrently for the same registration.
-6. For the bundled macOS service, from the runner root in the intended user's logged-in session, run `./svc.sh install`, `./svc.sh start`, and `./svc.sh status` **without sudo**. The generated `.service` file is a pointer to the actual plist in `~/Library/LaunchAgents`; the service executes `runsvc.sh`. Confirm Idle in GitHub and run the smoke workflow through the service. After an approved maintenance reboot, check that it returns to Idle with the required session state and no manual restart. If it must work before login, use an independently reviewed and tested startup configuration under the unprivileged runner identity or different infrastructure; do not infer pre-login readiness from `svc.sh start`. A custom service must invoke `runsvc.sh` per [GitHub's service documentation](https://docs.github.com/en/actions/how-tos/manage-runners/self-hosted-runners/configure-the-application).
+   ```bash
+   ./svc.sh install && ./svc.sh start && ./svc.sh status
+   ```
 
-## Source decisions
+   This creates a user LaunchAgent in `~/Library/LaunchAgents`. The `.service` file holds the path of its plist.
 
-- Use the [GitHub registration guide](https://docs.github.com/en/actions/how-tos/manage-runners/self-hosted-runners/add-runners) and the release page for the version offered at the chosen scope ([v2.339.1 release](https://github.com/actions/runner/releases/tag/v2.339.1)). The [v2.338.2 macOS `svc.sh` template](https://github.com/actions/runner/blob/v2.338.2/src/Misc/layoutbin/darwin.svc.sh.template) documents the historical LaunchAgent baseline; inspect the installed script when diagnosing another version.
-- [Apple M1 walkthrough](https://medium.com/@shohruhs/setup-your-own-github-actions-self-hosted-macos-runner-on-apple-m1-mac-0ae367f57813) and [Scaleway Mac mini walkthrough](https://www.scaleway.com/en/docs/tutorials/install-github-actions-runner-mac/) are deployment examples, not current version or security policy. Keep the runner account non-admin; have the host administrator perform separate authorized machine setup. Configure tooling using current job-scoped settings rather than old hosted-image variables (`ImageOS`, `XCODE_12_DEVELOPER_DIR`). A persistent service is neither isolated nor evidence of pre-login startup.
+**The LaunchAgent starts only after that user logs in.** A successful `svc.sh start` does not show that the runner recovers from a reboot. Reboot in an approved window and check that it returns to Idle. If it must work before login, design and test a separate startup configuration that runs `runsvc.sh` as the unprivileged account ([service docs](https://docs.github.com/en/actions/how-tos/manage-runners/self-hosted-runners/configure-the-application)).
+
+Older walkthroughs use hosted-image variables such as `ImageOS` and `XCODE_12_DEVELOPER_DIR`, or an admin runner account. Do not copy either.
+
+Service facts come from the [2.338.2 template](https://github.com/actions/runner/blob/v2.338.2/src/Misc/layoutbin/darwin.svc.sh.template). Read the installed script when you diagnose another version.

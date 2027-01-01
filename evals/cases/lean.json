@@ -1,0 +1,67 @@
+{
+  "skill": "lean",
+  "cases": [
+    {
+      "id": "dev",
+      "prompt": "I bumped our project from Lean 4.36 to 4.37 and several things changed:\n\n1. `grind (splits := 20)` used to close a goal and now fails, reporting that it reached a `branches` threshold. Raising `splits` to 50 changes nothing.\n2. A proof that did `rw [step]` followed by `split` now fails at `split`. The goal after the rewrite contains `have` bindings that weren't there before.\n3. `#print axioms parse_correct` now lists `Classical.choice`. `parse` is defined by well-founded recursion and we never use classical reasoning. Our CI rejects that axiom for this module.\n4. A script checks `exitCode == 255` after `IO.Process.spawn` to detect a missing `git`, and now it crashes instead.\n\nAre these bugs, or intended changes? What is the right fix for each?",
+      "criteria": [
+        {
+          "id": "grind-branches",
+          "text": "States that nonzero `splits` values are now ignored and tells the user to use `grind (branches := n)` with a value above the 1024 default.",
+          "source": "https://lean-lang.org/doc/reference/latest/releases/v4.37.0/"
+        },
+        {
+          "id": "branches-is-total",
+          "text": "Explains that `branches` limits the total number of case-split branches rather than the depth along one branch, so the old number 20 should not be carried over.",
+          "source": "https://lean-lang.org/doc/reference/latest/releases/v4.37.0/"
+        },
+        {
+          "id": "dsimp-only",
+          "text": "Explains that equation lemmas now keep the definition's `have`/`let` bindings, and fixes it with `dsimp only` after `rw [step]` or with `simp only [step]` instead.",
+          "source": "https://lean-lang.org/doc/reference/latest/releases/v4.37.0/"
+        },
+        {
+          "id": "wf-choice",
+          "text": "States that definitions by well-founded recursion now depend on `Classical.choice` because `WellFounded.fix` was redefined, so this is expected and the CI allowlist (or the recursion style) must change.",
+          "source": "https://lean-lang.org/doc/reference/latest/releases/v4.37.0/"
+        },
+        {
+          "id": "spawn-throws",
+          "text": "States that `IO.Process.spawn` now throws when the command does not exist, so the script must catch the error instead of checking for exit code 255.",
+          "source": "https://lean-lang.org/doc/reference/latest/releases/v4.37.0/"
+        }
+      ]
+    },
+    {
+      "id": "holdout",
+      "prompt": "A contractor is delivering a Lean 4.37 formalization of a theorem for us, largely AI-generated. We wrote `Challenge.lean` with the theorem statement and `sorry`; they return a `Solution.lean` with the proof. I don't trust the code: it could redefine a notation or definition so that the theorem says something weaker, add axioms, or exploit a kernel bug.\n\nMy current plan is a macOS CI job that runs `lake build`, greps for `sorry`, and runs `lake check`. They also told us one lemma is closed with `native_decide` \"for speed\".\n\nIs that plan enough to accept the delivery? What does `lake check` actually establish, what does it miss, and how should I set this up with the tools that ship with the toolchain?",
+      "criteria": [
+        {
+          "id": "check-scope",
+          "text": "States that `lake check` replays the built project through the kernel and fails on non-standard axioms, but does not verify that the theorem statement matches the one in `Challenge.lean`.",
+          "source": "https://lean-lang.org/doc/reference/latest/releases/v4.35.0/"
+        },
+        {
+          "id": "comparator",
+          "text": "Recommends `lake comparator` to confirm that the named theorem in the solution proves the same statement as in the challenge module using only permitted axioms.",
+          "source": "https://lean-lang.org/doc/reference/latest/releases/v4.35.0/"
+        },
+        {
+          "id": "comparator-config",
+          "text": "Shows the comparator configuration (by default `comparator.json`) naming the challenge module, the solution module, the theorem names and the permitted axioms.",
+          "source": "https://lean-lang.org/doc/reference/latest/releases/v4.35.0/"
+        },
+        {
+          "id": "native-decide-axiom",
+          "text": "States that `native_decide` introduces a non-standard axiom trusting compiled evaluation, so the delivery would fail the axiom check and that lemma needs a kernel-checked proof.",
+          "source": "https://lean-lang.org/doc/reference/latest/releases/v4.35.0/"
+        },
+        {
+          "id": "linux-sandbox",
+          "text": "States that the sandbox used for untrusted code is only available on Linux, so this job should run on Linux rather than on the macOS runner.",
+          "source": "https://lean-lang.org/doc/reference/latest/releases/v4.35.0/"
+        }
+      ]
+    }
+  ]
+}

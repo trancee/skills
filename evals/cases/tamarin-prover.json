@@ -1,0 +1,67 @@
+{
+  "skill": "tamarin-prover",
+  "cases": [
+    {
+      "id": "dev",
+      "prompt": "Tamarin 1.12 complains about the formula in this lemma:\n\n```\nfunctions: mac/2, vmac/3, true/0\nequations: vmac(mac(m, k), m, k) = true\n\nrule B_recv:\n  [ !Key(B, k), In(<m, t>) ]\n  --[ Accept(B, m) ]->\n  [ ]\n\nlemma auth:\n  \"All B m t k #i. Accept(B, m) @ i & vmac(t, m, k) = true\n     ==> (Ex A #j. Send(A, m) @ j & j < i)\"\n```\n\n`Send(A, m)` is an action of the sender rule. I want to say that B only accepts messages with a valid tag that A really sent. What is wrong with the lemma, and where should the tag check go instead? I also had an earlier version that verified in half a second, which looked suspiciously easy. How do I make sure a \"verified\" here means something?",
+      "criteria": [
+        {
+          "id": "reducible-symbol",
+          "text": "States that `vmac` cannot be used in a lemma because function symbols that appear in the equations are not allowed in formula terms.",
+          "source": "https://tamarin-prover.com/manual/master/book/007_property-specification.html"
+        },
+        {
+          "id": "unguarded",
+          "text": "States that `t` and `k` are unguarded because they do not occur in an action fact right after the quantifier, and that Tamarin rejects unguarded variables.",
+          "source": "https://tamarin-prover.com/manual/master/book/007_property-specification.html"
+        },
+        {
+          "id": "check-in-rule",
+          "text": "Moves the tag check into rule `B_recv`, either with an action such as `Eq(vmac(t, m, k), true)` or by pattern matching on `mac(m, k)` in the premise.",
+          "source": "https://tamarin-prover.com/manual/master/book/007_property-specification.html"
+        },
+        {
+          "id": "restriction-needed",
+          "text": "If an `Eq` action is used, adds a restriction such as `All x y #i. Eq(x,y) @ i ==> x = y`, making clear the action has no effect without it; an answer using only pattern matching passes.",
+          "source": "https://tamarin-prover.com/manual/master/book/007_property-specification.html"
+        },
+        {
+          "id": "exists-trace",
+          "text": "Recommends an `exists-trace` lemma showing that a send followed by an accept is reachable, because an all-traces lemma holds vacuously if `B_recv` can never fire.",
+          "source": "https://tamarin-prover.com/manual/master/book/010_modeling-issues.html"
+        }
+      ]
+    },
+    {
+      "id": "holdout",
+      "prompt": "`tamarin-prover --precompute-only proto.spthy` (1.12.0) prints:\n\n```\nRaw sources: 34 cases, 9 partial deconstructions left\nRefined sources: 34 cases, 5 partial deconstructions left\n```\n\nThe secrecy lemma then runs forever. The file already has a hand-written `lemma types [sources]` that covers some of the messages. The remaining open cases come from a value that is kept in a state fact between two rules. I have tried:\n\n- adding `--auto-sources`, which changes nothing\n- proving a helper lemma marked `[reuse]` first, so that `types` can use it\n- `--heuristic=o --oraclename=oracle.py` from the repo root; the theory and `oracle.py` are both in `models/`, and Tamarin can't find the oracle\n\nWhy does none of this help, and what should I do next?",
+      "criteria": [
+        {
+          "id": "auto-sources-skipped",
+          "text": "Explains that `--auto-sources` generates a lemma only when the theory contains no sources lemma, so the existing `types` lemma stops it from doing anything.",
+          "source": "https://tamarin-prover.com/manual/master/book/009_precomputation.html"
+        },
+        {
+          "id": "auto-sources-state-facts",
+          "text": "Warns that automatic generation may still fail here because partial deconstructions that stem from state facts are a known weak case.",
+          "source": "https://tamarin-prover.com/manual/master/book/009_precomputation.html"
+        },
+        {
+          "id": "reuse-not-for-sources",
+          "text": "States that sources lemmas do not benefit from `reuse` lemmas, so the helper cannot help prove `types`.",
+          "source": "https://tamarin-prover.com/manual/master/book/007_property-specification.html"
+        },
+        {
+          "id": "extend-sources-lemma",
+          "text": "Recommends extending the sources lemma for the remaining cases by stating that the value was either known to the adversary before or came from a specific earlier protocol step, with matching action facts added to the rules.",
+          "source": "https://tamarin-prover.com/manual/master/book/009_precomputation.html"
+        },
+        {
+          "id": "oracle-path",
+          "text": "States that an `--oraclename` path is relative to the current working directory, so it must be `models/oracle.py` when run from the repo root (or be set inside the theory file, where it is relative to that file).",
+          "source": "https://tamarin-prover.com/manual/master/book/011_advanced-features.html"
+        }
+      ]
+    }
+  ]
+}

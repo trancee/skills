@@ -1,24 +1,22 @@
 # Source build and target toolchains
 
-Baseline: [v5.18.0 BUILDING.md](https://github.com/aws/aws-lc/blob/v5.18.0/BUILDING.md), [CMakeLists.txt](https://github.com/aws/aws-lc/blob/v5.18.0/CMakeLists.txt), [INCORPORATING.md](https://github.com/aws/aws-lc/blob/v5.18.0/INCORPORATING.md). Verify flags at the chosen revision.
+Baseline: [v5.19.0 BUILDING.md](https://github.com/aws/aws-lc/blob/v5.19.0/BUILDING.md), [CMakeLists.txt](https://github.com/aws/aws-lc/blob/v5.19.0/CMakeLists.txt), [INCORPORATING.md](https://github.com/aws/aws-lc/blob/v5.19.0/INCORPORATING.md). Verify flags at the chosen revision.
 
 ## 1. Resolve prerequisites and pin
 
-1. CHECK C/C++ compilers, CMake, Ninja, Perl, and Go. Tagged CMake source requires 3.5 despite prose saying 3.0; Go minimum is 1.20. For MSVC prefer Ninja + NASM; Windows ARM64 assembly with a Visual Studio generator requires ClangCL. MinGW FIPS shared -> `references/fips.md` toolchain gate.
-2. CHECK `cmake --version`, `ninja --version`, `go version`, `perl -v`, and the compiler identity. Specify `GO_EXECUTABLE`, `PERL_EXECUTABLE`, or `CMAKE_ASM_NASM_COMPILER` if detection misses installed tools.
-3. For a new ordinary build, acquire the reviewed pin:
+CMake 3.5 is the real minimum, although the prose says 3.0. Go must be 1.20 or later. With MSVC, prefer Ninja and NASM. Windows ARM64 assembly with a Visual Studio generator needs ClangCL. For MinGW FIPS builds, see [fips.md](fips.md). If detection misses an installed tool, set `GO_EXECUTABLE`, `PERL_EXECUTABLE` or `CMAKE_ASM_NASM_COMPILER`.
 
 ```bash
-git clone --branch v5.18.0 --depth 1 https://github.com/aws/aws-lc.git aws-lc-src
+git clone --branch v5.19.0 --depth 1 https://github.com/aws/aws-lc.git aws-lc-src
 git -C aws-lc-src rev-parse HEAD
-# Reviewed release: aab3ef02096e74352532e22ed1664588d65aad90
+# Reviewed release: 99ba05918ab9a80159d7404f8aefc2c21fb668ed
 ```
 
-Keep existing project pins unless upgrading is requested. Do not select temporary project-specific branches as supported release branches. FIPS deployments choose their policy-matched module revision first, not this mainline example.
+FIPS deployments choose their policy-matched module revision first, not this mainline example.
 
 ## 2. Configure, build, install
 
-Set `AWSLC_PREFIX` to an absolute private installation directory, and `JOBS` to the host's chosen concurrency. Run from the directory containing `aws-lc-src`:
+Set `AWSLC_PREFIX` to an absolute private directory and `JOBS` to the parallelism you want:
 
 ```bash
 cmake -S aws-lc-src -B aws-lc-build -GNinja \
@@ -29,7 +27,7 @@ cmake --build aws-lc-build --parallel "$JOBS"
 cmake --install aws-lc-build
 ```
 
-The ordinary default is static. Shared -> add `-DBUILD_SHARED_LIBS=ON`. Development assertions -> use `Debug` deliberately. `CMAKE_INSTALL_LIBDIR=lib` avoids distribution `lib64` ambiguity; preserve the actual layout if choosing another directory. Install into a new prefix when comparing releases/build modes.
+The ordinary default is static. Shared -> add `-DBUILD_SHARED_LIBS=ON`. `CMAKE_INSTALL_LIBDIR=lib` avoids a distribution-dependent `lib64`. Use a fresh build directory and prefix when the compiler, architecture, revision, linkage or FIPS mode changes.
 
 | Requirement | Current choice | Consequence |
 |---|---|---|
@@ -41,13 +39,17 @@ The ordinary default is static. Shared -> add `-DBUILD_SHARED_LIBS=ON`. Developm
 | host cohabitation, Linux/BSD | `-DENABLE_DIST_PKG=ON` | suffixed libraries and `include/aws-lc/openssl` |
 | OpenSSL-name consumers of dist build | `-DENABLE_DIST_PKG_OPENSSL_SHIM=ON` with dist mode | upstream unsuffixed symlinks/pkg-config interface; keep private |
 
+`OPENSSL_free` uses plain `free` from v5.19.0. To use jemalloc's `sdallocx`, compile AWS-LC itself with `-DCMAKE_C_FLAGS="-DBORINGSSL_DETECT_SDALLOCX"` and make sure `malloc` and `sdallocx` come from the same allocator in every process. A mismatch corrupts the heap. Before v5.19.0 this detection was automatic.
+
+From v5.19.0, the ML-KEM and ML-DSA AVX2 code needs POPCNT as well as AVX2. Earlier versions can hit an illegal instruction on a VM that hides POPCNT.
+
 For x86_64 size/assembler constraints, `MY_ASSEMBLER_IS_TOO_OLD_FOR_ADX_AVX2=ON` excludes ADX assembly and bundled AVX2 code, not every AVX2/BMI1/BMI2 path; it implies `MY_ASSEMBLER_IS_TOO_OLD_FOR_512AVX`. `MY_ASSEMBLER_IS_TOO_OLD_FOR_AVX=ON` implies both tiers but needs Perl regeneration to remove all intended AVX/AVX2 code; without Perl it is only partially effective. The two narrower tiers work with pre-generated assembly.
 
 Non-FIPS GCC/Clang builds other than clang-cl enable function/data sections. Static consumers can use `-Wl,--gc-sections` (GNU ld/LLD) or `-Wl,-dead_strip` (Apple ld64); measure the linked binary, not archive size. Prefer direct algorithm accessors when broad lookup tables would retain unused implementations.
 
 ELF symbol versioning defaults to dist mode but can be selected independently with `-DBUILD_SHARED_LIBS=ON -DENABLE_PRE_SONAME_BUILD=OFF -DENABLE_SYMBOL_VERSIONING=ON`. This gives suffixed SONAMEs while leaving headers in `include/openssl` and the tool named `bssl`; the pre-SONAME deprecation warning is expected. Explicit versioning requires shared non-Apple UNIX builds. `SYMBOL_VERSION_NAMESPACE` is for private distributions, requires versioning, and does not interoperate with stock version nodes. `BORINGSSL_PREFIX` cannot combine with versioning; explicitly disable versioning even in dist mode if prefixing is required.
 
-Source configuration updates version/FIPS-related public headers when `ENABLE_SOURCE_MODIFICATION=ON` (default). A disposable source copy preserves the original checkout while allowing the generated install headers to match. Inspect artifacts if disabling modification; do not install non-FIPS headers beside a FIPS build accidentally.
+Source configuration updates version/FIPS-related public headers when `ENABLE_SOURCE_MODIFICATION=ON` (default). A disposable source copy preserves the original checkout while allowing the generated install headers to match. If you disable modification, check that the installed headers match the FIPS mode of the library.
 
 ## 3. Run the right upstream suite
 
@@ -61,13 +63,11 @@ This target invokes Go tests, native tests, and the TLS blackbox runner when lib
 go run util/all_tests.go -build-dir /absolute/path/to/aws-lc-build
 ```
 
-A native binary accepts GoogleTest filtering; record both the filter and test count. `crypto/crypto_test` and `ssl/ssl_test` are examples, not the entire suite. Without Go, inspect/run `run_minimal_tests` and disclose that blackbox/Go coverage is absent. Cross-built binaries must execute on the target or an appropriate emulator, not the host.
+Without Go, `run_minimal_tests` is available but omits the Go and TLS blackbox tests. Say so when reporting results.
 
-## 4. Cross-compile with one SDK per build
+## 4. Cross-compile
 
-1. SELECT the target OS, ABI, minimum OS/API, SDK, compiler/sysroot, and static/shared packaging required by the consumer. Use its existing CMake toolchain file and separate build directory.
-2. KEEP Go and Perl as host tools; do not accidentally substitute target executables for generators.
-3. Android -> use the installed NDK's CMake toolchain, e.g.:
+Go and Perl run on the host, not the target. For Android, use the NDK's toolchain file:
 
 ```bash
 cmake -S aws-lc-src -B aws-lc-android-arm64 -GNinja \
@@ -77,15 +77,13 @@ cmake -S aws-lc-src -B aws-lc-android-arm64 -GNinja \
 cmake --build aws-lc-android-arm64 --parallel "$JOBS"
 ```
 
-Choose the consumer's actual API level (arm64 requires at least 21); inspect current NDK guidance rather than copying the upstream document's old NDK/debugger examples.
+arm64 needs API 21 or later. The NDK and debugger examples in the upstream document are outdated.
 
-4. iOS on Apple tooling -> configure `CMAKE_OSX_SYSROOT=iphoneos`, `CMAKE_OSX_ARCHITECTURES=arm64`, and the consuming deployment target. Build device and simulator slices separately; the normal assembly-enabled build rejects a multi-architecture CMake invocation. Linux-to-iOS needs a real Apple-target toolchain/SDK; iOS flags alone do not provide one.
-5. CHECK artifact architecture and perform a linked operation on the actual target. A successful cross-build is not target runtime evidence.
+For iOS with Apple tooling, set `CMAKE_OSX_SYSROOT=iphoneos`, `CMAKE_OSX_ARCHITECTURES=arm64`, and the consuming deployment target. Build device and simulator slices separately; the normal assembly-enabled build rejects a multi-architecture CMake invocation. Building for iOS on Linux needs a real Apple-target toolchain and SDK. Run a linked operation on the target; a cross-build alone proves nothing about runtime.
 
-## 5. Diagnose at the first failing stage
+## 5. Runtime and symbol traps
 
-- Missing assembly capability -> verify assembler/toolchain/architecture. Use documented assembly exclusion flags only for the intended target and measure impact; avoid blanket no-assembly workarounds.
 - Illegal instruction -> compare actual target CPU features with compile-time assumptions. `OPENSSL_STATIC_ARMCAP*`/`-march` may remove runtime fallbacks; compile for the supported deployment baseline.
-- Multiple crypto implementations in one process -> inspect symbols and load boundaries. Custom `BORINGSSL_PREFIX` requires a maintained symbol list and generated headers; it cannot combine with symbol versioning. Treat it as an explicit integration project, not an automatic fix.
-- Shared Windows consumer -> define `BORINGSSL_SHARED_LIBRARY` consistently and make the matching DLL available to the process.
+- Multiple crypto implementations in one process -> inspect symbols and load boundaries. Custom `BORINGSSL_PREFIX` requires a maintained symbol list and generated headers; it cannot combine with symbol versioning. It is not a quick fix.
+- Shared Windows consumer -> define `BORINGSSL_SHARED_LIBRARY` consistently.
 

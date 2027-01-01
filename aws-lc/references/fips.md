@@ -1,15 +1,23 @@
 # FIPS build, operation approval, and validation authority
 
-v5.18.0 sources: [FIPS.md](https://github.com/aws/aws-lc/blob/v5.18.0/crypto/fipsmodule/FIPS.md), [VERSIONING.md](https://github.com/aws/aws-lc/blob/v5.18.0/VERSIONING.md), [CMake](https://github.com/aws/aws-lc/blob/v5.18.0/CMakeLists.txt), [service indicator header](https://github.com/aws/aws-lc/blob/v5.18.0/include/openssl/service_indicator.h). Validation-dependent deployment uses the module branch and applicable security policy, not mainline examples.
+v5.19.0 sources: [FIPS.md](https://github.com/aws/aws-lc/blob/v5.19.0/crypto/fipsmodule/FIPS.md), [VERSIONING.md](https://github.com/aws/aws-lc/blob/v5.19.0/VERSIONING.md), [CMake](https://github.com/aws/aws-lc/blob/v5.19.0/CMakeLists.txt), [service indicator header](https://github.com/aws/aws-lc/blob/v5.19.0/include/openssl/service_indicator.h). Validation-dependent deployment uses the module branch and applicable security policy, not mainline examples.
 
 ## 1. Match the authority before building
 
-1. IDENTIFY whether the request means a development FIPS-enabled build, runtime approved-service enforcement, or deployment under a particular CMVP validation. Record separate evidence for each.
-2. Validation-dependent -> select the exact module/version and static/dynamic form, retrieve its current [CMVP certificate](https://csrc.nist.gov/projects/cryptographic-module-validation-program/validated-modules/search) and security policy, and map requirements to source revision, operational environment, compiler/toolchain, installation, initialization, entropy, algorithms, parameters, and operating procedures.
-3. AWS-LC 4 examples: [#5595 dynamic](https://csrc.nist.gov/projects/cryptographic-module-validation-program/certificate/5595) vs [#5596 static](https://csrc.nist.gov/projects/cryptographic-module-validation-program/certificate/5596); approved mode and policy §11.1 apply. AWS documents update-stream coverage on dedicated FIPS 2.x/3.x/4.x branches; verify the selected revision's coverage and policy with the deployment owner. A mainline 5.x build does not inherit these certificates.
-4. Keep CAVP/ACVP algorithm test results, CMVP module validation, and formal-verification claims distinct. A successful mainline `-DFIPS=1` build or known-answer test does not establish any deployment's certification/compliance. Resolve unsupported deployment claims with the policy owner/compliance specialist rather than asserting a match.
+1. Establish what is being asked for: a FIPS-enabled development build, runtime enforcement of approved services, or deployment under a CMVP validation. Each needs its own evidence.
+2. For a validated deployment, select the exact module/version and static/dynamic form, retrieve its current [CMVP certificate](https://csrc.nist.gov/projects/cryptographic-module-validation-program/validated-modules/search) and security policy, and map requirements to source revision, operational environment, compiler/toolchain, installation, initialization, entropy, algorithms, parameters, and operating procedures.
+3. Certificates differ for static and dynamic builds (from FIPS.md on `main`, 2027-01-01; confirm status with CMVP):
 
-DONE: the requested claim and, when needed, certificate/security-policy/source/environment correspondence are recorded. If the correspondence is missing, continue reachable development work but mark validation applicability unresolved.
+   | Module | Dynamic | Static |
+   |---|---|---|
+   | AWS-LC-FIPS 4.0 | [#5595](https://csrc.nist.gov/projects/cryptographic-module-validation-program/certificate/5595) | [#5596](https://csrc.nist.gov/projects/cryptographic-module-validation-program/certificate/5596) |
+   | AWS-LC-FIPS 3.1 | [#5298](https://csrc.nist.gov/projects/cryptographic-module-validation-program/certificate/5298) | [#5314](https://csrc.nist.gov/projects/cryptographic-module-validation-program/certificate/5314) |
+   | AWS-LC-FIPS 2.0 | [#5429](https://csrc.nist.gov/projects/cryptographic-module-validation-program/certificate/5429) | [#4816](https://csrc.nist.gov/projects/cryptographic-module-validation-program/certificate/4816) |
+
+   AWS says later releases on a 2.x, 3.x or 4.x branch stay covered by that branch's certificates, and recommends its latest commit for security patches. On 4.x that is [v4.4.0](https://github.com/aws/aws-lc/releases/tag/v4.4.0). Have the deployment owner confirm that reading. The policy's approved-mode rules, including §11.1 for 4.x, still apply.
+
+   The AWS-LC 5 module is in process, not validated. A mainline 5.x build inherits none of these certificates. FIPS 1.x branches are no longer maintained.
+4. Keep CAVP/ACVP algorithm test results, CMVP module validation, and formal-verification claims distinct. A successful mainline `-DFIPS=1` build or known-answer test does not establish any deployment's certification/compliance. If the match is missing, continue development work and report validation as unresolved.
 
 ## 2. Build a distinct FIPS artifact
 
@@ -24,11 +32,10 @@ cmake --build aws-lc-fips-build --parallel "$JOBS"
 cmake --install aws-lc-fips-build
 ```
 
-- v5.18.0 requires Go **and** Perl; rejects CPU-jitter entropy opt-out, static Windows/macOS FIPS, Windows Debug and Windows ARM64 RelWithDebInfo. Example = shared Release. Build support alone does not establish a validated platform.
+- v5.19.0 requires Go **and** Perl. It rejects CPU-jitter entropy opt-out, static Windows/macOS FIPS, Windows Debug and Windows ARM64 RelWithDebInfo. A platform that builds is not necessarily a validated one.
 - MinGW shared FIPS (v5.17.0+) -> 64-bit GCC, GNU ld (`ld -r` for COFF), target `objdump` (`CMAKE_OBJDUMP` if detection fails); preserve the integrity section checks and hash injection.
-- Source-generated headers, library build mode, and runtime identity must agree. Keep separate source copies/build directories/prefixes from ordinary builds.
+- Keep the source copy, build directory and prefix separate from ordinary builds, because configuration rewrites public headers.
 - ASan/MSan skip normal FIPS integrity processing at this baseline. Keep sanitizer and `BORINGSSL_FIPS_BREAK_TESTS` builds diagnostic-only; preserve integrity checks and self-tests in deployment.
-- Run upstream FIPS-specific tests with `run_tests` when available and the consumer operation separately. A scoped smoke does not cover every self-test, entropy path, or policy requirement.
 
 ## 3. Verify successful approved operations at runtime
 
@@ -50,4 +57,4 @@ This illustrates a SHA-256 service, not blanket algorithm/parameter approval. Fo
 
 ## 4. Provider FIPS is another layer
 
-Require `fips=yes` on approved-only fetches; check the completed operation's `fips-indicator` and configured callback behavior. Verify linkage and algorithm/parameter-specific approval; provider status is not approval. [Provider FIPS behavior](https://github.com/aws/aws-lc/blob/v5.18.0/provider/README.md) does not replace a module/security-policy match.
+Require `fips=yes` on approved-only fetches; check the completed operation's `fips-indicator` and configured callback behavior. Verify linkage and algorithm/parameter-specific approval; provider status is not approval. [Provider FIPS behavior](https://github.com/aws/aws-lc/blob/v5.19.0/provider/README.md) does not replace a module/security-policy match.

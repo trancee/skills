@@ -1,101 +1,98 @@
-# Central Portal publishing routes
+# Publishing routes
 
-## Decision table
+Use one route per publication. Two at once create duplicate deployments.
 
-| Project/control need | Route | Notes |
-| --- | --- | --- |
-| Maven project | Official Central Publishing Maven Plugin | Prefer current official plugin and documentation |
-| Gradle/Kotlin project | Maintained community Portal plugin or JReleaser | Sonatype does not provide an official Gradle plugin |
-| Custom release system | Portal Publisher API | Build Maven-layout bundle and own state/error handling |
-| Existing legacy plugin | OSSRH Staging compatibility service | Temporary migration bridge; confirm current support |
-| Mutable development artifacts | Central snapshots repository | Separate endpoint/policy; no release validation |
+| Project | Route |
+|---|---|
+| Maven | Official Central Publishing Maven Plugin |
+| Gradle | A community plugin or JReleaser. Sonatype has no official Gradle plugin. |
+| Own tooling | Publisher API |
+| Plugin that only knows OSSRH | OSSRH Staging API, as a temporary bridge |
+| `-SNAPSHOT` versions | Snapshot repository |
 
-Use one route per publication. Parallel plugin/API configuration causes duplicate or inconsistent deployments.
+## Maven
 
-## Official Maven plugin
+```xml
+<plugin>
+  <groupId>org.sonatype.central</groupId>
+  <artifactId>central-publishing-maven-plugin</artifactId>
+  <version>0.12.0</version>
+  <extensions>true</extensions>
+  <configuration>
+    <publishingServerId>central</publishingServerId>
+  </configuration>
+</plugin>
+```
 
-Read the current official plugin page/release before configuration. Pin the plugin version; do not copy a version from this skill.
+The `central` server in `settings.xml` holds the Portal token. Signing needs `maven-gpg-plugin`, and sources and javadoc their own plugins. `mvn deploy` uploads.
 
-Configure:
+- Defaults: `autoPublish=false` and `waitUntil=validated`, so nothing is published. `waitUntil=published` needs `autoPublish=true`. `waitMaxTime` is at least 1800 seconds.
+- `skipUpload=true` (0.12.0+) builds `target/central-publishing/central-bundle.zip` and stops, also for snapshots.
+- `skipPublishing=true` leaves the module out, so that module has no bundle. Since 0.9.0 it works per module.
+- `ignorePublishedComponents=true` leaves out modules that are already published, for example after a partly repeated reactor release.
+- 0.7.0 added snapshots. 0.5.0 removed the username and password settings.
+- Maven 3.10.0 needs 0.12.0. Maven 4.x [does not work](https://github.com/sonatype-nexus-community/central-publishing-maven-plugin/issues/7).
 
-- Portal token username/password through Maven settings/server credentials.
-- Deployment name when useful for traceability.
-- `USER_MANAGED` publishing while establishing the pipeline.
-- Bundle generation from the effective Maven reactor publications.
+Source: [Maven plugin](https://central.sonatype.org/publish/publish-portal-maven/).
 
-Exercise package/verify/deploy-to-staging behavior without final publication first. Inspect whether the selected goal uploads, validates, or publishes; Maven goal names are not an authorization boundary.
+## Gradle
 
-The inspected [official Maven plugin documentation](https://central.sonatype.org/publish/publish-portal-maven/) describes 0.12.0: `skipUpload=true` stages and bundles normally, then stops before upload/publishing (including deferred snapshot deployment). The default release bundle is `target/central-publishing/central-bundle.zip`. This does not override `skipPublishing` or `excludeArtifacts`. Since 0.9.0, `skipPublishing=true` excludes each module's artifacts during staging; it does not create that module's bundle for manual upload. For uploaded validation, keep `autoPublish=false` (default) and `waitUntil=validated` (default); `waitUntil=published` requires automatic publishing and explicit publication approval.
+The [vanniktech plugin](https://vanniktech.github.io/gradle-maven-publish-plugin/central/) publishes sources and a javadoc JAR by default:
 
-## Gradle and Kotlin
+```kotlin
+mavenPublishing {
+    publishToMavenCentral()
+    signAllPublications()
+}
+```
 
-No official Sonatype Gradle plugin exists in the inspected documentation. Choose one maintained route deliberately:
-
-- A community plugin that directly supports Central Portal.
-- JReleaser with Central Portal support.
-- A custom task that assembles the Maven-layout bundle and calls the Publisher API.
-- A legacy Nexus/OSSRH plugin only through the documented compatibility service during migration.
-
-Before adoption, verify plugin maintenance, current Portal API support, credential names, signing behavior, multi-module/KMP publication handling, validation versus publish task boundaries, and whether `autoPublish` is enabled.
-
-Keep `maven-publish` as the artifact model owner. Avoid manually duplicating POM, sources, or signing configuration in the uploader.
+- `publishToMavenCentral` uploads and waits for a manual publish. `publishAndReleaseToMavenCentral`, `automaticRelease = true` and `mavenCentralAutomaticPublishing=true` **publish at once**. Look for them before running any task.
+- CI variables: `ORG_GRADLE_PROJECT_mavenCentralUsername`, `..._mavenCentralPassword`, `..._signingInMemoryKey`, and if needed `..._signingInMemoryKeyId` and `..._signingInMemoryKeyPassword`.
+- 0.34.0 removed OSSRH and `SonatypeHost`.
+- 0.36.0 needs JDK 17, Gradle 9.0, AGP 8.13 and KGP 2.2, and drops Dokka v1. `validateDeployment` is now the enum `DeploymentValidation`. Older builds must stay on an earlier version.
+- 0.37.0 publishes only MD5 and SHA-1, and no checksums of signatures. This is valid.
 
 ## Publisher API
 
-Refresh the [Publisher API](https://central.sonatype.org/publish/publish-portal-api/) before use.
+The header is `Authorization: Bearer <base64 of username:password>` with the Portal token. Base64 is not encryption; keep it out of logs. `UserToken` instead of `Bearer` still works but may be removed.
 
-Authentication uses the documented `Authorization` header with the `Bearer` scheme and the Base64 encoding of the Portal token's `username:password`.
+| Action | Request, under `https://central.sonatype.com` |
+|---|---|
+| Upload | `POST /api/v1/publisher/upload?name=...&publishingType=USER_MANAGED`, multipart part `bundle`; returns 201 and the deployment ID |
+| Status | `POST /api/v1/publisher/status?id=<id>` (not GET) |
+| Publish | `POST /api/v1/publisher/deployment/<id>`; returns 204 |
+| Drop | `DELETE /api/v1/publisher/deployment/<id>`; returns 204 |
 
-Construct the value in memory from secret-store token parts. Base64 is not encryption; never print the token parts, encoded value, or complete request command.
+States: `PENDING`, `VALIDATING`, `VALIDATED`, `PUBLISHING`, `PUBLISHED`, `FAILED`. `AUTOMATIC` publishes as soon as validation passes. The API can also serve a validated deployment for a test build before you publish it.
 
-A deployment upload includes the bundle and publishing mode and returns a deployment UUID. Persist that UUID in nonsecret release state. Track states:
+Source: [Publisher API](https://central.sonatype.org/publish/publish-portal-api/).
 
-- `PENDING`
-- `VALIDATING`
-- `VALIDATED`
-- `PUBLISHING`
-- `PUBLISHED`
-- `FAILED`
+## OSSRH Staging API
 
-Use status lookup after network ambiguity. Never blindly re-upload because an HTTP client timed out after the server accepted the bundle.
+Base URL: `https://ossrh-staging-api.central.sonatype.com`. It needs a Portal token.
 
-## USER_MANAGED versus AUTOMATIC
+- Plugins made for Nexus 2 staging use `.../service/local/` as the Nexus URL. Closing the repository uploads it to the Portal.
+- Gradle `maven-publish` and `maven-deploy-plugin` never close it. After the upload, send this **from the same IP address**:
 
-`USER_MANAGED`:
+```text
+POST /manual/upload/defaultRepository/<namespace>
+```
 
-1. Upload deployment.
-2. Wait for validation.
-3. Inspect errors or validated component list.
-4. Drop the deployment or explicitly publish it.
+- From another IP address, such as a second CI job, find the key and use it:
 
-This is the default safe first-release and CI mode because validation does not immediately make coordinates immutable.
+```text
+GET  /manual/search/repositories?ip=any&profile_id=<namespace>
+POST /manual/upload/repository/<key>
+```
 
-`AUTOMATIC` publishes after validation succeeds. Treat selecting it as authorization to irreversibly release the entire validated bundle. Require an explicit pipeline policy and point-of-risk user approval before enabling or invoking it.
+- A failed build leaves a half-filled repository that affects the next run. Remove it with `DELETE /manual/drop/repository/<key>`.
 
-## OSSRH migration
-
-[OSSRH shut down on June 30, 2025](https://central.sonatype.org/pages/ossrh-eol/); its namespaces moved to Central Portal. Migrate the publication pipeline, not the namespace. Use the documented compatibility service only if the existing plugin cannot yet target the Portal natively. Legacy concepts do not map mechanically:
-
-- OSSRH account/token versus Portal account/user token.
-- Staging repository close/release versus Portal deployment validate/publish.
-- `oss.sonatype.org` or `s01.oss.sonatype.org` endpoints versus Central Portal/API endpoints.
-- Namespace ownership in legacy OSSRH versus Portal organizations.
-
-Inventory all CI jobs, Maven settings, Gradle plugins, repository URLs, environment variables, and release instructions. Follow Sonatype's current migration/compatibility documentation. Remove legacy endpoints/credentials only after the Portal route validates and a controlled release resolves successfully.
-
-## Publishing terms and limits
-
-Sonatype's [publishing limits](https://central.sonatype.org/publish/maven-central-publishing-limits/) distinguish commercial classification from volume: from October 1, 2026, artifacts of a commercial nature require Publisher Pro even below free usage thresholds. Confirm the owner's classification and any approved exemption; do not infer either from the license or an upload success. For volume warnings or large releases, use **Publishing → Usage Center** for the organization's current calendar-month file count, release size and release count across its namespaces. Check warnings and current limits there rather than hardcoding numbers or retrying a limit rejection. Resolve incorrect namespace grouping, exemptions or expected bursts with Central Support before release.
+Source: [OSSRH Staging API](https://central.sonatype.org/publish/publish-portal-ossrh-staging-api/).
 
 ## Snapshots
 
-Snapshots use a separate Central snapshot repository and require namespace enablement. They are not validated like release deployments, are mutable, and are subject to retention cleanup (documented as 90 days when inspected).
+Publish to `https://central.sonatype.com/repository/maven-snapshots/` after enabling snapshots for the namespace. They are not validated, and are deleted after 90 days. A working snapshot says nothing about signatures, POM or release rights. Source: [snapshots](https://central.sonatype.org/publish/publish-portal-snapshots/).
 
-Enforce route from version:
+## Limits
 
-```text
-version endsWith "-SNAPSHOT" -> snapshot endpoint only
-otherwise                     -> release deployment only
-```
-
-Snapshot success does not prove release metadata, signatures, bundle layout, or publish permissions.
+File count, size and number of releases are counted per **organization** and calendar month, over all its namespaces. Check Publishing → Usage Center instead of quoting numbers. Do not retry a limit rejection. Ask Central Support about exemptions or a planned burst. Source: [limits](https://central.sonatype.org/publish/maven-central-publishing-limits/).

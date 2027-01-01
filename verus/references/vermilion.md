@@ -1,7 +1,17 @@
-# Vermilion: Verus annotations, Lean verification
+# Vermilion: Verus annotations, Lean proofs
 
-1. Inspect [supported features](https://github.com/ilyasergey/vermilion/blob/7c83bbca96940538eb282a67ca923893e5aa0e06/docs/support.md) at the checkout pin. Use the supported sequential fragment. Ghost memory/raw pointers/cells, statics and concurrency are outside this baseline; accepting a sibling function proves nothing about a refused function.
-2. From the pinned Vermilion checkout, follow its [development prerequisites](https://github.com/ilyasergey/vermilion/blob/7c83bbca96940538eb282a67ca923893e5aa0e06/docs/development.md): Git, Bash, Python 3, rustup, elan/Lake, Clang with C++17 and libc++, download tools. Run `./scripts/build.sh` to fetch pinned Lean/Mathlib and build the pinned Verus fork and SST adapter. A stock Verus release does not provide the required export hook. Respect `lean-toolchain`, `lake-manifest.json`, and the Vermilion Verus pin.
-3. Run `./examples/m1-pipeline/run.sh` from the checkout root; for actual work run the closest example/target driver at its pin (`--help` for supported flags). Verus frontend uses `--no-verify` intentionally here: Rust parsing, typing and mode checks, not a Z3 verdict. The pipeline emits source-mapped Lean obligations from Verus SST; Lean checks the proofs.
-4. In the [tutorial](https://github.com/ilyasergey/vermilion/blob/7c83bbca96940538eb282a67ca923893e5aa0e06/docs/TUTORIAL.md) workflow, inspect `generated/` and its manifest; edit the matching `proofs/` twin only. Keep obligation statements and markers intact. Hand-written bodies survive when statement hashes match; preserve helper lemmas inside `vrml:user:begin` / `vrml:user:end` sections. Resolve required typeclass evidence (e.g. a `Decidable` instance) as well as logical goals. Rerun the target with `--manual-proofs` when relying on completed twins. Treat stale hashes as changed goals, not reusable verdicts.
-5. Require a fresh verdict for every in-scope function, obligation and evidence block; no `sorry`, refusals, empty results or skipped checks. For smoke diagnostics run `./examples/m1-diagnostics/run.sh` and inspect the expected source-mapped Lean rejection; this example is intentionally invalid. Audit transitive Lean axioms for delivered claims. Read [translation and reporting trust](https://github.com/ilyasergey/vermilion/blob/7c83bbca96940538eb282a67ca923893e5aa0e06/docs/trust.md): the kernel checks emitted statements, not their correspondence to Rust, inclusion of all VCs, or runner verdict completeness. Report exact scope and assumptions.
+Links pin Vermilion `7c83bbca96940538eb282a67ca923893e5aa0e06`.
+
+- **Scope.** Only the [supported sequential fragment](https://github.com/ilyasergey/vermilion/blob/7c83bbca96940538eb282a67ca923893e5aa0e06/docs/support.md). Ghost memory, raw pointers, cells, statics and concurrency are out. If one function is refused, success on its neighbors says nothing about it.
+- **Build.** Install the [prerequisites](https://github.com/ilyasergey/vermilion/blob/7c83bbca96940538eb282a67ca923893e5aa0e06/docs/development.md), which include Clang with C++17 and libc++. Then `./scripts/build.sh` fetches the pinned Lean and Mathlib and builds the Verus fork. A stock Verus release lacks the export hook.
+- **Try it.** From the checkout root, `./examples/m1-pipeline/run.sh` should pass. `./examples/m1-diagnostics/run.sh` is invalid on purpose and should show a Lean error mapped to the Rust source.
+- **`--no-verify` is intended here.** Verus only parses, types and mode-checks. The verdict comes from Lean, not Z3.
+
+Work as in the [tutorial](https://github.com/ilyasergey/vermilion/blob/7c83bbca96940538eb282a67ca923893e5aa0e06/docs/TUTORIAL.md):
+
+1. Read `generated/`, but edit only the matching file in `proofs/`. Leave statements and markers alone.
+2. Put helper lemmas between `vrml:user:begin` and `vrml:user:end`. Your text survives regeneration only while the statement hash matches.
+3. A stale hash means that the goal changed, so prove it again. Also supply required type-class evidence, such as a `Decidable` instance.
+4. Run the target again with `--manual-proofs` when you rely on completed proof files.
+
+Accept only a fresh verdict for every function, obligation and evidence block in scope, with no `sorry`, refusal, empty result or skipped check. Audit the Lean axioms. Lean checks the emitted statements. It does not check that they match the Rust code or that every condition was emitted; see [trust](https://github.com/ilyasergey/vermilion/blob/7c83bbca96940538eb282a67ca923893e5aa0e06/docs/trust.md).

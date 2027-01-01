@@ -1,43 +1,42 @@
 # Legacy binary-compatibility-validator
 
-Source: [Kotlin/binary-compatibility-validator](https://github.com/Kotlin/binary-compatibility-validator). Current 0.18.2 is in maintenance mode. It requires Gradle 6.1.1+ and Kotlin 1.6.20+.
-
-Use a runtime supported by the plugin's bytecode reader. Historical BCV 0.18.1 checks failed on JDK 25 with `Unsupported class file major version 69` and passed on JDK 21. This does not verify 0.18.2; exercise the selected runtime/version before adoption.
-
-## Apply
+[0.18.2](https://github.com/Kotlin/binary-compatibility-validator) is the current release. The plugin is in maintenance mode.
 
 ```kotlin
 plugins {
     id("org.jetbrains.kotlinx.binary-compatibility-validator") version "0.18.2"
 }
-```
 
-Apply once in the root project; it configures subprojects.
-
-Tasks:
-- `apiDump`: overwrite human-readable reference `.api` files under `api/` by default
-- `apiCheck`: compare current API with reference; added to `check`/`build`
-
-Configuration:
-```kotlin
 apiValidation {
     ignoredProjects.add("benchmarks")
     ignoredPackages.add("com.example.internal")
     ignoredClasses.add("com.example.BuildConfig")
     nonPublicMarkers.add("com.example.InternalApi")
-    apiDumpDirectory = "api"
-    validationDisabled = false
 }
 ```
 
-Prefer narrow class/annotation exclusions. A public declaration appearing unexpectedly is evidence to inspect source visibility before adding an ignore.
+Apply it once in the root project; it configures the subprojects.
 
-## Final JAR input
+- `apiCheck` compares with the reference and is part of `check`.
+- `apiDump` overwrites the reference files, by default in `api/` (`apiDumpDirectory` changes this).
+- `validationDisabled = true` turns validation off without failing anything.
 
-Default JVM dumps use compiled classes. When shading, relocating, excluding, or otherwise transforming output, configure `apiBuild.inputJar` from the actual `Jar`/`shadowJar` archive provider. Confirm task dependencies and compare dump with archive contents.
+## Transformed JARs
 
-## Experimental KLib path
+Dumps use compiled classes by default. For a shaded or relocated JAR, set `inputJar` on the `apiBuild` task to the archive of `jar`, `jvmJar` or `shadowJar`.
 
-KLib validation requires Kotlin 1.9.20+ and explicit experimental opt-in. It produces `<project>.klib.api`. `strictValidation=true` fails when the host cannot compile a target; default behavior can preserve/infer unsupported-target sections. Set a stable `rootProject.name` because the library name enters the dump.
+## KLib
 
-Do not choose this maintenance-mode plugin for new features that exist in KGP built-in validation. Preserve it when migration risk exceeds the requested scope.
+KLib validation needs Kotlin 1.9.20+ and explicit opt-in:
+
+```kotlin
+apiValidation {
+    @OptIn(kotlinx.validation.ExperimentalBCVApi::class)
+    klib {
+        enabled = true
+        strictValidation = true
+    }
+}
+```
+
+It writes `<project>.klib.api`. Without `strictValidation`, targets the host cannot compile are inferred. Set `rootProject.name`, because the library name is written to the dump.

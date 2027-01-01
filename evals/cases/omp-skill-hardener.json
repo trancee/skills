@@ -1,0 +1,67 @@
+{
+  "skill": "omp-skill-hardener",
+  "cases": [
+    {
+      "id": "dev",
+      "prompt": "I want to find which tool failures keep recurring in my oh-my-pi (OMP) sessions before I write any guardrails. This script reads `~/.omp/agent/sessions/**/*.jsonl`:\n\n```python\nfor path in files:\n    last_call = None\n    for line in open(path):\n        e = json.loads(line)\n        if e.get(\"role\") == \"tool_call\":\n            last_call = e[\"name\"]\n        elif e.get(\"role\") == \"tool_result\" and e.get(\"isError\"):\n            failures[last_call] += 1\n```\n\nIt reports zero failures across 400 sessions, which is plainly wrong. I also rewind and retry a lot, so I'm unsure the totals will mean anything once it does match. What is wrong with the parsing, and how should I count so that a recurring failure is really recurring?",
+      "criteria": [
+        {
+          "id": "role-name",
+          "text": "States that the role to match is camelCase `toolResult`, not `tool_result`.",
+          "source": "https://raw.githubusercontent.com/can1357/oh-my-pi/main/docs/session.md"
+        },
+        {
+          "id": "message-envelope",
+          "text": "States that the role is nested under the `message` object of entries whose type is `message`, not at the top level of each line.",
+          "source": "https://raw.githubusercontent.com/can1357/oh-my-pi/main/docs/session.md"
+        },
+        {
+          "id": "call-blocks",
+          "text": "States that tool calls are `toolCall` blocks inside an assistant message's content, not entries with their own role.",
+          "source": "https://raw.githubusercontent.com/can1357/oh-my-pi/main/docs/session.md"
+        },
+        {
+          "id": "join-by-id",
+          "text": "States that a result should be matched to its tool by its own `toolName` or `toolCallId`, not by the previous line.",
+          "source": "https://raw.githubusercontent.com/can1357/oh-my-pi/main/docs/session.md"
+        },
+        {
+          "id": "fork-double-count",
+          "text": "States that forked or branched sessions contain copied history, so the same failure must be deduplicated across files before counting.",
+          "source": "https://raw.githubusercontent.com/can1357/oh-my-pi/main/docs/session.md"
+        }
+      ]
+    },
+    {
+      "id": "holdout",
+      "prompt": "In oh-my-pi our `task` subagents keep running `npm install` in a pnpm monorepo. The main agent never does. Session logs show 11 cases in two weeks, nearly all from helpers started inside `packages/web`.\n\nWhat we have:\n\n- `/repo/.omp/AGENTS.md` says \"Always use pnpm, never npm\"\n- `/repo/.omp/skills/build/pnpm/SKILL.md` has the details, with `alwaysApply: true` and `globs: [\"**/package.json\"]`\n- `/repo/packages/web/.omp/` contains only a `settings.json`\n\nMy colleague wants to make the AGENTS.md wording stronger. Will that work? If not, tell me exactly which files to add, move or change so the helpers get this rule, including when they start in `packages/web`.",
+      "criteria": [
+        {
+          "id": "agents-not-inherited",
+          "text": "States that stronger AGENTS.md wording will not fix this because task subagents do not receive AGENTS.md.",
+          "source": "https://raw.githubusercontent.com/can1357/oh-my-pi/main/docs/context-files.md"
+        },
+        {
+          "id": "use-rules-md",
+          "text": "Recommends putting the pnpm rule in a native `RULES.md`, which task subagents do receive.",
+          "source": "https://raw.githubusercontent.com/can1357/oh-my-pi/main/docs/context-files.md"
+        },
+        {
+          "id": "nearest-omp",
+          "text": "States that the non-empty `packages/web/.omp/` stops discovery there, so `/repo/.omp/RULES.md` alone is not used for sessions started in `packages/web`.",
+          "source": "https://raw.githubusercontent.com/can1357/oh-my-pi/main/docs/context-files.md"
+        },
+        {
+          "id": "nested-skill",
+          "text": "States that `skills/build/pnpm/SKILL.md` is not discovered because skills are found only one level under `skills/`, and that it must move up or its parent be configured as a custom directory.",
+          "source": "https://raw.githubusercontent.com/can1357/oh-my-pi/main/docs/skills.md"
+        },
+        {
+          "id": "no-auto-invoke",
+          "text": "States that `alwaysApply` and `globs` in a skill's frontmatter do not make OMP load or invoke the skill automatically.",
+          "source": "https://raw.githubusercontent.com/can1357/oh-my-pi/main/docs/skills.md"
+        }
+      ]
+    }
+  ]
+}

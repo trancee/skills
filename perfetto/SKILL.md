@@ -10,76 +10,51 @@ metadata:
   sourceVersion: "google/perfetto v60.0@94182a3dcb832f85f16f14f5788e9e93e4b5425e; v60 release notes, trace config proto, and published asset digests"
   createdBy: "github-copilot/gpt-6.1-sol"
   createdAt: "2026-11-04T20:10:10+01:00"
-  updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-22T18:48:56+01:00"
+  updatedBy: "github-copilot/claude-opus-5.6"
+  updatedAt: "2027-01-01T15:59:55+01:00"
 ---
 
 # Perfetto
 
 ## Purpose
 
-Collect and query client-side traces for a specific performance question; require signal and interval evidence before attributing cost.
+Record and query client-side traces, and check that the trace holds the needed signal before blaming anything for a cost.
 
 ## Prerequisites
 
-For analysis, use an existing trace and a compatible Trace Processor; download wrappers need Python 3 and first-run network access. System capture needs Android/adb or Linux with permitted tracefs/perf access. The C++ probe needs the SDK, CMake and a C++17 compiler. Resolve assets from the activated skill root; binaries and device connections are not bundled.
+Trace Processor for analysis; its download wrapper needs Python 3 and network access on first run. Capture needs Android with adb, or Linux with tracefs or perf access. The C++ probe needs the SDK, CMake and a C++17 compiler.
 
 ## Limitations
 
-Built-in system probes cover Android/Linux, not native macOS/Windows capture; desktop SDK, UI and analysis support are separate. Missing sources cannot be recovered by SQL, and correlation alone cannot establish a cause. Perfetto is not a distributed tracing service.
+System capture covers Android and Linux, not native macOS or Windows. SQL cannot recover a source that was not recorded. Correlation on a timeline does not prove a cause. Perfetto is not a distributed tracing service.
 
-## 1. Select the signal and boundary
+## Route
 
-1. RECORD the question, target process/thread, scenario, device/OS, time interval, existing trace path, and tool version. Separate the capture target from the analysis host. Preserve originals and capture configuration.
-2. Existing trace -> READ [references/analysis.md](references/analysis.md). Discover the recorded signals (scheduler, samples, heap graph, FrameTimeline) before selecting an analysis.
-3. New Android/Linux/Chrome capture -> READ [references/recording.md](references/recording.md). Choose only required sources and a bounded reproduction window. Obtain authorization before elevated capture, app restarts, heap dumps, or changes to device/security settings; traces can contain personal data, paths, arguments, and object contents.
-4. In-app events -> READ [references/instrumentation.md](references/instrumentation.md). Prefer existing Android Trace/ATrace annotations where sufficient, C++ TrackEvents for portable application instrumentation, custom sources only for data that needs them.
-5. Tool acquisition or Perfetto source changes -> READ [references/tools.md](references/tools.md). Match syntax to actual `--version`/`--help`: the v60.0 baseline does not imply the same capabilities in an Android system binary or an independently versioned Python package.
+- Query an existing trace: [analysis](references/analysis.md).
+- Record on Android, Linux or Chrome: [recording](references/recording.md).
+- Add events to C++ or Android code: [instrumentation](references/instrumentation.md).
+- Get, pin or build tools, symbolize or merge: [tools](references/tools.md).
 
-DONE: the required evidence, supported capture route, tool version, and sensitive/privileged boundaries are explicit.
+Traces can contain names, paths, arguments and heap contents. Ask before elevated capture, heap dumps or app restarts, and before uploading a trace or enabling remote symbol servers.
 
-## 2. Acquire or record usable data
+## Traps
 
-1. ANALYSIS-ONLY -> leave the device unchanged. Load the supplied trace locally. Do not upload/share traces or enable network symbol retrieval without authorization.
-2. CAPTURE -> copy/adapt [assets/system-trace.pbtxt](assets/system-trace.pbtxt) only for scheduler/process context. It does not record app slices, function samples, heap allocations, or Android frames. Configure those sources deliberately for those questions.
-3. INSTRUMENTATION -> use [assets/CMakeLists.txt](assets/CMakeLists.txt) and [assets/track-event-smoke.cc](assets/track-event-smoke.cc) as an in-process integration probe against the selected external SDK. This probe records nested slices/counters, not system CPU time.
-4. Preserve source/SDK pin, output path, recording start/stop conditions, config, and scenario markers. Finish the workload's event scopes before flushing/stopping. Retrieve the completed file before parsing it.
+- **Version mismatch.** The host tool, the device's `perfetto` binary and the Python package have separate versions. Check `--version` or `--help` on the one you use.
+- **Output cut for agents (v59.1+).** When stdout is not a terminal and variables such as `CLAUDECODE` or `AI_AGENT` are set, `trace_processor` prints Markdown with row, byte and cell limits. Pass `--format csv` for complete output, or `--no-agent`.
+- **Empty table.** Zero rows can mean the source was never recorded. Check the capture config before reporting "no activity".
+- **Hidden loss.** Overwritten ring-buffer chunks are stats with severity `info`, so a filter on `data_loss` misses them. [assets/trace-health.sql](assets/trace-health.sql) includes them.
+- **Double counting.** Slice `dur` is wall time and includes children and time off the CPU. Do not add parents to children, and do not call it CPU time. Use [assets/top-cpu.sql](assets/top-cpu.sql) for CPU time.
+- **Unfinished rows.** `dur = -1` means the interval never closed. `dur = 0` is an instant event.
+- **Reused ids.** Group by `utid` and `upid`, not `tid`, `pid` or names.
 
-DONE: a real trace imports successfully and contains the target event type in the required interval, or the exact unavailable source/permission is reported; file existence alone is not capture success.
+[assets/system-trace.pbtxt](assets/system-trace.pbtxt) records only scheduling and process names for five seconds. App slices, CPU samples, heaps and frames need their own sources.
 
-## 3. Establish coverage, then investigate
+## Example
 
-1. Load a large trace once into an owned warm session. Keep RPC local; use only the session created for this task and stop it when done. For one question, a single CLI query is sufficient.
-2. RUN [assets/trace-health.sql](assets/trace-health.sql). Check time bounds, signal counts, parser errors and loss, including ring-buffer overwrite/discard counters marked `info`. Empty tables or absent statistics are not proof that the workload had no activity or no data loss.
-3. DISCOVER tables, exact columns, and stdlib module documentation in the running processor before composing domain queries. Prefer stdlib objects over copied, potentially stale joins.
-4. ATTRIBUTE using `utid`/`upid`; retain pid/tid and names for reporting. Use nanoseconds in the trace's clock, explicit unit conversion, and a declared region of interest. Exclude or deliberately clip unfinished intervals (`dur = -1`); distinguish instant events (`dur = 0`).
-5. CPU question -> run/adapt [assets/top-cpu.sql](assets/top-cpu.sql); it clips complete on-CPU intervals to the selected window and excludes idle threads. For latency, inspect thread states and dependencies too: wall time is not CPU time. Nested slice duration sums are inclusive and can double-count work.
-6. Android startup/jank/memory or sampled stacks -> follow the signal-specific routes in `references/analysis.md`. Compare like-for-like captures/builds; distinguish sampled allocations, retained managed objects, RSS, and sampled CPU stacks.
-7. VERIFY the hypothesis against individual intervals/rows and the timeline. Correlation is not causal proof. Identify a distinguishing next experiment when scheduling, wakeup, lock-owner, symbol, or workload evidence is absent.
-
-DONE: each finding has reproducible queries/row or interval evidence, units, target identity, and a stated coverage/confidence boundary.
-
-## 4. Deliver and close
-
-1. COPY [assets/findings.md](assets/findings.md) for a requested report, or use its fields in a short response. Separate observations, interpretations, and next experiments; cite exact SQL and timestamps rather than an unexplained metric.
-2. Changes to instrumentation/config/analysis -> exercise the final path on a real trace. SDK probe expectations: one complete `SkillWork` with `Parse`/`Render` children, `QueueDepth` samples 3 then 0, and decoded `items=3`. Do not pin sleep durations or infer CPU work from the sleeps.
-3. Stop owned recording/query sessions, close opened UI tabs, and remove disposable smoke outputs. Keep user traces and requested deliverables intact. Report unexercised device/platform paths explicitly.
-
-## Examples
-
-With the v60 Trace Processor and a local recording, run from the skill root:
+Start every analysis with the health query:
 
 ```sh
 trace_processor query --format csv -f assets/trace-health.sql /path/to/recording.pftrace
 ```
 
-The query reports trace bounds and duration in ms, signal counts, and nonzero error/loss stats. If `sched` has zero rows, check the capture configuration before attempting CPU attribution; do not report idle CPUs from an empty source.
-
-## Troubleshooting
-
-- Missing/unknown table or column -> discover the installed schema/module; check the source was captured before revising SQL. Do not return an invented zero.
-- No slices -> check category/ATrace app selection, SDK registration/backend, session lifetime and flush, then loss diagnostics.
-- Partial scheduler data -> inspect ftrace availability/loss and process metadata; do not identify a blocker from a sleeping state alone.
-- Large trace stalls in browser -> use native Trace Processor/local RPC, not an unapproved upload; bound query output and avoid repeated parsing.
-- Native stacks lack names -> obtain matching Build-ID symbols and follow symbolization guidance in `references/tools.md`; mismatched builds are not valid substitutes.
-- Capture denied -> report the required source and permission; use an authorized target or in-process capture rather than weakening host/device security globally.
+It reports trace bounds, duration in ms, row counts per signal, and nonzero error and loss stats. Cite the query and the row ids or timestamps behind each finding.

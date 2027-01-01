@@ -1,0 +1,67 @@
+{
+  "skill": "android-ble-gatt-status",
+  "cases": [
+    {
+      "id": "dev",
+      "prompt": "I'm triaging BLE failures from our Android field logs and need to split them between the firmware team and the app team. The logs only contain callback name and number:\n\n```\nA onConnectionStateChange status=8   newState=0\nB onConnectionStateChange status=19  newState=0\nC onConnectionStateChange status=22  newState=0\nD onConnectionStateChange status=133 newState=0\nE onCharacteristicRead    status=8\n```\n\nA colleague made a lookup table from the BluetoothGatt constants, so A and E are both tagged \"insufficient authorization\", and D is tagged \"device out of range\". The firmware team says they never require authorization for connecting.\n\nWhat does each line actually tell us, is the table right, and what can we conclude about D without more evidence?",
+      "criteria": [
+        {
+          "id": "conn-8-timeout",
+          "text": "States that status 8 in onConnectionStateChange (line A) is a link/supervision timeout, meaning the link was lost, and not an authorization error.",
+          "source": "https://android.googlesource.com/platform/packages/modules/Bluetooth/+/refs/heads/main/system/stack/include/hci_error_code.h"
+        },
+        {
+          "id": "read-8-authorization",
+          "text": "States that status 8 in onCharacteristicRead (line E) does mean insufficient authorization, so the same number must be interpreted according to the callback.",
+          "source": "https://developer.android.com/reference/android/bluetooth/BluetoothGatt"
+        },
+        {
+          "id": "19-peer",
+          "text": "States that 19 (0x13) means the remote device terminated the connection.",
+          "source": "https://android.googlesource.com/platform/packages/modules/Bluetooth/+/refs/heads/main/system/stack/include/hci_error_code.h"
+        },
+        {
+          "id": "22-local",
+          "text": "States that 22 (0x16) means the connection was terminated by the local host, i.e. the phone side.",
+          "source": "https://android.googlesource.com/platform/packages/modules/Bluetooth/+/refs/heads/main/system/stack/include/hci_error_code.h"
+        },
+        {
+          "id": "133-generic",
+          "text": "States that 133 (0x85) is a generic GATT stack error that does not identify a cause such as out of range, so more evidence such as an HCI log is needed to assign it.",
+          "source": "https://android.googlesource.com/platform/packages/modules/Bluetooth/+/refs/heads/main/system/stack/include/gatt_api.h"
+        }
+      ]
+    },
+    {
+      "id": "holdout",
+      "prompt": "Our Android app reconnects to a tracker like this:\n\n```kotlin\noverride fun onConnectionStateChange(g: BluetoothGatt, status: Int, newState: Int) {\n  if (newState == STATE_DISCONNECTED) {\n    g.disconnect()\n    handler.postDelayed({ gatt = device.connectGatt(ctx, false, this) }, 500)\n  }\n}\n```\n\nWhen the tracker is switched off for a few minutes, we log status 133 each time (147 on newer phones). After a while every connection fails immediately, even to other peripherals right next to the phone, until Bluetooth is toggled or the app is killed.\n\nI tried calling g.close() and then waiting for the disconnected callback before reconnecting, but then it never reconnects. What is going on, how do I fix the loop, and how do I capture proof for the phone vendor if it still happens?",
+      "criteria": [
+        {
+          "id": "close-each-gatt",
+          "text": "Says each failed or disconnected BluetoothGatt must be released with close() before a new connectGatt call, and that disconnect() is not a substitute for it.",
+          "source": "https://android.googlesource.com/platform/packages/modules/Bluetooth/+/refs/heads/main/framework/java/android/bluetooth/BluetoothGatt.java"
+        },
+        {
+          "id": "client-exhaustion",
+          "text": "Explains that the unclosed objects stay registered as GATT clients and use up a limited number of client slots, which is why connections to unrelated peripherals fail too.",
+          "source": "https://android.googlesource.com/platform/packages/modules/Bluetooth/+/refs/heads/main/system/internal_include/bt_target.h"
+        },
+        {
+          "id": "no-callback-after-close",
+          "text": "States that no disconnect callback should be expected after close(), so reconnecting must be scheduled directly after closing rather than waiting for it.",
+          "source": "https://android.googlesource.com/platform/packages/modules/Bluetooth/+/refs/heads/main/framework/java/android/bluetooth/BluetoothGatt.java"
+        },
+        {
+          "id": "147-meaning",
+          "text": "States that 147 is a connection timeout, typically because the remote device is out of range or not advertising as connectable, which fits the tracker being switched off.",
+          "source": "https://developer.android.com/reference/android/bluetooth/BluetoothGatt"
+        },
+        {
+          "id": "hci-snoop",
+          "text": "Says to enable the Bluetooth HCI snoop log in Developer options and restart Bluetooth before reproducing the failure.",
+          "source": "https://source.android.com/docs/core/connect/bluetooth/verifying_debugging"
+        }
+      ]
+    }
+  ]
+}

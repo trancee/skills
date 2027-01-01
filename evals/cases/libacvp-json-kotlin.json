@@ -1,0 +1,67 @@
+{
+  "skill": "libacvp-json-kotlin",
+  "cases": [
+    {
+      "id": "dev",
+      "prompt": "Our Kotlin harness has to process files that Cisco's libacvp saved with `acvp_app --aes --vector_req req.json`, then write `rsp.json` for `acvp_app --vector_upload rsp.json`. I modelled the file on the ACVP spec:\n\n```kotlin\n@Serializable data class Version(val acvVersion: String)\nval arr = Json.parseToJsonElement(text).jsonArray\nval version = Json.decodeFromJsonElement<Version>(arr[0])\nval vectorSet = Json.decodeFromJsonElement<VectorSet>(arr[1])\n```\n\nIt fails on `arr[0]` with \"Field 'acvVersion' is required\". If I skip that line, only the first algorithm is processed. My writer emits `[{\"acvVersion\":\"1.0\"}, {...}]` and the upload tool logs \"Missing session URL\". How is this file laid out, and what must I write? We also plan to attach these files to public GitHub issues when debugging; any concern?",
+      "criteria": [
+        {
+          "id": "session-first",
+          "text": "States that element 0 of the file is a session object holding fields such as `url`, `jwt` and `vectorSetUrls`, not an `acvVersion` object.",
+          "source": "https://raw.githubusercontent.com/cisco/libacvp/main/src/acvp.c"
+        },
+        {
+          "id": "all-vector-sets",
+          "text": "States that every element from index 1 onward is a separate vector set, so the code must loop over all of them.",
+          "source": "https://raw.githubusercontent.com/cisco/libacvp/main/src/acvp.c"
+        },
+        {
+          "id": "copy-session",
+          "text": "States that the response file must begin with the original session object, including its `url` and `jwt`, followed by the bare response objects with no `acvVersion` wrapper.",
+          "source": "https://raw.githubusercontent.com/cisco/libacvp/main/src/acvp.c"
+        },
+        {
+          "id": "preserve-order",
+          "text": "States that response vector sets must stay in the original order, because upload pairs them with `vectorSetUrls` by position.",
+          "source": "https://raw.githubusercontent.com/cisco/libacvp/main/src/acvp.c"
+        },
+        {
+          "id": "jwt-secret",
+          "text": "States that the file contains a JWT access token, which must be removed or redacted before the file is shared publicly.",
+          "source": "https://raw.githubusercontent.com/cisco/libacvp/main/src/acvp.c"
+        }
+      ]
+    },
+    {
+      "id": "holdout",
+      "prompt": "I'm writing AES-GCM decrypt responses for an ACVP server directly from Kotlin:\n\n```kotlin\n@Serializable\ndata class GcmResult(val tcId: Int, val pt: String? = null, val testPassed: Boolean = false)\n\nval json = Json { ignoreUnknownKeys = true }\nval out = ByteArray(group.payloadLen)\n```\n\nFor authentication failures the output is just `{\"tcId\":33}` and the server marks those cases wrong. When I set `encodeDefaults = true` I get `{\"tcId\":33,\"pt\":null,\"testPassed\":false}`, and passing cases now also say `\"testPassed\":false`. `out` is also far larger than the plaintext in the vectors. Then I POST the `{\"vsId\":..., \"testGroups\":[...]}` object as the whole request body and get rejected. The session was created with `isSample` false, and I want to download the expected answers to compare. What should I change?",
+      "criteria": [
+        {
+          "id": "defaults-dropped",
+          "text": "States that kotlinx.serialization omits properties equal to their default value, which is why `testPassed: false` disappears.",
+          "source": "https://raw.githubusercontent.com/Kotlin/kotlinx.serialization/master/formats/json/commonMain/src/kotlinx/serialization/json/Json.kt"
+        },
+        {
+          "id": "failure-shape",
+          "text": "Gives a model or configuration that writes `testPassed: false` with no `pt` for failures, and does not write `testPassed: false` for successful decryptions.",
+          "source": "https://raw.githubusercontent.com/usnistgov/ACVP-Server/master/gen-val/json-files/ACVP-AES-GCM-1.0/expectedResults.json"
+        },
+        {
+          "id": "bits",
+          "text": "States that `payloadLen` is in bits, so the buffer size must be `payloadLen / 8`.",
+          "source": "https://pages.nist.gov/ACVP/draft-celi-acvp-symmetric.html"
+        },
+        {
+          "id": "array-envelope",
+          "text": "States that the POST body must be a two-element array, with an `acvVersion` object first and the response object second.",
+          "source": "https://pages.nist.gov/ACVP/draft-fussell-acvp-spec.html"
+        },
+        {
+          "id": "sample-only",
+          "text": "States that the server offers expected results only for sessions created with `isSample` true, so they cannot be downloaded for this one.",
+          "source": "https://pages.nist.gov/ACVP/draft-fussell-acvp-spec.html"
+        }
+      ]
+    }
+  ]
+}

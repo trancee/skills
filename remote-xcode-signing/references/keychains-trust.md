@@ -1,25 +1,23 @@
 # SSH keychain and certificate trust
 
-## Separate the gates
+## Separate the failures
 
-| Gate | Evidence | Repair |
+| Layer | Evidence | Repair |
 |---|---|---|
-| Identity | `security find-identity -v -p codesigning KEYCHAIN` | Certificate **and matching private key**; valid code-signing EKU/expiry |
-| Chain | No chain warning; issuer/intermediate available under System Default trust | Correct Apple intermediate from Apple PKI, visible in the SSH account's context |
-| Unlock | Intended file-based keychain unlocked for the job | Unlock that keychain; bounded lock timeout |
-| Key access | Real `codesign` operation succeeds in SSH without a dialog | Narrow codesign access/partition list on the intended key |
-| Provisioning | Per-target profile authorizes identity/bundle/entitlements/distribution | Correct target-specific profiles; portal access only if authorized |
+| Identity | `security find-identity -v -p codesigning KEYCHAIN` | certificate **and** its private key, not expired, for code signing |
+| Chain | no chain warning from `codesign` | the matching Apple intermediate, visible to the SSH account |
+| Unlock | the intended keychain is unlocked | unlock that keychain, with a timeout |
+| Key access | `codesign` works over SSH without a dialog | `codesign` access and partition list on that key |
+| Provisioning | the profile allows identity, bundle and entitlements | the right profile per target |
 
-Sources: [TN3161 identities/trust](https://developer.apple.com/documentation/technotes/tn3161-inside-code-signing-certificates), [TN3125 profiles](https://developer.apple.com/documentation/technotes/tn3125-inside-code-signing-provisioning-profiles), installed `man security`/`man codesign`. [Rendered security manual](https://keith.github.io/xcode-man-pages/security.1.html) is a secondary mirror; installed help wins.
+Without `-p codesigning`, `find-identity` uses another policy. For one certificate use `security verify-cert -p codeSign`; recipes with `-p ssl` test something else. Installed `man security` wins over web copies. Background: [TN3161](https://developer.apple.com/documentation/technotes/tn3161-inside-code-signing-certificates).
 
-`security find-identity` without a policy defaults to a different policy; use `-p codesigning`. The supplied discussion's `verify-cert -p ssl -s example.com` tests SSL/hostname/CT policy, not app code signing. For a leaf certificate, use the installed `security verify-cert` code-signing policy (`codeSign`) and inspect the chain; do not turn a certificate into a trusted root.
+## Chain errors that appear only over SSH
 
-## Supplied threads: specific chain failure
+- [Thread 690923](https://developer.apple.com/forums/thread/690923) (2021): `unable to build chain to self-signed root`, then `errSecInternalComponent`, while the same build works in a GUI Terminal. Fixed by importing the public WWDR G3 **intermediate** into the System keychain instead of only the job keychain.
+- [Thread 253761477](https://discussions.apple.com/thread/253761477) (2022): `CSSMERR_TP_NOT_TRUSTED`. Changing the partition list did not help; the fix above did.
 
-- [Developer thread 690923](https://developer.apple.com/forums/thread/690923): September 2021, SSH build reports `unable to build chain to self-signed root` then `errSecInternalComponent`; GUI Terminal succeeds. Author's accepted workaround imports **WWDR G3 intermediate** into `/Library/Keychains/System.keychain` rather than only the ephemeral custom keychain. Root cause is not established by that anecdote.
-- [Support thread 253761477](https://discussions.apple.com/thread/253761477): March 2022, SSH reports `CSSMERR_TP_NOT_TRUSTED`; partition-list attempt did not solve it. Author links the first thread as the solution.
-
-Use these as evidence to inspect chain discovery, not a universal instruction to install G3. Match the actual leaf issuer and current [Apple PKI](https://www.apple.com/certificateauthority/). If required, an administrator may import the **public matching intermediate** into System under existing trust; no private signing key, arbitrary downloaded root, or `Always Trust` override belongs there by default.
+Neither thread proves the cause. Take the intermediate that matches your certificate's issuer from [Apple PKI](https://www.apple.com/certificateauthority/), which may not be G3. An administrator may add that public certificate to System. Do not add private keys or other roots there, and do not set Always Trust.
 
 ## Dedicated CI keychain
 

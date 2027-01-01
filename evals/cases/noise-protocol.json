@@ -1,0 +1,67 @@
+{
+  "skill": "noise-protocol",
+  "cases": [
+    {
+      "id": "dev",
+      "prompt": "I have a hand-written Noise transport layer for `Noise_IK_25519_ChaChaPoly_BLAKE2s` over TCP, and I'm adding AESGCM. After the handshake:\n\n```python\ndef nonce(n): return b\"\\0\"*4 + n.to_bytes(8, \"little\")\n\ndef send(self, data):            # data up to 65535 bytes\n    ct = self.aead.encrypt(nonce(self.n), data, b\"\")\n    self.sock.sendall(len(ct).to_bytes(2, \"big\") + ct)\n    self.n += 1\n    if self.n == 1000:\n        self.k = rekey(self.k); self.n = 0\n```\n\nWith an AESGCM peer built on another library, the first message in each direction decrypts and the second fails. With ChaChaPoly everything works until message 1000, then the peer fails. Large uploads sometimes crash in `to_bytes`. Also, when the connection drops mid-upload, the receiver treats it as a finished file. What should I fix?",
+      "criteria": [
+        {
+          "id": "aesgcm-endianness",
+          "text": "States that AESGCM encodes the 64-bit counter big-endian while ChaChaPoly uses little-endian, and that this explains success at n=0 and failure at n=1.",
+          "source": "https://noiseprotocol.org/noise.html"
+        },
+        {
+          "id": "rekey-keeps-n",
+          "text": "States that a Noise rekey changes only the key and must not reset `n` to 0.",
+          "source": "https://noiseprotocol.org/noise.html"
+        },
+        {
+          "id": "rekey-agreement",
+          "text": "States that Noise does not signal when to rekey, so both sides must agree on the same trigger for each direction's cipher state.",
+          "source": "https://noiseprotocol.org/noise.html"
+        },
+        {
+          "id": "size-limit",
+          "text": "States that the 65535-byte message limit includes the 16-byte authentication tag, so plaintext must be split into chunks of at most 65519 bytes.",
+          "source": "https://noiseprotocol.org/noise.html"
+        },
+        {
+          "id": "truncation",
+          "text": "States that Noise does not detect truncation, so the payload needs an authenticated length or end-of-stream marker that the receiver checks.",
+          "source": "https://noiseprotocol.org/noise.html"
+        }
+      ]
+    },
+    {
+      "id": "holdout",
+      "prompt": "Our mobile app talks to our server with Noise. First contact uses `Noise_XX_25519_AESGCM_SHA256`, and the app caches the server's static key. Later it uses IK and puts the first API request, often `POST /transfers`, in the first handshake message to save a round trip.\n\nWhen the server rotates its static key it can't decrypt that message. We planned to answer with \"IKfallback\", with the app generating a fresh ephemeral key for the new attempt. The app accepts whatever static key the server presents and caches it.\n\nBefore all this, client and server exchange a plaintext JSON list of supported protocols, which nothing else refers to. Please review the design: is the early request safe, is the fallback right, and what else would you change?",
+      "criteria": [
+        {
+          "id": "zero-rtt-replay",
+          "text": "States that the payload in the first IK message can be replayed by an attacker, so a non-idempotent request such as a transfer should not go there without replay protection.",
+          "source": "https://noiseprotocol.org/noise.html"
+        },
+        {
+          "id": "xxfallback",
+          "text": "States that the fallback should be XXfallback, because IK cannot take the fallback modifier: its first message is more than bare public keys.",
+          "source": "https://noiseprotocol.org/noise.html"
+        },
+        {
+          "id": "reuse-ephemeral",
+          "text": "States that the ephemeral public key already sent in the failed IK message serves as the fallback's pre-message, so the client must not generate a new one.",
+          "source": "https://noiseprotocol.org/noise.html"
+        },
+        {
+          "id": "authenticate-static",
+          "text": "States that Noise proves only possession of the static key, so the app must check the new server key, for example with a certificate or pinned signing key, before trusting it.",
+          "source": "https://noiseprotocol.org/noise.html"
+        },
+        {
+          "id": "prologue",
+          "text": "States that the plaintext negotiation data must be included in the prologue, otherwise an attacker can tamper with it to force a rollback.",
+          "source": "https://noiseprotocol.org/noise.html"
+        }
+      ]
+    }
+  ]
+}

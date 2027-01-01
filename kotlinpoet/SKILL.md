@@ -10,115 +10,67 @@ metadata:
   sourceVersion: "square/kotlinpoet 2.5.0@794a139ed5a3a62d992c80d6ad8785d87efe76d4"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-09-10T19:10:35+02:00"
-  updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-22T19:03:24+01:00"
+  updatedBy: "github-copilot/claude-opus-5.6"
+  updatedAt: "2027-01-01T16:01:45+01:00"
 ---
 
 # KotlinPoet
 
 ## Purpose
 
-Generate, review, and troubleshoot deterministic Kotlin source with Square KotlinPoet. Prove the emitted API in the consuming compilation and at a real call site.
+Emit Kotlin source with KotlinPoet safely and reproducibly. Use `ksp` for processor setup, rounds and incremental behaviour.
 
 ## Prerequisites
 
-Identify the generator host, KotlinPoet version, and consumer language/API settings. Check the selected artifact's published variants; KSP and metadata interop are JVM-hosted. The project inspector needs Python 3.11+.
+Keep `kotlinpoet`, `kotlinpoet-ksp` and `kotlinpoet-metadata` on one version. Core runs on JVM, JS and WasmJS; the KSP and metadata modules are JVM-only. Maven, or any build that ignores Gradle metadata, must depend on `kotlinpoet-jvm`.
 
 ## Limitations
 
-KotlinPoet models Kotlin files, declarations, and types and renders code blocks; it does not parse or rewrite existing Kotlin syntax. Metadata interop produces best-effort stubs, not executable implementations. Use `ksp` for processor lifecycle and `kotlin-development` for ordinary source behavior.
+- KotlinPoet writes new files; it does not parse or rewrite existing ones.
+- It does not check that the output compiles. Compile generated code with the consumer's language version and explicit-API setting, and call it from a real consumer.
+- Metadata interop produces stubs: signatures only, with no bodies, comments or source-only annotations. They are not evidence of binary compatibility.
 
-## Step 1: Define the generated-source contract
+## Traps
 
-1. CLASSIFY standalone generator | annotation processor | KSP processor | schema/compiler output | metadata stub | generator migration | formatting/import defect.
-2. IDENTIFY input authority, output package/path, declarations, visibility, language/API targets, module/source set, public API/ABI effect, regeneration owner, incremental ownership, and consumer compilation/runtime proof.
-3. READ the current [KotlinPoet documentation](https://square.github.io/kotlinpoet/), [release](https://github.com/square/kotlinpoet/releases/latest), and affected API reference before setup or migration.
-4. ROUTE build/toolchain wiring to `kotlin-gradle` and exact symbol lookup to `kotlin-api-reference`.
+- **`%L` inserts text unescaped.** Passing external text to it is code injection. Use `%S` for strings, `%N` for names and `%T` or `%M` for symbols. `%L` is safe for a `CodeBlock`, a spec or a number.
+- `%S` escapes `$`; `%P` keeps it as a live string template. Use `%P` only for templates the generator owns.
+- Use one argument style per call: relative (`%S`), positional (`%1S`) or named (`%value:S` with `addNamed`, lowercase-first names). They cannot be mixed.
+- **Line wrapping:** since 2.0, ordinary spaces never wrap. Put `♢` in the format string where a break is allowed.
+- `ClassName.bestGuess()` infers nesting from capital letters and guesses wrong for unusual names. Build `ClassName(package, simpleNames)` from the real symbol.
+- A primary-constructor property needs both a constructor `ParameterSpec` and a `PropertySpec` of the same name whose initializer is that parameter. Otherwise you get a separate property in the body.
+- Sort symbols before building specs. Discovery order is not stable and makes output differ between machines.
+- Use `NameAllocator` for names taken from external input, with tags based on identity rather than position. `addAliasedImport` resolves clashing simple names.
 
-Completion: input-to-output mapping, owning module/processor, generated API, deterministic order, incremental dependency class, and compilation targets are explicit.
+Example, a label with quotes and a dollar sign, plus a merged constructor property:
 
-## Step 2: Inspect the generator project
+```kotlin
+val name = ParameterSpec.builder("name", STRING).build()
+val type = TypeSpec.classBuilder("Widget")
+    .primaryConstructor(FunSpec.constructorBuilder().addParameter(name).build())
+    .addProperty(PropertySpec.builder("name", STRING).initializer("%N", name).build())
+    .addFunction(
+        FunSpec.builder("label").returns(STRING)
+            .addStatement("return %S", "say \"hi\" for \$5")
+            .build()
+    )
+    .build()
+```
 
-RUN the [project inspector](#available-scripts).
+Compile the output and check that `label()` returns exactly `say "hi" for $5`. Comparing source text alone would not catch `%P` used by mistake.
 
-1. CONFIRM KotlinPoet artifacts/versions, builders/specs, format placeholders, raw code/string interpolation, type/name/import handling, KSP/metadata interop, originating files, aggregating mode, output path, ordering, timestamps/absolute paths, and compile tests.
-2. TREAT findings as review leads; inspect each complete builder/write path before concluding a defect.
-3. READ `references/spec-model.md` before changing declaration structure. READ `references/code-blocks-imports.md` before changing bodies, format strings, names, or imports.
+## With KSP
 
-Completion: every generated path and public declaration traces to structured input, one builder, one writer, and one behavioral test surface.
+- Use `toClassName()` and `toTypeName(resolver)`, not `toString()` or parsed qualified names.
+- Before 2.4.0, `KSType.toTypeName()` without a resolver throws on type parameters. For a generic function in a generic class, chain them: `ksFunction.typeParameters.toTypeParameterResolver(ksClass.typeParameters.toTypeParameterResolver())`.
+- Call `addOriginatingKSFile` for each source that contributes, then `fileSpec.writeTo(codeGenerator, aggregating = …)`. Writing with `File` bypasses KSP's cleanup and leaves stale output. `aggregating` follows what can change the file, not how many files you write.
 
-## Step 3: Configure the narrowest artifact
+## Output changes by version
 
-1. USE `com.squareup:kotlinpoet:<version>` in Gradle/KMP so variant resolution selects the platform artifact. Use `com.squareup:kotlinpoet-jvm:<version>` for Maven or direct JVM resolution where Gradle metadata is unavailable.
-2. ADD `com.squareup:kotlinpoet-ksp:<version>` only to JVM-hosted KSP processor code that converts KS symbols or writes through `CodeGenerator`.
-3. ADD metadata interop only for its specific best-effort stub use case; keep it JVM-hosted and out of consumers/runtime artifacts.
-4. ALIGN all KotlinPoet modules to one pinned version through the repository's version catalog/dependency management.
-5. KEEP KotlinPoet in generator/processor/build tooling scopes; generated-code consumers should depend only on APIs referenced by emitted source.
+Expect golden files to change when crossing these releases.
 
-Completion: one pinned KotlinPoet version and only required modules appear on generator host classpaths.
-
-## Step 4: Build the declaration model
-
-READ `references/spec-model.md`.
-
-1. CONSTRUCT `FileSpec`, `TypeSpec`, `FunSpec`, `PropertySpec`, `ParameterSpec`, `AnnotationSpec`, and `TypeAliasSpec` from semantic inputs rather than concatenated source.
-2. REPRESENT types with `ClassName`, `TypeName`, `ParameterizedTypeName`, `TypeVariableName`, wildcard/lambda types, and nullability; preserve annotations and modifiers intentionally.
-3. REPRESENT referenced top-level members with `MemberName`; pass declarations/specs to `%N` instead of duplicating emitted names.
-4. SET package, file name, visibility, modifiers, receivers, context parameters, type variables, bounds, constructors, supertypes, and KDoc from the actual API contract.
-5. USE explicit visibility emitted by KotlinPoet for explicit-API portability; never strip it only to match abbreviated documentation examples.
-6. KEEP one deterministic owner for each output path; reject duplicate `FileSpec` names before writing.
-
-Completion: every emitted declaration and type is structurally represented and compiles without raw declaration text.
-
-## Step 5: Compose safe code blocks and imports
-
-READ `references/code-blocks-imports.md`.
-
-1. USE `%S` for quoted/escaped string constants, `%P` only when preserving Kotlin `$` templates is intentional, `%T` for types/imports, `%M` for members/imports, `%N` for names, and `%L` only for trusted prebuilt literals/specs/code.
-2. NEVER place untrusted or arbitrary strings into format strings or `%L`; pass values as arguments with the correct placeholder.
-3. USE one placeholder addressing style per formatting operation: relative, positional, or named. Keep argument counts/types exact.
-4. USE `CodeBlock.Builder` control-flow and indentation APIs for statements/branches/loops; do not hand-assemble braces or indentation.
-5. USE `NameAllocator` and structured names for collisions/keywords. Add explicit aliased imports only when the API contract requires stable aliases.
-6. FOR KotlinPoet 2.x wrapping, use `♢` where a legal wrap opportunity is intended; ordinary spaces no longer create wrapping points. Apply project formatting after generation only when byte-stable and configured.
-
-Completion: emitted code contains correctly escaped literals/templates, resolvable imports, collision-safe names, and deterministic layout.
-
-## Step 6: Integrate KSP or metadata only when required
-
-READ `references/ksp-metadata-interop.md`.
-
-1. FOR KSP, convert KS declarations/types/annotations with `kotlinpoet-ksp` rather than display strings. In 2.4.0, `KSType.toTypeName()` with default `TypeParameterResolver.EMPTY` resolves enclosing type parameters; compose explicit enclosing/child resolvers when controlling scope or shadowing.
-2. ADD every contributing `KSFile` as an originating file and call `FileSpec.writeTo(CodeGenerator, aggregating = ...)`; never write processor output directly to arbitrary filesystem paths.
-3. SET `aggregating` from the true input dependency set: per-symbol output is usually isolating; global registries depend on all contributing inputs.
-4. SORT symbols and members before emission; do not cache KSP nodes/types across rounds.
-5. FOR metadata interop, generate only documented best-effort Kotlin stubs and test known losses/approximations. Never claim reconstruction of executable implementation.
-
-Completion: KSP outputs have correct origins/aggregation and metadata-derived output stays within documented stub fidelity.
-
-## Step 7: Make output deterministic and maintainable
-
-1. SORT maps, sets, symbols, annotations, members, and files by stable semantic keys before building specs.
-2. EXCLUDE timestamps, random IDs, machine paths, nondeterministic hashes, environment-dependent headers, and unordered iteration from output bytes.
-3. DERIVE package/file/declaration names through one collision-aware policy and validate identifiers before construction.
-4. MAKE regeneration cleanly replace owned outputs and remove stale files after input deletion/rename; generated sources are never manually edited.
-5. KEEP generator comments/KDoc limited to stable provenance and user-facing contract; do not embed build paths, secrets, or volatile tool output.
-6. RUN the repository formatter only if its version/configuration is pinned and repeated generation plus formatting is byte-identical.
-
-Completion: identical semantic inputs produce identical path sets and bytes across clean, incremental, machine, and input-order variations.
-
-## Step 8: Compile and behavior-test generated code
-
-READ `references/testing-determinism.md`.
-
-1. ASSERT exact golden source for deliberate generated API/wire contracts, including imports, visibility, names, annotations, and signatures.
-2. COMPILE generated source with the consumer's Kotlin language/API/JVM/target settings; a text snapshot alone is insufficient.
-3. COMPILE a consumer callsite for API usability; use reviewed fixtures for runtime behavior. Before building or running untrusted generators or output, isolate them from host credentials, network and writable project files.
-4. TEST keywords, collisions, aliased imports, nested/generic/nullable/lambda types, type aliases, annotations/KDoc escaping, string templates, empty/maximal declarations, and unsupported inputs.
-5. FOR KSP, compare clean versus incremental add/change/remove/rename output paths and bytes, then compile every consuming target/variant.
-6. REGENERATE twice with permuted input order and compare output manifests/digests.
-7. COPY `assets/kotlinpoet-report.md`; record versions, inputs, outputs, spec model, placeholders, KSP origins/aggregation, deterministic matrix, compile/runtime commands, and limitations.
-
-Completion: golden, compile, consumer/runtime, and determinism checks cover every changed generator branch and target.
+- **[2.3.0](https://github.com/square/kotlinpoet/releases/tag/2.3.0):** KDoc escapes `/*` and `*/`. On older versions, escape `*/` in external text yourself, or it can close the comment and inject code. The `:interop:javapoet` module is no longer published. Type aliases can be nested in types.
+- **[2.4.0](https://github.com/square/kotlinpoet/releases/tag/2.4.0):** annotation arrays use `[]` instead of `arrayOf`, and `toAnnotationSpec` no longer special-cases varargs. Context parameters come after annotations. `get` and `set` lose their backticks. Wrapped file comments keep `//`. Recursive bounds such as `Enum<E : Enum<E>>` no longer overflow. New: explicit backing fields, multi-field value classes and `addComment()`.
+- **[2.5.0](https://github.com/square/kotlinpoet/releases/tag/2.5.0):** carriage returns and a trailing newline in `%S` and `%P` arguments are preserved. Triple quotes in `%P` and keyword context-parameter names are escaped. KSP type-use annotations are kept. An infinite loop on clashing import aliases is fixed. Context receivers are deprecated. New: companion blocks and extensions, which the consumer's compiler must support, and `addThrowsKdoc()`.
 
 ## Available Scripts
 
@@ -129,30 +81,3 @@ Run from the skill package; `--root` points to the target repository. Use `--str
 | Script | When to run | Command |
 | --- | --- | --- |
 | `scripts/inspect-project.py` | Find builder/format, origin tracking, determinism, and compile-test risks before reviewing the generator. | `python3 scripts/inspect-project.py --root path/to/target-project --json` |
-
-## Examples
-
-A schema label containing quotes is data, not source. Pass it as `%S` to emit a Kotlin initializer; compile the output and check the consumer reads the original label.
-
-```kotlin
-PropertySpec.builder("label", STRING)
-    .initializer("%S", "He said \"hi\"")
-    .build()
-```
-
-## Troubleshooting
-
-- Unresolved import or ambiguous symbol -> replace text with `ClassName`/`TypeName`/`MemberName`, inspect collisions, and add a deliberate alias only if required.
-- Generated string/template is invalid -> choose `%S` for a literal or `%P` for intentional template preservation; never patch escaping after rendering.
-- Placeholder count/type error -> use one addressing style and align every argument with `%L/%N/%S/%P/%T/%M` contract.
-- Line no longer wraps after KotlinPoet 2.x upgrade -> add `♢` at legal wrap sites or run a pinned formatter; ordinary spaces do not wrap.
-- KSP output is stale or over-invalidated -> fix originating `KSFile` set and `aggregating` value, then compare clean and incremental removal/rename cases.
-- Duplicate generated path -> establish one stable owner and deduplicate semantic inputs before `writeTo`.
-- Golden passes but consumer fails -> fix the structured type/member/API model and compile generated source in the real consumer configuration.
-- Metadata stub loses implementation detail -> accept/document the best-effort stub boundary or use a source/bytecode tool designed for the required fidelity.
-
-## Official references
-
-- Documentation: https://square.github.io/kotlinpoet/
-- Repository: https://github.com/square/kotlinpoet
-- API reference: https://square.github.io/kotlinpoet/2.x/kotlinpoet/

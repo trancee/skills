@@ -1,25 +1,37 @@
-# GATT connection and operation lifecycle
+# GATT connection lifecycle
 
-Sources: [BluetoothDevice](https://developer.android.com/reference/android/bluetooth/BluetoothDevice), [BluetoothGattConnectionSettings](https://developer.android.com/reference/android/bluetooth/BluetoothGattConnectionSettings), [BluetoothGatt](https://developer.android.com/reference/android/bluetooth/BluetoothGatt), and [BluetoothGattCallback](https://developer.android.com/reference/android/bluetooth/BluetoothGattCallback).
+Sources: [`BluetoothGattConnectionSettings`](https://developer.android.com/reference/android/bluetooth/BluetoothGattConnectionSettings), [`BluetoothGatt`](https://developer.android.com/reference/android/bluetooth/BluetoothGatt), [`BluetoothGattCallback`](https://developer.android.com/reference/android/bluetooth/BluetoothGattCallback).
 
-API 37 connection:
 ```kotlin
-val settings = BluetoothGattConnectionSettings.Builder()
+val settings = BluetoothGattConnectionSettings.Builder() // API 37
     .setTransport(BluetoothDevice.TRANSPORT_LE)
     .setAutoConnectEnabled(autoConnect)
     .setAutomaticMtuEnabled(true)
     .build()
-val gatt = device.connectGatt(settings, executor, callback)
+val gatt = device.connectGatt(settings, serialExecutor, callback)
 ```
 
-Opportunistic mode is not auto-connect. Use the [37.2 Bluetooth API diff](https://developer.android.com/sdk/api_diff/37.2/changes/pkg_android.bluetooth) before adding RSSI/pathloss thresholds. Compile against 37.2 and guard the optional setters with `Build.VERSION.SDK_INT_FULL >= Build.VERSION_CODES_FULL.CINNAMON_BUN_2`; plain `SDK_INT >= 37` also matches 37.0/37.1. Thresholds influence the next LE connection attempt, are not a disconnect policy, and can be relaxed by other apps' requests.
+On older APIs use a `connectGatt` overload with explicit `TRANSPORT_LE`.
 
-Model one owner:
-`Idle -> Scanning/Connecting -> Connected -> Discovering -> Configuring -> Ready -> Disconnecting -> Closed/RetryWait`.
-Every attempt gets an epoch and GATT instance. A callback advances state only when both match. Evaluate status before newState. On terminal failure cancel timeout/current/queued operations, disconnect when meaningful, close exactly once, then route cause/evidence/retry diagnosis to `android-ble-gatt-status`.
+## Settings
 
-Delegate asynchronous request serialization, callback matching, cancellation, timeout reset, and subscription composites to `android-ble-gatt-queue`. This lifecycle owns GATT instance/epoch/readiness and must reset that queue before retiring the epoch.
+- **Auto-connect** waits for the peer and reconnects after a peer disconnect or range loss. Direct connect fails if the peer is absent and never reconnects.
+- **Opportunistic** does not hold the link: it drops when no other client remains.
+- **Automatic MTU** defaults to on. Turning it off does not stop another client or an explicit `requestMtu` from triggering the exchange.
+- **RSSI/pathloss thresholds** need API 37.2. They influence when an LE auto-connection starts, depend on the controller, can be relaxed by another app's request, and never disconnect an existing link.
 
-API 33+ methods accept immutable value bytes and read/notification callbacks provide value bytes. Prefer them over mutable `.value` state. `onServiceChanged` invalidates discovered objects and resets queued operations.
+Guard 37.2 calls, because `SDK_INT >= 37` also matches 37.0 and 37.1:
 
-Android 14+ first-client MTU behavior and API 37 automatic MTU (on by default) require one MTU owner. Disabling automatic MTU does not prevent exchange by another client/profile or an explicit `requestMtu`. Observe `onMtuChanged`; size payloads from the effective MTU, procedure overhead and peer limits.
+```kotlin
+if (Build.VERSION.SDK_INT_FULL >= Build.VERSION_CODES_FULL.CINNAMON_BUN_2) { /* thresholds */ }
+```
+
+Android 9 and lower process one connection request at a time and queue the rest.
+
+## One owner per connection
+
+1. Give each attempt an ID and store it before calling `connectGatt`. A callback may change state only if both its `gatt` and the attempt ID match.
+2. Discover services after `GATT_SUCCESS` with `STATE_CONNECTED`. Report ready only after discovery, MTU and CCCD writes finish.
+3. On a terminal event, fail queued operations, then close that GATT exactly once. Close rules and retries are in `android-ble-gatt-status`.
+
+Have one owner for MTU. Take payload size from `onMtuChanged`, not from the requested value: on Android 14+ the first request becomes 517 and later ones are ignored.

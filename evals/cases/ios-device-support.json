@@ -1,0 +1,67 @@
+{
+  "skill": "ios-device-support",
+  "cases": [
+    {
+      "id": "dev",
+      "prompt": "I updated to Xcode 27.2 on a Mac running macOS Tahoe 26.6. Since then I can't run our app on my iPhone 8, which is on iOS 16.7 and can't be updated any further. Xcode lists the phone but says it isn't supported. The same phone worked with Xcode 26.\n\nOur deployment target is iOS 16.0 and we still have paying customers on iOS 16. Xcode 27 accepts that deployment target without any warning, so I assumed iOS 16 was still supported. Do I have to drop iOS 16 for our customers now? Can I at least debug on an iOS 16 simulator in Xcode 27? What is the most practical way to keep debugging on this phone, and will it work on my current macOS version?",
+      "criteria": [
+        {
+          "id": "device-min-17",
+          "text": "States that Xcode 27 supports on-device debugging only for iOS 17 and later, which is why the iOS 16.7 phone is rejected.",
+          "source": "https://developer.apple.com/documentation/xcode-release-notes/xcode-27-release-notes"
+        },
+        {
+          "id": "deployment-differs",
+          "text": "Explains that the deployment-target range is separate from device support and still goes down to iOS 15, so the app can keep targeting and shipping to iOS 16.",
+          "source": "https://developer.apple.com/xcode/system-requirements"
+        },
+        {
+          "id": "xcode-26-side",
+          "text": "Recommends keeping or installing an Xcode 26 release alongside Xcode 27 for this phone, because Xcode 26 supports devices on iOS 15 and later.",
+          "source": "https://developer.apple.com/xcode/system-requirements"
+        },
+        {
+          "id": "macos-ok",
+          "text": "Confirms that an Xcode 26 release supports the user's macOS Tahoe 26.6 installation, for example Xcode 26.4 to 26.6, which require Tahoe 26.2 or later.",
+          "source": "https://developer.apple.com/xcode/system-requirements"
+        },
+        {
+          "id": "no-sim-16",
+          "text": "States that Xcode 27 simulators also start at iOS 17, so an iOS 16 simulator in Xcode 27 is not an option.",
+          "source": "https://developer.apple.com/xcode/system-requirements"
+        }
+      ]
+    },
+    {
+      "id": "holdout",
+      "prompt": "Since our IT department rolled out a new always-on VPN client, Xcode 16.4 (macOS 15) can no longer prepare any of our iOS 18 iPhones. They stay on a connection or preparation error, although they are plugged in by USB, trusted, unlocked and in Developer Mode. Macs without the VPN client work with the same phones and cables.\n\nIT says it can't be the VPN because \"USB traffic doesn't go through the network stack\". Are they right? How can I demonstrate what is going on, and what precisely should they change in the VPN product or firewall configuration so that we don't have to uninstall it?\n\nSeparately, we have a headless lab Mac where nobody opens Xcode. Can phones be prepared from the command line there, and can I see which developer disk images the Mac has?",
+      "criteria": [
+        {
+          "id": "ipv6-over-usb",
+          "text": "States that IT is wrong: Xcode 15 and later talk to USB-connected devices over a network interface with link-local IPv6 traffic, which VPN or packet-filter rules can block.",
+          "source": "https://developer.apple.com/documentation/technotes/tn3158-resolving-xcode-15-device-connection-issues"
+        },
+        {
+          "id": "isolation-test",
+          "text": "Describes an isolation test: confirm that a Mac without the VPN or security software works, then add the configuration items one at a time to find the one that breaks device communication.",
+          "source": "https://developer.apple.com/documentation/technotes/tn3158-resolving-xcode-15-device-connection-issues"
+        },
+        {
+          "id": "vpn-fix",
+          "text": "Gives IT a concrete change: allow IPv6 traffic on the direct-link interfaces in the packet-filter rules, or exclude device communication from a tunnel that uses `includeAllNetworks`.",
+          "source": "https://developer.apple.com/documentation/technotes/tn3158-resolving-xcode-15-device-connection-issues"
+        },
+        {
+          "id": "prepare-cli",
+          "text": "Gives `xcodebuild -prepareDeviceSupport` with a `-destination` for preparing an attached, unlocked device without opening Xcode.",
+          "source": "https://developer.apple.com/documentation/xcode-release-notes/xcode-16_3-release-notes"
+        },
+        {
+          "id": "devicectl-ddis",
+          "text": "Points to `devicectl manage ddis` (via `xcrun`) for inspecting or managing the developer disk images on the Mac.",
+          "source": "https://developer.apple.com/documentation/xcode-release-notes/xcode-16-release-notes"
+        }
+      ]
+    }
+  ]
+}

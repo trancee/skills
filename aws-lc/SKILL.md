@@ -7,80 +7,77 @@ metadata:
   author: "Philipp Grosswiler"
   tags: "crypto-integration"
   source: "https://github.com/aws/aws-lc"
-  sourceVersion: "aws/aws-lc v5.18.0 @ aab3ef02096e74352532e22ed1664588d65aad90; historical upgrade gates at v5.12.0 and v5.15.0"
+  sourceVersion: "aws/aws-lc v5.19.0 @ 99ba05918ab9a80159d7404f8aefc2c21fb668ed; FIPS branch v4.4.0; upgrade gates from v5.12.0"
   createdBy: "github-copilot/gpt-6.1-sol"
   createdAt: "2026-11-01T13:40:34+01:00"
-  updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-22T18:48:56+01:00"
+  updatedBy: "github-copilot/claude-opus-5.6"
+  updatedAt: "2027-01-01T15:58:43+01:00"
 ---
 
 # AWS-LC
 
 ## Purpose
 
-Build, migrate or verify an AWS-LC consumer without replacing the system crypto library. Route application-protocol design and other crypto libraries elsewhere.
+Build, migrate to or verify AWS-LC in a consuming project without replacing the system crypto library.
 
 ## Prerequisites
 
-Select a pinned source revision, target C/C++ toolchain, CMake and private install prefix. For full generation/tests or FIPS require the revision's Go and Perl; for provider builds require OpenSSL 3.5+ development inputs. Resolve bundled resources from the activated package and build inputs from the target project.
+A pinned AWS-LC revision, a target C/C++ toolchain, CMake and a private install prefix. FIPS and the full test suite also need Go and Perl. Provider builds need OpenSSL 3.5+ headers and libraries.
 
 ## Limitations
 
-Distinguish a compatible API, a FIPS build, an approved service and a CMVP certificate. Verify the loaded library or provider and the operation on the actual target; neither a successful link nor a successful setter establishes enforcement.
+A compatible API, a FIPS build, an approved operation and a CMVP certificate are four separate claims. A successful link or a setter that returns success proves none of them.
 
-## 1. Select the boundary and revision
+## Choose the route
 
-1. CLASSIFY: source build | direct C/C++ integration | OpenSSL migration/upgrade | OpenSSL 3 provider | FIPS deployment requirement | cross-compilation.
-2. RECORD the exact AWS-LC tag/commit, target OS/architecture, compiler, static/shared choice, install prefix, and consuming application's dependency graph. Preserve the project's existing pin; choose a reviewed release for a new integration and update it deliberately.
-3. READ the selected revision's `BUILDING.md`, `INCORPORATING.md`, public headers, and release notes. Reviewed mainline: [v5.18.0](https://github.com/aws/aws-lc/releases/tag/v5.18.0). [AWS overview](https://aws.amazon.com/security/opensource/cryptography/) = portfolio context, not build or validation authority.
-4. FIPS requirement -> READ [references/fips.md](references/fips.md) **before choosing a source revision or compiler**. Direct API compatibility, a FIPS build, service approval, and CMVP validation are separate claims.
-5. Source/toolchain/cross-compilation -> READ [references/build.md](references/build.md).
-6. Direct linkage or migration/upgrade -> READ [references/integration.md](references/integration.md).
-7. OpenSSL 3 fetch/provider APIs -> READ [references/provider.md](references/provider.md). Keep application translation units on OpenSSL's headers; direct AWS-LC linkage is a different arrangement.
+Keep the project's existing pin unless an upgrade is requested. The latest reviewed mainline is [v5.19.0](https://github.com/aws/aws-lc/releases/tag/v5.19.0).
 
-DONE: selected route, immutable revision, toolchain, artifact layout, and required runtime behavior are explicit.
+| Need | Read |
+|---|---|
+| Source build, toolchain flags, cross-compilation | [references/build.md](references/build.md) |
+| Link directly, migrate from OpenSSL, upgrade AWS-LC | [references/integration.md](references/integration.md) |
+| Keep an OpenSSL 3 application and fetch AWS-LC algorithms | [references/provider.md](references/provider.md) |
+| Any FIPS requirement | [references/fips.md](references/fips.md), **before** choosing a revision or compiler |
 
-## 2. Build without changing the host crypto library
+The FIPS certificates belong to the 2.x, 3.x and 4.x branches. A mainline 5.x build with `-DFIPS=1` is not covered by them.
 
-1. CONFIGURE out of tree with the selected toolchain and explicit `CMAKE_BUILD_TYPE`. Use a private install prefix; preserve the system OpenSSL and its configuration.
-2. KEEP Go and Perl for complete code generation/tests and FIPS builds. If the consumer cannot depend on them, use the selected revision's pre-generated files and report reduced test coverage.
-3. CHOOSE ordinary static/shared versus Linux/BSD distribution-packaging mode. The latter changes library names, header paths, pkg-config names, and ELF identity; use the matching consumer recipe.
-4. BUILD, INSTALL into the private prefix, and record effective CMake options. Create a fresh build directory when changing compiler, architecture, revision, linkage mode, or FIPS settings.
-5. For a read-only source tree, inspect `ENABLE_SOURCE_MODIFICATION` and generated-header behavior. Prefer a disposable source copy when configuring FIPS or version-dependent headers; installed headers must match the actual build.
+## Facts that change the outcome
 
-DONE: real libraries and the appropriate public headers exist under the selected prefix, with no overwrite of the host's crypto installation.
+- AWS-LC is not an ABI-compatible replacement for OpenSSL. Recompile every direct and transitive consumer against one header and library set.
+- Detect AWS-LC with `OPENSSL_IS_AWSLC`. pkg-config and version macros report the OpenSSL compatibility version `1.1.1`.
+- Some OpenSSL setters compile, return success and do nothing. `SSL_CTX_set_security_level` is one. Test the behavior you need, not the return value.
+- The v5.19.0 provider serves only SHA-2 digests and RSA/RSA-PSS **key management**. It has no signatures, ciphers, key exchange, KEM or RAND, so it cannot move TLS onto AWS-LC.
+- With `?provider=awslc`, OpenSSL silently falls back to another provider for anything AWS-LC does not serve.
+- v5.12.0 shrank `EVP_HPKE_KEY` from 4808 to 72 bytes. New headers with an older library can overwrite memory.
+- From v5.19.0, AWS-LC ignores jemalloc's `sdallocx` unless compiled with `BORINGSSL_DETECT_SDALLOCX`. Earlier releases can crash, including in FIPS self-tests, when jemalloc is loaded but glibc provides `malloc`.
+- v5.19.0 contains SLH-DSA code inside the FIPS module, but with no public API, EVP or TLS support, and it is not an approved service.
 
-## 3. Integrate and preserve semantics
+## Prove the running consumer
 
-1. DIRECT consumer -> compile and link against **one** selected header/library set. Migrate every affected caller; rebuild dependencies that embedded public structures. Use `OPENSSL_IS_AWSLC` for compile-time identity, not compatibility version numbers.
-2. PROVIDER consumer -> keep OpenSSL's `libcrypto` in the application; load the AWS-LC module backed by isolated AWS-LC shared `libcrypto`. Assert the provider serving the actual operation; optional fetch preferences can fall back.
-3. CHECK ownership, return codes, supported algorithms, trust/hostname verification, TLS versions/groups/ciphers, session behavior, and security-setting no-ops against the selected headers and consuming tests. A setter returning success is not evidence that its policy is enforced.
-4. Apply the versioned upgrade gates in `references/integration.md` to affected callers, especially HPKE ownership/ABI, TLS ticket timing, and stricter input rejection.
-5. PRESERVE protocol requirements. If a required feature is absent, state the exact missing capability; do not weaken certificate checks, silently change algorithms, or invent a compatibility fallback.
+1. Direct linkage: copy [assets/CMakeLists.txt](assets/CMakeLists.txt) and [assets/smoke.c](assets/smoke.c) into a disposable `probe` directory and run:
 
-DONE: all consuming targets use the intended API/ABI set, and required policy has observable enforcement rather than assumed compatibility.
+   ```bash
+   cmake -S probe -B probe-build -GNinja \
+     -DAWSLC_PREFIX="$AWSLC_PREFIX" -DCMAKE_BUILD_TYPE=Release
+   cmake --build probe-build
+   ./probe-build/awslc-smoke 0   # expected FIPS_mode(): 0 or 1
+   ```
 
-## 4. Prove the running consumer
+   It checks SHA-256 and AES-GCM known answers and rejection of a modified tag. It does not exercise TLS.
+2. Provider: compile [assets/provider-smoke.c](assets/provider-smoke.c) against OpenSSL only. Require `provider=awslc` in its output, then test the algorithm the application really uses.
+3. Inspect what the real executable loads. `OPENSSL_VERSION_NUMBER` and build flags are not evidence; `awslc_version_string()` and the resolved library path are.
+4. For TLS changes, run a real handshake with the consumer, including an untrusted chain and a wrong hostname.
+5. For FIPS, check each operation as described in [references/fips.md](references/fips.md).
 
-1. RUN upstream tests for the changed surface. The normal `run_tests` target includes native and Go/TLS-runner tests; a filtered native binary or `run_minimal_tests` is narrower coverage. Follow the selected source's paths and flags.
-2. DIRECT integration -> READ [assets/CMakeLists.txt](assets/CMakeLists.txt) and [assets/smoke.c](assets/smoke.c); copy both into a disposable probe directory. Build against the actual install prefix and run with expected FIPS mode `0` or `1`. Require the SHA-256 and AES-GCM known answers, successful authenticated decryption, and modified-tag rejection. Fixed keys/nonces belong only to this probe, not production encryption.
-3. PROVIDER integration -> READ [assets/provider-smoke.c](assets/provider-smoke.c); compile only against OpenSSL and run against the module directory. Require `provider=awslc` and the SHA2-256 known answer; exercise the actual required algorithm separately.
-4. INSPECT the real executable/module's link map or loader resolution, not only build flags. Shared -> verify dependencies/rpath and actual resolved AWS-LC paths; static -> verify AWS-LC-specific symbols/runtime version. System OpenSSL may report compatibility version `1.1.1` in pkg-config, so that number is not identity proof.
-5. TLS changes -> run a local handshake and data exchange with the actual consumer, plus relevant trust/hostname/algorithm failure paths. A crypto probe does not establish TLS deployment correctness.
-6. FIPS -> verify runtime build identity **and successful operation approval** as described in `references/fips.md`; retain the independent certificate/security-policy match. Label unsupported environments and unexercised cross-platform paths explicitly.
-
-DONE: the final consumer executes the requested operation using the intended implementation, passes relevant failure paths, and the evidence names the exact revision/build and coverage limits.
+If AWS-LC lacks a feature the protocol requires, name the missing feature. Do not weaken certificate checks or switch algorithms to make the port work.
 
 ## Examples
 
-- Direct Linux consumer already linked to system OpenSSL → copy the [CMake probe](assets/CMakeLists.txt) and [smoke input](assets/smoke.c) into a disposable project; configure with `-DAWSLC_PREFIX` pointing to the private AWS-LC installation. Check the probe's known answers and the application's actual loaded libraries independently.
-- Existing OpenSSL 3 application needs an AWS-LC-backed digest → keep OpenSSL headers and linkage, use the [provider probe](assets/provider-smoke.c) against the reviewed module directory, and require the operation to report `provider=awslc`.
+- "Move our Linux service from OpenSSL to AWS-LC": build into a private prefix, recompile every libcrypto consumer, run the direct probe, then check the setters the service relies on.
+- "Use AWS-LC for TLS through the OpenSSL provider": stop. The provider has no signature, cipher or key-exchange support at v5.19.0, so this needs direct linkage.
 
 ## Troubleshooting
 
-- Missing Go/Perl or generation failure -> verify the selected revision's required versions and `GO_EXECUTABLE`/`PERL_EXECUTABLE`; inspect the first failing command. FIPS requires both tools.
-- Headers found but symbols missing/wrong runtime identity -> inspect include precedence, cached CMake/pkg-config discovery, static link order, and loader paths. Reconfigure a fresh consumer build against the explicit prefix.
-- Distribution build cannot find `-lcrypto` or `openssl/*.h` -> select native suffixed paths, or enable the upstream OpenSSL shim deliberately in the private prefix. Do not point the linker at the system library to make it pass.
-- Provider load/fetch fails -> verify OpenSSL 3.5+ headers/runtime, shared build, module directory, required algorithm registration, and `libcrypto-awslc` loader resolution.
-- Port compiles but policy fails -> inspect no-op APIs/default differences in the exact revision; reproduce with the required behavioral assertion before choosing a supported implementation.
-- FIPS integrity/self-test failure -> preserve the failed artifact and build diagnostics; rebuild under the applicable policy. Integrity-bypass or break-test builds are diagnostic artifacts, not deployable compliance fixes.
+- Consumer cannot find `-lcrypto` or `openssl/*.h` in a distribution-packaging install: that mode uses `-lcrypto-awslc` and `include/aws-lc/openssl`. Use those, or enable the OpenSSL shim in the private prefix.
+- Symbols missing although headers were found: check cached CMake or pkg-config discovery and static order (`ssl` before `crypto`), then configure a fresh build directory.
+- FIPS integrity or self-test failure: keep the artifact and rebuild under the applicable policy. Never ship an integrity-bypass or break-test build.

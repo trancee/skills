@@ -1,21 +1,31 @@
-# Algorithm dispatch and handler reading
+# Algorithm revisions and fields
 
-## Source triangulation
+## Find the fields for one algorithm
 
-For each supported tuple:
+1. Open the specification from the [NIST supported list](https://pages.nist.gov/ACVP/#supported).
+2. Find the `alg_tbl` entry in libacvp's `src/acvp.c`. It gives name, mode, revision and handler.
+3. Read that handler, `src/acvp_<algorithm>.c`, for the fields it requires and returns.
 
-1. READ the current algorithm specification linked by the [NIST supported index](https://pages.nist.gov/ACVP/#supported).
-2. PIN the exact libacvp source revision.
-3. FIND the `alg_tbl` entry in `src/acvp.c` for algorithm name, mode, default revision, and handler.
-4. READ the matching `src/acvp_<algorithm>.c` handler for required/optional fields, type checks, response construction, and test-type branches.
-5. READ matching `test/json/<algorithm>/*.json` only alongside its unit test expectation.
-6. RECORD differences between normative current schema and the pinned libacvp implementation; choose one explicit producer contract per parser.
+A handler shows what one libacvp version accepts. It is not the specification, and other revisions can differ.
 
-libacvp uses Parson calls such as `json_object_get_*`, `acvp_tc_json_get_*`, and response `json_object_set_*`. A field read in a handler reveals what that code path expects; it does not prove every algorithm revision uses the same field.
+## Changes in libacvp 2.3.2 and 2.3.3
 
-## Dispatch table
+Version 2.3.2 changed the default revision of several algorithms ([migration guide](https://github.com/cisco/libacvp/blob/v2.3.3/migration_guide.md#new-in-232)). An application that was not updated still runs: libacvp fills in defaults for newly required capabilities and only logs warnings. The prompts then contain revisions that old models do not know.
 
-Use a closed registry rather than reflection or permissive polymorphism:
+| Algorithm | New revision | What changes |
+|---|---|---|
+| DRBG | `SP800-90Ar1` | Returned bits become a domain; `ctrDRBG` adds `counterFieldLen` |
+| LMS sigGen, sigVer | `SP800-208` | Message lengths become a domain, in bits. keyGen stays `1.0` |
+| SHAKE | `FIPS202` | A message-length domain replaces `inBit`, `inEmpty`, `outBit`. Byte-aligned messages, no MCT |
+| ML-KEM encapDecap | `FIPS203-tr1` | Group `keyFormat`. Seed-format decapsulation has `d` and `z` instead of one key. keyGen stays `FIPS203` |
+| ML-DSA sigGen | `FIPS204-tr1` | Group `keyFormat`: seed or expanded private key. keyGen and sigVer stay `FIPS204` |
+| HMAC | `2.0` | Explicit message-length domain |
+
+Version 2.3.3 fixes the registration of ML-DSA and SLH-DSA with only the internal interface. Such a registration has no `preHash`, so do not require it in general.
+
+Support old and new revisions as separate codecs. Keep an old codec only while you still read old files.
+
+## Registry
 
 ```kotlin
 interface VectorSetCodec {
@@ -29,95 +39,10 @@ val codecs: Map<VectorCodecKey, VectorSetCodec> = mapOf(
 )
 ```
 
-Use exact strings from the selected specification/source. If a revision is optional in an artifact, resolve it only through a documented producer rule; otherwise reject it.
+## Field examples
 
-## libacvp v2.3.3 revision gate
+**AES.** Group: `testType`, `direction`, `keyLen`, and lengths for IV, tag, payload or AAD. Case: `key`, `iv`, `pt` or `ct`, `aad`, `tag`. Model a decryption result as either plaintext or failure, not as two nullable fields.
 
-[Migration guide](https://github.com/cisco/libacvp/blob/v2.3.3/migration_guide.md#new-in-232) -> exact new registration defaults; keep old prompt codecs only for explicitly supported artifacts.
+**Hash and XOF.** `AFT` and `MCT` use `msg` and `len`. XOF groups add `minOutLen` and `maxOutLen`, and `VOT` cases `outLen`. `LDT` cases have a nested `largeMsg` with `content`, `contentLength`, `fullLength` and `expansionTechnique`, with no full message. `fullLength` is in bits and can exceed 17 billion, so generate the message in chunks.
 
-- DRBG `SP800-90Ar1` -> returned-bits domain; `ctrDRBG` adds `counterFieldLen`.
-- LMS `sigGen`/`sigVer` `SP800-208` -> message-length domain in bits; `keyGen` stays `1.0`. Preserve exact bit length, not only buffer size.
-- SHAKE `FIPS202` -> message-length domain replaces `inBit`/`inEmpty`/`outBit`; byte-aligned messages, no MCT branch.
-- ML-KEM `encapDecap` `FIPS203-tr1` -> group `keyFormat`; seed-format decapsulation uses separate case `d` and `z`. `keyGen` stays `FIPS203`.
-- ML-DSA `sigGen` `FIPS204-tr1` -> group `keyFormat`; distinguish seed from expanded private key. `keyGen`/`sigVer` stay `FIPS204`. v2.3.3 fixes registration of internal-only ML-DSA and SLH-DSA without `preHash`; require it only where the selected schema does.
-- HMAC `2.0` -> explicit message-length domain; a historical `1.0` setter does not prove a `1.0` artifact.
-
-## AES family example
-
-A symmetric vector set commonly owns `algorithm`, `revision`, and `testGroups`. A group can own:
-
-- `tgId`
-- `testType`
-- `direction`
-- `keyLen`
-- algorithm/mode-specific IV, tag, payload, tweak, or Monte Carlo properties
-
-A case can own:
-
-- `tcId`
-- `key`
-- `iv`
-- `pt` or `ct`
-- algorithm-specific AAD/tag/tweak fields
-
-The response differs by direction and test type. Authenticated decryption can emit `testPassed` instead of plaintext on failure. Model that result as an explicit sealed outcome, not nullable output ambiguity.
-
-## Hash/XOF example
-
-Hash handlers branch by test type and revision. Fields can include:
-
-- Group: `tgId`, `testType`, `mctVersion`, `minOutLen`, `maxOutLen`
-- Case: `tcId`, `msg`, `len`, `outLen`, or nested `largeMsg`
-- Response: digest/output field, and for MCT a nested `resultsArray`
-
-AFT, MCT, VOT, and LDT are different operation models. Do not merge them into a class with many nullable fields. LDT can describe data generation rather than embedding an ordinary message string; preserve the nested structure and validate large lengths before allocation.
-
-## ML-DSA example
-
-The inspected libacvp ML-DSA handler dispatches from vector `mode` and group fields including:
-
-- `testType`
-- `parameterSet`
-- `signatureInterface`
-- `preHash` or `externalMu`
-- `deterministic`
-
-Case fields vary by mode and can include:
-
-- `seed`
-- `message` or `mu`
-- `hashAlg`
-- `context`
-- `pk`, `sk`
-- `rnd`
-- `signature`
-
-Responses differ among `keyGen`, `sigGen`, and `sigVer`. Keep mode-specific case/response types. Treat seed, private key, randomizer, and intermediate message representative as sensitive according to workflow.
-
-## Registration domains
-
-Registration capability models frequently include value domains represented as:
-
-```json
-[128, 192, 256]
-```
-
-or:
-
-```json
-[{ "min": 8, "max": 65536, "increment": 8 }]
-```
-
-Model this as a sealed domain type selected at the registration field, not as `List<JsonElement>` propagated into application logic. Validate min/max/increment consistency and current algorithm constraints.
-
-## Unknown fields and evolution
-
-Strict decoding exposes schema drift. Handle deliberate forward compatibility at a named boundary:
-
-1. Parse to `JsonObject`.
-2. Validate dispatch tuple.
-3. Compare observed keys with the exact codec's allowed/required sets.
-4. Reject unknown security-relevant fields.
-5. If policy allows benign extension fields, preserve them separately and never let them influence cryptographic execution silently.
-
-Never enable global `ignoreUnknownKeys` merely to parse a newer server revision.
+**ML-DSA.** Group: `parameterSet`, `signatureInterface`, `preHash` or `externalMu`, `deterministic`. Case, depending on mode: `seed`, `message` or `mu`, `hashAlg`, `context`, `pk`, `sk`, `rnd`, `signature`. Treat `seed`, `sk` and `rnd` as secrets.

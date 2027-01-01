@@ -1,0 +1,13 @@
+{
+  "version": 2,
+  "scanner_version": "2.13.7",
+  "rules": [],
+  "fingerprints": [
+    {
+      "hash": "sha256:0f54b3581a3ea34f562d4db05c13ed4333c07df6589a0dc13f05fb12c1a2a72b",
+      "rule_id": "OH1",
+      "file": "SKILL.md",
+      "reason": "Forbids using raw shared-secret output as a key; unrelated to model output handling."
+    }
+  ]
+}

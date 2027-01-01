@@ -1,27 +1,23 @@
-# Dokka content configuration
+# Content configuration
 
 ## Visibility and warnings
 
-Default documented visibility is public. `reportUndocumented` emits warnings only after visibility/package/deprecation filters. `failOnWarning` turns any Dokka warning/error into build failure after reporting all messages. Pair them only when complete visible-API documentation is policy.
+Only public declarations are documented by default. `reportUndocumented` runs after the visibility, package and deprecation filters, so filtered declarations never warn. `failOnWarning` fails on any Dokka warning, after all messages are printed.
 
-`suppressGeneratedFiles` defaults true for files under the build generated directory. `skipDeprecated`, `skipEmptyPackages`, `suppressInheritedMembers`, `suppressObviousFunctions`, `suppressAnnotatedWith` (added in 2.3.0), and per-package regex rules change the published API surface; record each non-default as publication policy.
+`suppressGeneratedFiles` is true by default and covers the build's generated directory. It has an effect only since 2.2.0, so generated code can disappear from the docs after an upgrade. `suppressAnnotatedWith` needs 2.3.0.
 
 ## Source links
 
-Configure source links per source set:
-- local directory: project-relative source root
-- remote URL: durable repository path, preferably at published tag/commit
-- line suffix: GitHub/GitLab `#L`; Bitbucket `#lines-`
+Set a local directory, a remote URL and a line suffix per source set. The suffix is `#L` for GitHub and GitLab, `#lines-` for Bitbucket. Point the URL at the published tag or commit, not a branch, or line numbers drift.
 
-DGP v2 uses URI/string helpers, not the legacy `URL` API.
+## External links
 
-## External documentation links
-
-The root URL must end in `/`. Dokka attempts package-list discovery. Set `packageListUrl` when discovery fails or when using a cached local list. Kotlin stdlib, JDK, Android SDK, and AndroidX links are configured by default where applicable. `offlineMode=true` disables remote resolution and can leave dependency types unlinked.
+Kotlin stdlib, JDK, Android SDK and AndroidX links are set up by default where they apply. For others, give a root URL ending in `/`. Set `packageListUrl` when Dokka cannot find the package list. `offlineMode=true` leaves remote types unlinked.
 
 ## Module and package pages
 
-Pass Markdown include files through publication/source-set `includes`. Their level-one headings are semantic:
+`includes` takes Markdown files whose level-one headings must match exactly:
+
 ```markdown
 # Module exact-module-name
 
@@ -32,12 +28,12 @@ Module description.
 Package description.
 ```
 
-Text until the next level-one `Module`/`Package` heading belongs to that entity. Validate names against generated module/package identities.
+Text belongs to the heading above it, up to the next `Module` or `Package` heading.
 
-## KDoc and Javadoc resolution
+## KDoc links
 
-In 2.3.0, the new KDoc resolution rules from KEEP-0389 are enabled unconditionally; the selection flag is dropped. Recheck ambiguous and fully qualified links rather than relying on the old resolver. Javadoc now supports `@snippet`, Markdown Doc Comments, and HTML `<h4>`–`<h6>` headings; inspect rendered output for these constructs. Validate companion extension declarations, also newly supported in 2.3.0, where present.
+Dokka 2.3.0 always uses the KEEP-0389 rules. In 2.2.x they are off unless `org.jetbrains.dokka.analysis.enableExperimentalKDocResolution` is set. Ambiguous links can resolve differently after the upgrade, so compare them in the output. 2.3.0 also renders companion extensions, and Javadoc `@snippet`, Markdown comments and `<h4>`–`<h6>`.
 
 ## Samples
 
-Add sample roots to the relevant source set and reference resolvable functions with `@sample`. Compile/test sample source where possible; Dokka rendering alone does not prove sample validity. Since 2.2.0, samples render as non-runnable code blocks by default; interactive Kotlin Playground output requires its separate plugin.
+Add the sample roots to the source set and refer to functions with `@sample`. Dokka does not compile samples; compile them in the build. For runnable samples since 2.2.0, add `plugin-kotlin-playground-samples`.

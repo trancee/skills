@@ -25,17 +25,6 @@ The bundled example keeps Kotlin 2.4.21. Its fully supported Gradle range inters
 
 Use Rustup for supported target/toolchain management, Maven Central in plugin and dependency repositories, Android SDK/NDK for Android, and capable native hosts/linkers. A preinstalled host Rust toolchain can build that host; it does not provide missing cross-target standard libraries or Rustup's linker helper.
 
-```bash
-cargo --version
-rustc --version --verbose
-rustup show active-toolchain
-rustup target list --installed
-java -version
-./gradlew --version
-```
-
-Use project-scoped toolchain/version ownership; preserve the consumer's catalogs/wrapper. For the JVM example, copy Cargo/settings/build to project root, Rust to `src/lib.rs`, and Kotlin smoke to `src/jvmMain/kotlin/Smoke.kt`. Run `interopSmoke` with the compatible wrapper and example's Java 21 toolchain.
-
 Keep automatic runtime and dependency insertion for the initial proof. It adds matching runtime, Okio, atomicfu, coroutines, and platform JNA. Do not copy Gobley's atomicfu compiler-plugin requirement into this consumer setup. Inspect the effective graph when overriding dependencies.
 
 Sources: [requirements](https://docs.oxikt.dev/guide/requirements/), [getting started](https://docs.oxikt.dev/guide/getting-started/), [dependency ownership](https://docs.oxikt.dev/guide/configuration/dependencies/).

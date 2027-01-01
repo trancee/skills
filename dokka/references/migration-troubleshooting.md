@@ -1,35 +1,30 @@
-# Dokka migration and troubleshooting
+# Migration and troubleshooting
 
-## DGP v1 -> v2
+## DGP v1 to v2
 
-DGP v2 is default since 2.1.0. Current migration minimums: Gradle 7.6, KGP 1.9, AGP 7.0.
+Set `org.jetbrains.dokka.experimental.gradle.pluginMode=V2EnabledWithHelpers` only while migrating. The helpers only keep build scripts that name v1 tasks compiling. When all v1 code is gone, switch to `V2Enabled` or, on 2.1.0+, remove the flag.
 
-Migration sequence:
-1. Upgrade Dokka consistently.
-2. Temporarily set `org.jetbrains.dokka.experimental.gradle.pluginMode=V2EnabledWithHelpers`.
-3. Replace `tasks.withType<DokkaTask>`, `tasks.dokkaHtml`, `dokkaHtmlMultiModule`, and `DokkaCollectorTask` configuration with top-level `dokka {}`.
-4. Move publication options to `dokkaPublications`; source/API options to `dokkaSourceSets`.
-5. Replace `Visibility.PUBLIC` with `VisibilityModifier.Public`; replace `URL` source links with URI/string helpers.
-6. Replace plugin JSON maps with typed `pluginsConfiguration`.
-7. Replace implicit multi-project aggregation with `dokka(project(...))` dependencies.
-8. Replace legacy tasks with `dokkaGenerate` or publication-specific tasks.
-9. Account for full nested module paths; use `modulePath` only when preserving old URLs.
-10. Remove GFM/Jekyll from DGP v2; use supported runner/plugin path only if explicitly required.
-11. Run output comparison plus build/configuration-cache verification.
-12. Set `org.jetbrains.dokka.experimental.gradle.pluginMode=V2Enabled`; remove all helpers.
+| v1 | v2 |
+|---|---|
+| `tasks.withType<DokkaTask>`, `tasks.dokkaHtml` | top-level `dokka {}` |
+| output options on the task | `dokkaPublications` |
+| source and API options on the task | `dokkaSourceSets` |
+| `dokkaHtml` task | `dokkaGenerate` or `dokkaGeneratePublicationHtml` |
+| `dokkaHtmlMultiModule`, `DokkaCollectorTask` | `dokka(project(...))` dependencies |
+| `Visibility.PUBLIC` | `VisibilityModifier.Public` |
+| `URL(...)` in source links | URI or string helpers |
+| plugin JSON maps | typed `pluginsConfiguration` |
+| GFM, Jekyll | not available |
 
-For 2.3.0, K1 analysis has been removed. Remove `org.jetbrains.dokka.experimental.tryK2` and `org.jetbrains.dokka.experimental.tryK2.noWarn`; neither has any effect. Resolve analysis failures under K2 rather than suggesting a K1 fallback. The new KDoc resolver is unconditional and its selection flag has been dropped; compare ambiguous-link destinations during output verification.
+Compare old and new output. Module paths change, which breaks published links.
 
-## Failure diagnosis
+Going to 2.3.0 or later, also delete `org.jetbrains.dokka.experimental.tryK2` and `.tryK2.noWarn`. There is no K1 to fall back to.
 
-- missing task: plugin applied in another module, wrong DGP mode, plugin alias unresolved, or legacy task name
-- missing module: plugin absent from child or missing aggregator `dokka(project(...))`
-- unresolved declaration/type: wrong inferred source roots, platform, classpath, or incompatible generated source registration
-- unresolved external link: root URL lacks `/`, package-list discovery failed, network/offline mode, or target docs changed
-- undocumented warning mismatch: `reportUndocumented` configured on wrong source set or visibility/package filters remove declaration
-- duplicate page/key: conflicting module paths/names or analysis issue; minimize by module/source set before suppression
-- OOM/metaspace: set `dokkaGeneratorIsolation = ProcessIsolation { maxHeapSize = "4g" }`, or test `ClassLoaderIsolation()` to share Gradle memory; measure both
-- Android variants/flavors: 2.3.0 detects and handles intersected source roots in multi-variant projects; reproduce on the current release and confirm selected sources before adding manual roots
-- mixed Java/Kotlin unresolved classpath types, constructor-parameter KDoc links, external top-level callable links, or broken `@inheritDoc`: check for [2.3.1 fixes](https://github.com/Kotlin/dokka/releases/tag/v2.3.1) before changing source roots or comment syntax; recheck rendered links and inherited text. The same patch also updates Jackson to address CVE-2026-110879
+## Failures
 
-Migration helpers preventing compilation errors are diagnostic scaffolding, not completion.
+- **Task missing:** plugin applied in another module, or a v1 task name.
+- **Module missing:** no plugin in the child, or no `dokka(project(...))`.
+- **Types unresolved:** wrong source roots, platform or classpath, or generated sources that are not registered. In mixed Java and Kotlin code on 2.3.0, upgrade to 2.3.1 first. It also fixes constructor-parameter links, links to external top-level callables, and `@inheritDoc`.
+- **Duplicate declarations in Android variants:** upgrade to 2.2.0 or later before adding source roots by hand.
+- **Missing docs for generated code:** `suppressGeneratedFiles`, effective since 2.2.0.
+- **Out of memory or metaspace:** set `dokkaGeneratorIsolation = ProcessIsolation { maxHeapSize = "4g" }`. `ClassLoaderIsolation()` shares Gradle's memory instead.

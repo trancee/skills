@@ -11,8 +11,8 @@ metadata:
   sourceVersion: "eristoddle/agent-skills@0bb8bd82e0db30ac955938914f78685338112c82"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-29T18:07:51+02:00"
-  updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-22T19:03:24+01:00"
+  updatedBy: "github-copilot/claude-opus-5.6"
+  updatedAt: "2027-01-01T16:07:41+01:00"
 ---
 
 # OMP skill hardener
@@ -63,25 +63,25 @@ python3 "$skill_dir/scripts/mine_friction.py" \
 
 Use `--days 0` only for intentional all-history review. Read `references/signatures.md` for signal definitions and false positives before accepting a cluster.
 
-## 3. Rank+confirm
+## 3. Rank and confirm
 
 ```bash
 python3 "$skill_dir/scripts/report.py" "$state/events.json" \
   --ledger "$state/ledger.json" --output "$state/report.md"
 ```
 
-For each gated cluster:
-1. READ `sessionFile:line` vicinity.
-2. CONFIRM same failure, independent sessions, active branch, timestamps/tool/correction.
-3. Generated guardrail=seed only.
+For each cluster that passes the gate, read the session file around every reported line. Confirm that it is the same failure, in independent sessions and on the active branch. The generated guardrail text is only a starting point.
 
 ## 4. Attribute
 
-- explicit `custom_message(skill-prompt)` + dir => high
-- `read skill://name`, no dir => medium; compare effective `skill://name` with authored file/provider precedence
-- no active skill => low; inspect nearest active `AGENTS.md`
-- duplicate skill names => BLOCK
-- parent rule caused failure => edit parent, not duplicate child rule
+| Evidence | Confidence and action |
+|---|---|
+| Explicit `custom_message` (`skill-prompt`) with a skill directory | High |
+| `read skill://name` without a directory | Medium. Compare the effective `skill://name` with the authored file and provider precedence |
+| No active skill | Low. Inspect the nearest active `AGENTS.md` |
+| Duplicate skill names | Stop until the effective one is known |
+
+If a parent rule caused the failure, edit the parent. Do not add a competing child rule.
 
 ## 5. Prove the regression fails before editing
 
@@ -116,11 +116,11 @@ python3 "$skill_dir/scripts/record_fix.py" \
   --source-report '<private report>'
 ```
 
-## Troubleshooting
+## When to stop
 
-- **No eligible cluster** → report the reviewed scope and stop; do not lower the recurrence gate.
-- **Ambiguous provider or conflicting session evidence** → inspect the active branch and effective instruction before proposing. Stop if attribution stays unresolved or the behavior is already forbidden.
-- **Rejected wording or no distinguishing regression** → stop without editing or recording a fix.
-- **Flaky or unrelated replay failure** → diagnose without reverting approved text; rerun once only for an identified transient. If it stays unreliable, report the gap and do not record a fix.
+- No cluster passes the gate: report the reviewed scope. Do not lower the gate.
+- Attribution stays unclear, or the behavior is already forbidden: propose nothing.
+- The wording is rejected, or no regression separates old from new behavior: do not edit or record a fix.
+- A replay stays unreliable after one rerun for an identified transient: report the gap and do not record a fix. Do not revert approved text while you diagnose.
 
 Provenance: OMP port of Stephan Miller's `skill-hardener` at `eristoddle/agent-skills@0bb8bd82e0db`; MIT in `references/upstream-license.txt`. Upstream now maintains [artifact-tuneup/harden](https://github.com/eristoddle/agent-skills/blob/c423bef8446009e7a2063feca90e01ecbb5da03a/skills/artifact-tuneup/workflows/harden.md) for Claude Code. Compare workflow changes there; keep the OMP transcript parser, private state, and approval/replay gates independent.

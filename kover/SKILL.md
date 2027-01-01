@@ -10,23 +10,23 @@ metadata:
   sourceVersion: "Kover 0.9.11 (Kotlin/kotlinx-kover@39fcc803490dbeecdcbc8d5535a165b1d472aaf9)"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-30T13:45:53+02:00"
-  updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-22T19:03:24+01:00"
+  updatedBy: "github-copilot/claude-opus-5.6"
+  updatedAt: "2027-01-01T16:06:46+01:00"
 ---
 
 # Kover
 
 ## Purpose
 
-Configure, aggregate, or verify Kover coverage on JVM, Android, and KMP projects. Select the IntelliJ or JaCoCo engine, set filters and line/branch/instruction bounds, merge reports, or diagnose instrumentation. Generic test authoring without Kover is out of scope.
+Configure, merge or verify Kover coverage for JVM, Android and KMP projects, or diagnose empty reports and instrumentation failures.
 
 ## Prerequisites
 
-Identify test tasks, JVM classes, report variant, merging module, CI consumer, engine, and Kover/Kotlin/build tool/AGP/JDK versions. Read the [Kover guide](https://kotlin.github.io/kotlinx-kover/), selected integration page, and [latest release](https://github.com/Kotlin/kotlinx-kover/releases/latest). Published docs may lag; use one verified version across the plugin/artifacts/agent/CLI.
+Know which module creates the report and which modules contain the classes and the tests. Use one version for the plugin, agent and CLI. The [guide](https://kotlin.github.io/kotlinx-kover/) can lag behind the [latest release](https://github.com/Kotlin/kotlinx-kover/releases/latest).
 
 ## Limitations
 
-Kover measures JVM bytecode executed by JVM tests, including Android local unit tests; do not count KMP JS/Native or Android device instrumentation tests. Coverage shows execution, not test quality; do not add low-value calls solely to increase a percentage.
+Kover measures JVM bytecode that JVM tests execute. This includes Android local unit tests. It does not measure Android device tests, or JS and Native tests in KMP; report those as unmeasured.
 
 ## Available Scripts
 
@@ -38,79 +38,43 @@ Run from the skill package; pass the target project as `--root`.
 | --- | --- | --- |
 | [inspect-project.py](scripts/inspect-project.py) | Inventory declared integrations, report settings, and verification bounds before changing coverage. | `python3 scripts/inspect-project.py --root /path/to/target-project --json` |
 
-## 1. Select the integration and scope
+## Set up with Gradle
 
-DEFINE Gradle | Maven | JVM agent | CLI/offline; single/multi-module; JVM/Android/KMP; report/threshold/instrumentation problem.
-
-## 2. Inspect
-
-Use the [inspector](#available-scripts) to locate plugin/version/modules, project types, `kover(project(...))`, engine, variants, filters, verification bounds, disabled test tasks/source sets, Maven goals, and report paths. Confirm effective settings with the build tool; discover wrapper tasks and use full paths.
-
-## 3. Establish coverage contract
-
-1. RUN existing tests without Kover; preserve result.
-2. DEFINE measured production classes, contributing test tasks/modules/variants, excluded generated/infrastructure code, metric (`LINE|INSTRUCTION|BRANCH`), aggregation (`COVERED|MISSED` count/percentage), grouping (`APPLICATION|CLASS|PACKAGE`), bound, report format/path.
-3. Start threshold from measured intentional scope; raise deliberately. Never weaken filter/bound or disable verification to pass unchanged code.
-
-## 4. Configure integration
-
-- Gradle -> READ `references/gradle.md`; preferred path
-- filters/bounds/instrumentation -> READ `references/filters-verification.md`
-- multi-module/variants/CI -> READ `references/multimodule-ci.md`
-- Maven/agent/CLI/offline -> READ `references/other-integrations.md`
-
-Gradle plugin:
 ```kotlin
-plugins { id("org.jetbrains.kotlinx.kover") version "<KOVER_VERSION>" }
-repositories { mavenCentral() }
+plugins {
+    id("org.jetbrains.kotlinx.kover") version "0.9.11"
+}
+
+dependencies {
+    kover(project(":core"))
+    kover(project(":feature"))
+}
+
+kover {
+    reports {
+        filters { excludes { classes("*.generated.*") } }
+        verify { rule("minimum line coverage") { minBound(80) } }
+    }
+}
 ```
-Apply per project-type rules. Kover/JaCoCo dependencies resolve from Maven Central.
 
-## 5. Reports+verification
+- Apply the plugin in every participating module. Configure reports and add the `kover(project(...))` dependencies only in the merging module.
+- Add every module that has the production classes **or** the tests. Other subprojects are not included automatically.
+- All merged modules must use the same engine, Kover or JaCoCo.
+- Report tasks run the tests they need.
+- Use the full task path, for example `./gradlew :coverage:koverVerify`. The short name runs the task in every module that has it, each with its own partial coverage.
 
-1. Configure filters once at common/variant level; excludes win includes. Filters affect report+verification, not necessarily instrumentation.
-2. Configure total or named report variant in merging module only.
-3. Add named verification rule with explicit grouping/unit/aggregation/bound.
-4. RUN exact task:
-   - total: `koverHtmlReport`, `koverXmlReport`, `koverBinaryReport`, `koverLog`, `koverVerify`
-   - named variant: suffix task with variant, e.g. `koverVerifyRelease`
-5. Report tasks trigger included test tasks automatically. In multi-project builds, use full path (`:coverage:koverVerify`) to avoid unrelated project tasks.
+Read [Gradle details](references/gradle.md) for tasks, variants, filters, rules and engines. Read [Maven, agent, CLI and offline](references/other-integrations.md) for other builds.
 
-## 6. Aggregate
+## Check the gate
 
-1. Select merging module, usually root.
-2. Apply Kover to participating modules; declare in merger:
-   ```kotlin
-   dependencies {
-       kover(project(":moduleA"))
-       kover(project(":moduleB"))
-   }
-   ```
-3. Include every module whose classes or tests must contribute. A code-only module reports 0% alone if tests live elsewhere.
-4. Use one engine across all `kover` dependencies. Mixed embedded Kover/JaCoCo is invalid.
-5. Aggregated settings plugin is prototype only; do not choose for production by default.
-
-## 7. Instrumentation failures
-
-On-the-fly instrumentation can change test timing or fail bytecode verification. Reproduce with/without Kover. If one class is incompatible, exclude it from instrumentation and record that its report coverage becomes 0%; prefer report filter only if policy intentionally removes it.
-
-Offline instrumentation: preserve original class files for report generation; instrument copies; include offline runtime; collect only after tests complete. Multiple agents or concurrent report collection can produce invalid results.
-
-## 8. Verify+report
-
-1. Clean test run with Kover passes.
-2. Generate HTML+XML (or required formats); verify files parse and contain intended classes.
-3. Seed uncovered executable branch/line; verification task must fail. Add meaningful test; task must pass.
-4. Confirm filters include/exclude exact JVM class names; annotations use BINARY/RUNTIME retention where required.
-5. Confirm all intended tests executed and excluded tasks did not.
-6. KMP/Android report names only supported JVM/local-unit coverage; mark other targets unmeasured.
-7. OUT copy `assets/integration-report.md`; exact version/engine/modules/variants/tasks/filters/rules/metrics/results/artifacts/limits.
+After you add or change a rule, add an uncovered branch and confirm that `koverVerify` fails. A wrong filter, variant or task path makes the gate pass without measuring the intended code. Set the first bound from the measured value, and do not lower a bound or widen a filter just to pass.
 
 ## Troubleshooting
 
-- docs version != latest release => inspect release changelog/source; keep coordinates consistent
-- empty/0% report => verify tests ran, merger dependencies, variant, filters, original class files
-- `VerifyError`/instrumentation registration failure => isolate class/agent conflict; no blanket exclusion
-- threshold passes unexpectedly => inspect metric/aggregation/group/filter/variant and task path
-- JaCoCo mixed across merged projects => standardize engine
-- Maven integration tests required => Maven plugin currently supports `test` only; choose Gradle/agent/CLI path
+- A module shows 0%: its tests are in another module that is not connected with `kover(project(...))`, the variant is wrong, or the class is excluded from instrumentation.
+- Annotation filter has no effect: the annotation needs BINARY or RUNTIME retention, and JaCoCo does not support all filter types.
+- `VerifyError` only with Kover: find the class, then exclude it from instrumentation. It stays in the report with 0%, unless you also filter it from reports.
+- Coverage differs between CI machines: engine, Kover version, compiled classes or sources differ.
+- Results are unstable with another Java agent: run without that agent to confirm. Several instrumenting agents can conflict.
+- Timing-sensitive tests fail only with Kover: instrumentation slows the code. Exclude that test task with `disableForTestTasks` if its coverage is not needed.

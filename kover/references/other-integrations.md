@@ -4,7 +4,7 @@
 
 Plugin `org.jetbrains.kotlinx:kover-maven-plugin:<VERSION>`; Maven>=3, Java>=8. Goals: `instrumentation`, `report-xml`, `report-html`, `report-ic`, `verify`, `log`. Wire executions to `verify` lifecycle.
 
-Limits: only `test` goal instrumentation; integration-test goals unsupported. Several JVM agents can conflict; first Kover agent wins. Multi-module aggregate uses `<aggregate>true</aggregate>` plus dependencies. Excludes override includes. Keep all artifacts same version.
+Limits: only `test` goal instrumentation; integration-test goals unsupported. Several JVM agents can conflict; first Kover agent wins. Multi-module aggregate uses `<aggregate>true</aggregate>` plus dependencies. Excludes override includes.
 
 ## JVM agent
 
@@ -12,7 +12,7 @@ Attach at JVM start:
 ```text
 -javaagent:/path/kover-jvm-agent-VERSION.jar=file:/path/agent.args
 ```
-Do not rename agent jar. Args file requires `report.file`; optional append/include/exclude regex/glob. Run tests/process to exit, then CLI converts IC report. Multiple instrumentation agents can be unstable.
+Do not rename agent jar. Args file requires `report.file`; optional append/include/exclude regex/glob. Run tests/process to exit, then CLI converts IC report.
 
 ## CLI
 
@@ -21,7 +21,7 @@ Commands:
 - `report REPORT.ic... --classfiles ORIGINAL_ROOT... --src SRC... [--html DIR] [--xml FILE]`
 - `merge REPORT.ic... --target MERGED.ic`
 
-Reports require original non-instrumented class files and matching sources. Pin CLI/agent/runtime version.
+Reports require original non-instrumented class files and matching sources. CLI, agent and runtime must have the same version.
 
 ## Offline
 

@@ -1,0 +1,67 @@
+{
+  "skill": "lincheck",
+  "cases": [
+    {
+      "id": "dev",
+      "prompt": "I wrote a lock-free single-producer, single-consumer ring buffer in Kotlin and test it with Lincheck 3, using model checking only:\n\n```kotlin\nclass RingBufferTest {\n  private val q = RingBuffer<Int>(4)\n  @Operation fun offer(x: Int) = q.offer(x)\n  @Operation fun poll() = q.poll()\n}\n```\n\n`head` and `tail` in `RingBuffer` are plain `var`s. The test reports failures where two `poll()` calls run at the same time, which our design doesn't allow. When I comment `poll` out, it passes. In production on ARM servers, consumers sometimes read stale or null items.\n\nHow should I fix the test? Why doesn't it point at the plain `var`s? I also want it to catch the case where the buffer returns items in the wrong order even on one thread.",
+      "criteria": [
+        {
+          "id": "consumer-group",
+          "text": "Restricts `poll` (and likewise `offer`) from running in parallel with itself by using the `nonParallelGroup` option.",
+          "source": "https://raw.githubusercontent.com/JetBrains/lincheck/master/docs/topics/lincheck-operation-execution-options.md"
+        },
+        {
+          "id": "memory-model-limit",
+          "text": "States that model checking assumes sequentially consistent memory, so it cannot catch bugs caused by a missing `@Volatile`.",
+          "source": "https://raw.githubusercontent.com/JetBrains/lincheck/master/docs/topics/lincheck-model-checking.md"
+        },
+        {
+          "id": "add-stress",
+          "text": "Tells the user to add a stress test as well, to look for bugs caused by weak memory ordering.",
+          "source": "https://raw.githubusercontent.com/JetBrains/lincheck/master/docs/topics/lincheck-model-checking.md"
+        },
+        {
+          "id": "sequential-spec",
+          "text": "Supplies a simple sequential queue through the `sequentialSpecification` option, so that wrong ordering is caught even without concurrency.",
+          "source": "https://raw.githubusercontent.com/JetBrains/lincheck/master/docs/topics/lincheck-results-validation.md"
+        },
+        {
+          "id": "default-self-compare",
+          "text": "States that without a sequential specification, results are compared with sequential runs of the same buffer, so an ordering bug present on one thread goes unnoticed.",
+          "source": "https://raw.githubusercontent.com/JetBrains/lincheck/master/docs/topics/lincheck-results-validation.md"
+        }
+      ]
+    },
+    {
+      "id": "holdout",
+      "prompt": "Two Lincheck questions.\n\nFirst, I'm testing a cache with `Lincheck.runConcurrentTest { ... }`. Inside the block I start two coroutines on `Dispatchers.Default` that both call `cache.getOrLoad(\"k\")`, then assert that the loader ran once. It always passes, but we've seen double loads in production.\n\nSecond, our README claims that our `IntMap` is lock-free. A colleague says setting `checkObstructionFreedom = true` in the stress test will prove it. `IntMap.resize()` takes a lock on purpose, and we document that; `get` and `put` are meant to be lock-free. What would that option actually tell us, and how should we set it up?",
+      "criteria": [
+        {
+          "id": "default-untracked",
+          "text": "States that Lincheck only tracks threads created inside the tested block, so it can miss bugs in coroutines running on `Dispatchers.Default`.",
+          "source": "https://raw.githubusercontent.com/JetBrains/lincheck/master/docs/topics/lincheck-model-checking.md"
+        },
+        {
+          "id": "own-pool",
+          "text": "Replaces `Dispatchers.Default` with a fixed thread pool (or plain threads) created inside the `runConcurrentTest` block.",
+          "source": "https://raw.githubusercontent.com/JetBrains/lincheck/master/docs/topics/lincheck-model-checking.md"
+        },
+        {
+          "id": "model-checking-only",
+          "text": "States that `checkObstructionFreedom` is only available with model checking, not with stress testing.",
+          "source": "https://raw.githubusercontent.com/JetBrains/lincheck/master/docs/topics/lincheck-progress-guarantees.md"
+        },
+        {
+          "id": "not-lock-free-proof",
+          "text": "States that the option only checks obstruction-freedom: a failure disproves lock-freedom, but a pass does not establish it.",
+          "source": "https://raw.githubusercontent.com/JetBrains/lincheck/master/docs/topics/lincheck-progress-guarantees.md"
+        },
+        {
+          "id": "blocking-resize",
+          "text": "Marks the `resize` operation with `@Operation(blocking = true)` so that its intentional lock is not reported as a violation.",
+          "source": "https://raw.githubusercontent.com/JetBrains/lincheck/master/docs/topics/lincheck-progress-guarantees.md"
+        }
+      ]
+    }
+  ]
+}

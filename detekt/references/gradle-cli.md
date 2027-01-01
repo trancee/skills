@@ -1,56 +1,73 @@
-# detekt Gradle/CLI
-
-## Version tracks
-
-| track | plugin ID | coordinates/packages | status at source snapshot |
-|---|---|---|---|
-| 2.x | `dev.detekt` | `dev.detekt:*`, `dev.detekt.*` | `2.0.0-alpha.8`, prerelease |
-| 1.x | `io.gitlab.arturbosch.detekt` | `io.gitlab.arturbosch.detekt:*` | `1.23.8`, stable |
-
-Live [compatibility](https://detekt.dev/docs/introduction/compatibility) wins. [Alpha.8](https://github.com/detekt/detekt/releases/tag/v2.0.0-alpha.8) analyzes with Kotlin 2.5.0 and was built with Gradle 9.9.4, AGP 9.5.3, tested JDK 25. Those are not consumer minima or a KGP support guarantee. From [alpha.7](https://github.com/detekt/detekt/releases/tag/v2.0.0-alpha.7), the minimums are Java 17, Gradle 8.14, and AGP 8.8.2 where used.
+# Gradle, CLI, reports and CI
 
 ## Gradle
 
-2.x:
 ```kotlin
-plugins { id("dev.detekt") version "<VERSION>" }
+plugins { id("dev.detekt") version "2.0.0-alpha.8" }
 repositories { mavenCentral() }
 detekt {
-    toolVersion = "<VERSION>"
     config.setFrom(file("config/detekt/detekt.yml"))
     buildUponDefaultConfig = true
-    allRules = false
 }
 ```
-1.x uses `io.gitlab.arturbosch.detekt` and matching imports/artifacts.
 
-Discover tasks:
-```bash
-./gradlew tasks --all
+For 1.x, use `io.gitlab.arturbosch.detekt`. `toolVersion` selects a different engine version; leave it out to use the plugin's version.
+
+[Alpha.8](https://github.com/detekt/detekt/releases/tag/v2.0.0-alpha.8) analyzes with Kotlin 2.5.0. It was built with Gradle 9.9.4 and AGP 9.5.3 and tested up to JDK 25; these are not minimum versions.
+
+## Configuration file
+
+- Your file replaces all defaults unless `buildUponDefaultConfig = true`. With it, keep only your overrides. `detektGenerateConfig` writes the complete default file.
+- `allRules = true` also enables unstable rules.
+- Severity: a rule value overrides its rule set, and the default is `error`.
+- With validation on, unknown keys fail. List the keys of custom rules under `config.excludes`.
+- Threshold keys differ between majors; 2.x mostly uses names that start with `allowed`.
+
+```yaml
+config:
+  validation: true
+  warningsAsErrors: true
+complexity:
+  severity: warning
+  LongMethod:
+    severity: error
+    excludes: ['**/generated/**']
 ```
-Core: `detekt`, `detektGenerateConfig`, `detektBaseline`; JVM `detektMain/Test`; Android `detekt<Variant>`; KMP names from `references/type-resolution-ci.md`. `check` depends on `detekt` by default.
 
-Reports 2.x:
+`failOnSeverity` accepts `Error`, `Warning`, `Info` or `Never`. `ignoreFailures = true` makes the task pass with findings.
+
+## Reports
+
+Files are written to `build/reports/detekt/`.
+
+| 1.x ID | 2.x ID |
+| --- | --- |
+| `xml` | `checkstyle` |
+| `md` | `markdown` |
+| `html`, `sarif` | unchanged |
+| `txt` | removed |
+
 ```kotlin
 tasks.withType<dev.detekt.gradle.Detekt>().configureEach {
     reports {
         checkstyle.required.set(true)
-        html.required.set(true)
         sarif.required.set(true)
-        markdown.required.set(true)
     }
 }
 ```
-1.x names: `xml`, `html`, `sarif`, `md`; task class legacy package.
 
-## Config
-
-Generate once: `./gradlew detektGenerateConfig`. Custom config replaces defaults unless `buildUponDefaultConfig=true`. Keep project overrides only when building on defaults. `config.validation=true`; `warningsAsErrors` per policy. Custom property paths require `config.excludes` entries. `allRules` includes unstable rules; default false.
-
-`failOnSeverity`: `Error|Warning|Info|Never`. `ignoreFailures=true` disables task failure. Set either only from explicit CI policy.
+- Set `basePath` to get relative paths in Checkstyle and SARIF. Code scanning cannot map absolute paths.
+- To merge module reports, register `ReportMergeTask` from the same release. It needs Gradle 7.4+. Run with `--continue`, or the first module with findings prevents the merge.
 
 ## CLI
 
-Use release-matched CLI; full/type-aware analysis needs `--analysis-mode full --classpath ... --jvm-target ...` plus matching language/API/JDK options.
+Full analysis in 2.x needs `--analysis-mode full --classpath ... --jvm-target ...`. Write reports with `--report id:path`.
 
-Exit: `0` clean; `1` internal/unexpected; `2` findings; `3` invalid config. Reports: `--report id:path`; 2.x IDs `checkstyle|html|md|sarif` per current CLI help (verify exact release); inspect `detekt --help` rather than cache flags here.
+| Exit code | Meaning |
+| --- | --- |
+| 0 | no findings |
+| 1 | unexpected error |
+| 2 | findings |
+| 3 | invalid configuration |
+
+These codes apply to the CLI, not to the Gradle wrapper.

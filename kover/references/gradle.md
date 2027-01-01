@@ -1,22 +1,15 @@
-# Kover Gradle
+# Gradle details
 
-Source: [Gradle plugin](https://kotlin.github.io/kotlinx-kover/gradle-plugin/). Live release may exceed examples.
-
-## Coverage scope
-
-- JVM: JVM/Java tests
-- KMP: common+JVM code exercised by JVM tests; JS/Native ignored
-- Android: local JVM unit tests; on-device instrumentation unsupported
-- mixed Kotlin+Java supported
-
-Apply `org.jetbrains.kotlinx.kover` version in root/owning modules. Multi-module: root merger recommended; submodules may omit version after root declaration. Maven Central required.
+Source: [Gradle plugin](https://kotlin.github.io/kotlinx-kover/gradle-plugin/).
 
 ## Tasks
 
-Total: `koverHtmlReport`, `koverXmlReport` (JaCoCo-compatible), `koverBinaryReport` (IC), `koverLog`, `koverVerify`.
-Named report variant appends capitalized name: `koverHtmlReportRelease`, `koverVerifyCustom`. Report task runs included tests automatically.
+`koverHtmlReport`, `koverXmlReport` (JaCoCo-compatible), `koverBinaryReport` (IC format), `koverLog` and `koverVerify` use the total variant. Append a variant name for a named one: `koverVerifyRelease`. `onCheck = true` attaches a report to `check`.
 
-Android report variants map build variants; total combines all. KMP mixed Android/JVM can create custom variant:
+## Variants
+
+Each Android build variant has a report variant; total combines all of them. For a KMP module with Android and JVM, build a custom one:
+
 ```kotlin
 kover {
     currentProject {
@@ -28,7 +21,7 @@ kover {
 }
 ```
 
-## Reports
+## Report paths
 
 ```kotlin
 kover {
@@ -40,16 +33,34 @@ kover {
     }
 }
 ```
-`onCheck=true` attaches report/verification behavior to `check` where configured.
+
+## Filters
+
+- Filters use fully qualified JVM class names, not paths. `*` and `**` match any characters, `?` matches one.
+- Excludes win over includes. Types are `classes`, `annotatedBy` and `inheritedFrom`.
+- Filters of `total` or a named variant **replace** the common ones. An empty `filters {}` there clears them.
+- `includedSourceSets` and `excludedSourceSets` select source sets. Exclusion wins.
+- `disableForTestTasks` removes a test task: it is not instrumented, and report tasks do not run it.
+
+| Setting | Effect |
+| --- | --- |
+| Report `excludes` | The class disappears from reports and verification |
+| `currentProject.instrumentation.excludedClasses` | The bytecode is unchanged, but the class stays in the report with 0% |
+
+## Verification rules
+
+| Setting | Values (default first) |
+| --- | --- |
+| Unit | `LINE`, `INSTRUCTION`, `BRANCH` |
+| Aggregation | `COVERED_PERCENTAGE`, `MISSED_PERCENTAGE`, `COVERED_COUNT`, `MISSED_COUNT` |
+| Grouping | `APPLICATION`, `CLASS`, `PACKAGE` |
+
+`reports.verify` applies to all variants, `total.verify` only to total, and `variant("release").verify` only to that variant. With the default grouping, one well-tested package can hide an untested one. `warningInsteadOfFailure = true` makes the gate non-blocking.
 
 ## Engine
 
-Default embedded Kover engine. Alternative:
-```kotlin
-kover { useJacoco("<VERSION>") }
-```
-JaCoCo feature parity is incomplete; annotation/inheritance filters differ. All merged projects must use one engine.
+`useJacoco("<VERSION>")` replaces the Kover engine. Annotation and inheritance filters differ.
 
-## Prototype aggregation plugin
+## Settings plugin
 
-`org.jetbrains.kotlinx.kover.aggregation` is a preliminary Settings plugin. It includes only classes compiled and tests run in the same invocation with `-Pkover`; DSL can break without compatibility. Use only explicit prototype/test request, never default production setup.
+`org.jetbrains.kotlinx.kover.aggregation` is a prototype with an unstable DSL. It includes only classes compiled and tests run in the same invocation with `-Pkover`. Do not use it for production builds.

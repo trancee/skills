@@ -1,0 +1,67 @@
+{
+  "skill": "android-ble",
+  "cases": [
+    {
+      "id": "dev",
+      "prompt": "Our glucose-sensor app recovers from lost bonds itself: a receiver for BluetoothDevice.ACTION_KEY_MISSING calls removeBond() by reflection, then createBond(), and a second receiver for ACTION_PAIRING_REQUEST shows our own \"Pair your sensor\" screen.\n\nOn Pixels that just got Android 17, this is falling apart. After a sensor factory reset the KEY_MISSING receiver usually never runs, users get a system dialog we didn't trigger, and our pairing screen pops up on top of it as if the user had started a new setup. We still target SDK 36 and changed nothing in the app.\n\nWhat changed, is it because of our target SDK, and how should the two receivers behave now? Also, if the user dismisses the dialog, is the old bond already gone?",
+      "criteria": [
+        {
+          "id": "autonomous-repair",
+          "text": "Explains that Android 17 itself starts re-pairing when it detects bond loss, with the user confirming through system UI, so the app should not run its own removeBond/createBond flow as the first response.",
+          "source": "https://developer.android.com/about/versions/17/behavior-changes-all"
+        },
+        {
+          "id": "all-apps",
+          "text": "States that the change affects apps running on Android 17 regardless of target SDK, so staying on target 36 does not avoid it.",
+          "source": "https://developer.android.com/about/versions/17/behavior-changes-all"
+        },
+        {
+          "id": "key-missing-fallback",
+          "text": "States that on Android 17 ACTION_KEY_MISSING is broadcast only when the system's automatic re-pairing fails, so that receiver should be treated as the failure fallback.",
+          "source": "https://developer.android.com/about/versions/17/behavior-changes-all"
+        },
+        {
+          "id": "pairing-context",
+          "text": "Tells the developer to read EXTRA_PAIRING_CONTEXT from ACTION_PAIRING_REQUEST to tell a system-initiated re-pair from an ordinary pairing request.",
+          "source": "https://developer.android.com/about/versions/17/behavior-changes-all"
+        },
+        {
+          "id": "old-keys-kept",
+          "text": "States that the old bond keys are replaced only if re-pairing succeeds, so dismissing or failing the re-pair does not by itself discard the existing bond.",
+          "source": "https://developer.android.com/about/versions/17/behavior-changes-all"
+        }
+      ]
+    },
+    {
+      "id": "holdout",
+      "prompt": "I maintain an Android app for a bike lock. It is associated through CompanionDeviceManager, calls startObservingDevicePresence(address), and our CompanionDeviceService overrides onDeviceAppeared/onDeviceDisappeared. In onDeviceAppeared we call connectGatt(ctx, false, cb) and stream ride data for up to an hour.\n\nWe moved compileSdk to 36 and those calls are now flagged deprecated. Separately, the new lock firmware uses a resolvable private address that changes every 15 minutes and we deliberately never pair, and since then the service stops being woken. On the old firmware the stream also dies if the lock briefly goes out of range, and the process sometimes gets killed mid-ride.\n\nWhat should replace the deprecated API, why did wake-ups stop, and how do I keep the connection alive in the background for the whole ride?",
+      "criteria": [
+        {
+          "id": "presence-event-api",
+          "text": "Names onDevicePresenceEvent as the replacement callback and starting observation with an ObservingDevicePresenceRequest as the replacement for the address-string overload.",
+          "source": "https://developer.android.com/reference/android/companion/CompanionDeviceService"
+        },
+        {
+          "id": "rpa-needs-bond",
+          "text": "States that a device using a rotating private address must be bonded for companion presence detection to recognise it, and identifies the missing bond as the reason wake-ups stopped.",
+          "source": "https://developer.android.com/develop/connectivity/bluetooth/ble/background"
+        },
+        {
+          "id": "fgs-type",
+          "text": "Recommends a foreground service of type connectedDevice for the ride and names the FOREGROUND_SERVICE_CONNECTED_DEVICE manifest permission.",
+          "source": "https://developer.android.com/develop/background-work/services/fgs/service-types"
+        },
+        {
+          "id": "bg-start-permission",
+          "text": "States that starting that foreground service from the background through the companion association needs REQUEST_COMPANION_START_FOREGROUND_SERVICES_FROM_BACKGROUND or REQUEST_COMPANION_RUN_IN_BACKGROUND.",
+          "source": "https://developer.android.com/develop/background-work/services/fgs/restrictions-bg-start"
+        },
+        {
+          "id": "autoconnect",
+          "text": "States that a connection opened with autoConnect=false is not re-established by the system after it drops, and gives a way to recover, such as autoConnect=true or an explicit reconnect.",
+          "source": "https://developer.android.com/develop/connectivity/bluetooth/ble/background"
+        }
+      ]
+    }
+  ]
+}

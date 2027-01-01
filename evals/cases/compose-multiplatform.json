@@ -1,0 +1,67 @@
+{
+  "skill": "compose-multiplatform",
+  "cases": [
+    {
+      "id": "dev",
+      "prompt": "I'm upgrading a Compose Multiplatform app (Android, iOS, desktop, wasmJs) from 1.12.2 to 1.13.0. The project uses Kotlin 2.4.10 and `compileSdk = 37`. After bumping only the Compose plugin version:\n\n- the Android build complains about `compileSdk`\n- the iOS target builds, but wasmJs doesn't\n- shared code that plays animations through Skottie no longer resolves\n- `WindowPosition`-style popup code using `CenteredOnScreen` doesn't compile; after the obvious rename the popup's vertical position on macOS differs slightly from before\n- the packaged desktop app (`packageDmg`) shows wrong glyphs in one screen that uses a logical font, although `./gradlew run` looks fine\n\nWhat changed in each case and what exactly do I put in the build files?",
+      "criteria": [
+        {
+          "id": "compile-sdk-minor",
+          "text": "States that `compileSdk` 37.1 is required and shows the block form with `release(37)` and `minorApiLevel = 1`.",
+          "source": "https://github.com/JetBrains/compose-multiplatform/blob/master/CHANGELOG.md"
+        },
+        {
+          "id": "kotlin-wasm-min",
+          "text": "States that js/wasm targets require at least Kotlin 2.4.20 while native requires only 2.4.0, which explains why only wasmJs breaks on 2.4.10.",
+          "source": "https://github.com/JetBrains/compose-multiplatform/blob/master/CHANGELOG.md"
+        },
+        {
+          "id": "skottie-deps",
+          "text": "Adds `org.jetbrains.skiko:skiko-skottie` to `commonMain` and also `org.jetbrains.skiko:skiko-skottie-awt-runtime-all` to the desktop source set.",
+          "source": "https://github.com/JetBrains/compose-multiplatform/blob/master/CHANGELOG.md"
+        },
+        {
+          "id": "centered-semantics",
+          "text": "Explains that `CenteredInScreenBounds` centers on the whole screen and ignores insets, so the changed position is intended and not a bug.",
+          "source": "https://github.com/JetBrains/compose-multiplatform/blob/master/CHANGELOG.md"
+        },
+        {
+          "id": "jre-fonts",
+          "text": "States that JRE fonts are now stripped from the packaged app by default, and restores them with `stripJreFonts = false` in `nativeDistributions`.",
+          "source": "https://github.com/JetBrains/compose-multiplatform/blob/master/CHANGELOG.md"
+        }
+      ]
+    },
+    {
+      "id": "holdout",
+      "prompt": "We are moving a Compose Multiplatform project from 1.10 to 1.11.0. Targets are Android, desktop, `iosArm64`, `iosSimulatorArm64` and `iosX64` (two people still use Intel Macs for the simulator). Problems so far:\n\n1. Dependency resolution fails for `iosX64`.\n2. `androidx.collection.LruCache` is unresolved in `commonMain`. We never declared that dependency; we do use `navigation-compose`.\n3. `runComposeUiTest` is deprecated. After switching to the v2 version, a test that clicks a button and immediately checks state set by a `LaunchedEffect` or `scope.launch` fails.\n4. A helper that builds an `org.jetbrains.skia.Shader` and returns it as a Compose `Shader` no longer compiles.\n\nWhat is the intended fix for each? Is there a flag to get `iosX64` back?",
+      "criteria": [
+        {
+          "id": "no-x64",
+          "text": "States that Compose Multiplatform 1.11 no longer supports Apple x86_64 targets, so `iosX64` must be removed (or the project kept on an older version) and no flag restores it.",
+          "source": "https://github.com/JetBrains/compose-multiplatform/blob/master/CHANGELOG.md"
+        },
+        {
+          "id": "collection-dep",
+          "text": "Explains that the navigation libraries no longer expose `androidx.collection` transitively, and adds an explicit `androidx.collection:collection` dependency.",
+          "source": "https://github.com/JetBrains/compose-multiplatform/blob/master/CHANGELOG.md"
+        },
+        {
+          "id": "standard-dispatcher",
+          "text": "Explains that the v2 test APIs use `StandardTestDispatcher` instead of `UnconfinedTestDispatcher` by default, so launched coroutines no longer run immediately.",
+          "source": "https://github.com/JetBrains/compose-multiplatform/blob/master/CHANGELOG.md"
+        },
+        {
+          "id": "test-sync",
+          "text": "Fixes the test by letting pending work run before the assertion, for example with `waitForIdle`, `waitUntil` or by advancing the clock, rather than staying on the deprecated API.",
+          "source": "https://github.com/JetBrains/compose-multiplatform/blob/master/CHANGELOG.md"
+        },
+        {
+          "id": "skia-shader",
+          "text": "Wraps the Skia shader with `asComposeShader()` to obtain a Compose `Shader`.",
+          "source": "https://github.com/JetBrains/compose-multiplatform/blob/master/CHANGELOG.md"
+        }
+      ]
+    }
+  ]
+}

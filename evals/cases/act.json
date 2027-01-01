@@ -1,0 +1,67 @@
+{
+  "skill": "act",
+  "cases": [
+    {
+      "id": "dev",
+      "prompt": "I'm trying to run our release workflow locally with act 0.2.99:\n\n```yaml\non: push\njobs:\n  build:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - run: gh api repos/acme/app/releases/latest\n        env:\n          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}\n      - uses: actions/upload-artifact@v4\n        with: { name: dist, path: dist }\n  deploy:\n    needs: build\n    if: ${{ !env.ACT }}\n    runs-on: ubuntu-latest\n    steps:\n      - run: ./deploy.sh\n```\n\nWith plain `act`, the `gh api` step says it isn't authenticated, the upload step fails because `ACTIONS_RUNTIME_TOKEN` is missing, and the `if` on `deploy` doesn't work. I want `deploy` skipped locally but still run on GitHub. What should I change, and which command do I run? I'd rather not leave a token in my shell history.",
+      "criteria": [
+        {
+          "id": "no-job-env",
+          "text": "States that the `env` context cannot be used in a job-level `if`, so `env.ACT` works only in step conditions.",
+          "source": "https://nektosact.com/usage/index.html"
+        },
+        {
+          "id": "event-act-flag",
+          "text": "Skips `deploy` with a job condition on `github.event.act` and runs act with `-e` and an event file containing `\"act\": true`.",
+          "source": "https://nektosact.com/usage/index.html"
+        },
+        {
+          "id": "token-not-automatic",
+          "text": "States that act does not supply `GITHUB_TOKEN` automatically and that it must be passed as a secret.",
+          "source": "https://nektosact.com/usage/index.html"
+        },
+        {
+          "id": "secret-safe-input",
+          "text": "Passes the token without a literal value on the command line: `-s GITHUB_TOKEN` (environment variable or prompt), command substitution such as `$(gh auth token)`, or a secrets file.",
+          "source": "https://nektosact.com/usage/index.html"
+        },
+        {
+          "id": "artifact-server",
+          "text": "Starts act's artifact server with `--artifact-server-path <dir>` to fix the upload step.",
+          "source": "https://nektosact.com/usage/index.html"
+        }
+      ]
+    },
+    {
+      "id": "holdout",
+      "prompt": "I use act on an Apple silicon Mac with this job (the rest of the workflow is ordinary):\n\n```yaml\ntest:\n  runs-on: ${{ matrix.os }}\n  timeout-minutes: 10\n  permissions: { id-token: write, contents: read }\n  strategy:\n    matrix:\n      os: [ubuntu-latest, macos-latest]\n      node: [20, 22]\n      exclude:\n        - { os: macos-latest, node: 20 }\n```\n\nQuestions:\n\n1. `act --matrix node:24` doesn't run Node 24. How do I try a version that isn't in the list?\n2. `act --matrix os:macos-latest --matrix node:20` runs nothing. Is that a bug?\n3. How do I run the `macos-latest` leg at all, and is it isolated from my machine?\n4. `aws-actions/configure-aws-credentials` with a role to assume fails locally but works on GitHub.\n5. A hung test ran for an hour. Why did the timeout not fire?",
+      "criteria": [
+        {
+          "id": "matrix-filter-only",
+          "text": "States that `--matrix` only filters existing combinations and ignores new values, so Node 24 must be added to the matrix in the workflow.",
+          "source": "https://nektosact.com/usage/index.html"
+        },
+        {
+          "id": "exclude-wins",
+          "text": "States that the workflow's `exclude` takes precedence over `--matrix`, so running nothing for macOS with Node 20 is expected.",
+          "source": "https://nektosact.com/usage/index.html"
+        },
+        {
+          "id": "macos-self-hosted",
+          "text": "Gives `-P macos-latest=-self-hosted` for the macOS leg and states that it runs directly on the host without a container, so it is not isolated.",
+          "source": "https://nektosact.com/usage/runners.html"
+        },
+        {
+          "id": "no-oidc",
+          "text": "States that act does not provide the OpenID Connect token URL, so role assumption through OIDC cannot work locally and other credentials (or skipping the step) are needed.",
+          "source": "https://nektosact.com/not_supported.html"
+        },
+        {
+          "id": "timeout-ignored",
+          "text": "States that act ignores the job-level `timeout-minutes`.",
+          "source": "https://nektosact.com/not_supported.html"
+        }
+      ]
+    }
+  ]
+}

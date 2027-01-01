@@ -1,6 +1,6 @@
 # Gradle targets, packaging, and migration
 
-Use the version contract in `versions-generation.md` through the core procedure. This reference covers OxiKT 1.5.0, not Gobley's separate plugin/variant/classifier DSL.
+This reference covers OxiKT 1.5.0, not Gobley's separate plugin/variant/classifier DSL.
 
 ## Module configuration
 
@@ -108,7 +108,7 @@ For externally built artifacts, `cargo { prebuiltLibraries }` selects a director
 
 Sources: [prebuilt release contract](https://github.com/UbiqueInnovation/oxikt/releases/tag/v1.3.5), [current Gradle DSL and build modes](https://docs.oxikt.dev/guide/configuration/gradle-dsl/).
 
-For stale binaries, correct the input/source/runtime mismatch, then clean only owned outputs. Do not wipe global caches or disable checksum checks. `formatCode=true` invokes external ktlint; unresolved formatting warnings are not a successful lint gate.
+`formatCode=true` invokes external ktlint; unresolved formatting warnings are not a successful lint gate.
 
 ## Migration and failure routing
 

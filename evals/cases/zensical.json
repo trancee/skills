@@ -1,0 +1,67 @@
+{
+  "skill": "zensical",
+  "cases": [
+    {
+      "id": "dev",
+      "prompt": "I'm moving our Material for MkDocs site to Zensical. I ran `zensical build` against the existing mkdocs.yml and it finished without a single warning, so I was going to merge. Relevant config:\n\nplugins:\n  - search\n  - gen-files: { scripts: [scripts/gen_ref_pages.py] }\n  - redirects: { redirect_maps: { old.md: new.md } }\n  - open-in-new-tab\nhooks:\n  - hooks/version_banner.py\n\nCI deploys with `mkdocs gh-deploy --force`, which I planned to change to `zensical gh-deploy --force`. I also assume I have to rewrite the config as zensical.toml first. Am I good to go, or will something break?",
+      "criteria": [
+        {
+          "id": "silent-ignore",
+          "text": "States that a clean build proves nothing here, because Zensical ignores unsupported plugins without a warning.",
+          "source": "https://zensical.org/docs/compatibility/mkdocs/plugins/"
+        },
+        {
+          "id": "gen-files",
+          "text": "States that gen-files will not run, so the reference pages will be missing, and gives a replacement such as api-autonav/autoapi or running the script separately before the build.",
+          "source": "https://zensical.org/docs/compatibility/mkdocs/plugins/"
+        },
+        {
+          "id": "hooks",
+          "text": "States that the hooks setting is not supported by Zensical, so the version banner hook will not run.",
+          "source": "https://zensical.org/docs/compatibility/mkdocs/migration/"
+        },
+        {
+          "id": "no-gh-deploy",
+          "text": "States that Zensical has no gh-deploy command and that deployment needs another method, such as a GitHub Pages Actions workflow.",
+          "source": "https://zensical.org/docs/compatibility/mkdocs/migration/"
+        },
+        {
+          "id": "toml-optional",
+          "text": "States that converting to zensical.toml is not required because Zensical reads the existing mkdocs.yml.",
+          "source": "https://zensical.org/docs/compatibility/mkdocs/migration/"
+        }
+      ]
+    },
+    {
+      "id": "holdout",
+      "prompt": "New docs site with Zensical and a zensical.toml, hosted on GitLab Pages. Three things are off.\n1. The pipeline is green and `zensical build --clean` creates `site/`, but GitLab publishes nothing. The job is just `pages: { script: [pip install zensical, zensical build --clean] }`.\n2. I listed `internal/pricing.md` under `not_in_nav` so customers can't see it, yet it turns up in the site search. I also want writers to see unfinished pages locally without them going live.\n3. Writers preview through a reverse proxy at https://preview.acme.dev that forwards to `zensical serve` in another container. The browser is refused. Once that works, can we leave it open to the internet, since only writers know the URL?",
+      "criteria": [
+        {
+          "id": "gitlab-publish-dir",
+          "text": "Fixes the GitLab job by publishing the `site` directory (such as `publish: site`, or writing the output to `public`), since GitLab expects `public` by default.",
+          "source": "https://zensical.org/docs/publish-your-site/"
+        },
+        {
+          "id": "not-in-nav-still-built",
+          "text": "Explains that not_in_nav only affects navigation and the page is still built, and uses exclude_docs (or removes the file from the docs) to keep the pricing page out.",
+          "source": "https://zensical.org/docs/setup/basics/"
+        },
+        {
+          "id": "draft-docs",
+          "text": "Uses draft_docs for unfinished pages, which are shown by `zensical serve` but left out of `zensical build`.",
+          "source": "https://zensical.org/docs/setup/basics/"
+        },
+        {
+          "id": "external-origin",
+          "text": "Starts the preview with `--external-origin https://preview.acme.dev` and binds to a reachable address with `--dev-addr 0.0.0.0:8000` or similar.",
+          "source": "https://zensical.org/docs/usage/preview/"
+        },
+        {
+          "id": "no-auth",
+          "text": "Advises against leaving the preview open, stating that `zensical serve` does not authenticate users, so access control must be added in front of it.",
+          "source": "https://zensical.org/docs/usage/preview/"
+        }
+      ]
+    }
+  ]
+}

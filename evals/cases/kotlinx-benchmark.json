@@ -1,0 +1,67 @@
+{
+  "skill": "kotlinx-benchmark",
+  "cases": [
+    {
+      "id": "dev",
+      "prompt": "First benchmark with kotlinx-benchmark in a Kotlin/JVM module:\n\n```kotlin\n@State(Scope.Benchmark)\n@Fork(3)\n@Warmup(iterations = 10)\nclass HashBench {\n  private val data = ByteArray(4096) { it.toByte() }\n\n  @Benchmark\n  fun crc() { crc32(data) }\n}\n```\n\n```kotlin\nbenchmark {\n  targets { register(\"main\") }\n  configurations {\n    named(\"main\") { warmups = 3 }\n  }\n}\n```\n\nIt first failed with an error saying the class must not be final. After I worked around that, I see 1 fork and 3 warmups instead of 3 and 10, and the score looks impossibly fast. I also want to run it with JMH's GC profiler. What should I change, and why are my annotations ignored?",
+      "criteria": [
+        {
+          "id": "open-class",
+          "text": "Fixes the final-class error by applying the all-open plugin for `org.openjdk.jmh.annotations.State`, or by marking the class and its benchmark function `open`.",
+          "source": "https://raw.githubusercontent.com/Kotlin/kotlinx-benchmark/master/README.md"
+        },
+        {
+          "id": "fork-defined-by-jmh",
+          "text": "States that the plugin's own `jvmForks` default of 1 overrides `@Fork`, and sets `advanced(\"jvmForks\", \"definedByJmh\")` or `advanced(\"jvmForks\", 3)`.",
+          "source": "https://raw.githubusercontent.com/Kotlin/kotlinx-benchmark/master/docs/configuration-options.md"
+        },
+        {
+          "id": "build-script-wins",
+          "text": "States that `warmups = 3` in the build script overrides `@Warmup`, so it has to be removed or changed to 10.",
+          "source": "https://raw.githubusercontent.com/Kotlin/kotlinx-benchmark/master/docs/configuration-options.md"
+        },
+        {
+          "id": "consume-result",
+          "text": "Returns the result of `crc32(data)` or passes it to a `Blackhole`, so that the computation cannot be optimised away.",
+          "source": "https://raw.githubusercontent.com/Kotlin/kotlinx-benchmark/master/docs/writing-benchmarks.md"
+        },
+        {
+          "id": "jar-profiler",
+          "text": "Builds the benchmark JAR with `mainBenchmarkJar` (the target's `BenchmarkJar` task) and runs it with `java -jar` to use the JMH profiler.",
+          "source": "https://raw.githubusercontent.com/Kotlin/kotlinx-benchmark/master/docs/tasks-overview.md"
+        }
+      ]
+    },
+    {
+      "id": "holdout",
+      "prompt": "I have a multiplatform benchmark module with kotlinx-benchmark. The targets registered are `jvm`, `macosArm64`, `linuxX64` and `wasmJs`. Everyone here develops on Apple Silicon.\n\n```kotlin\n@State(Scope.Thread)\nclass SortBench {\n  @Param(\"100\", \"10000\")\n  private val size = 0\n  // setup and benchmark methods\n}\n```\n\nIt lives in `commonMain` and worked when we only had the JVM target. Questions: what must change in this class for the other targets? Why does `./gradlew benchmark` on my Mac give no `linuxX64` results, and how do I get them? Can I set 4 threads and expect that on all four targets? And is there any risk in bumping our Kotlin version separately from the benchmark library?",
+      "criteria": [
+        {
+          "id": "scope-benchmark",
+          "text": "Changes the state scope to `Scope.Benchmark`, because it is the only scope that applies on non-JVM targets.",
+          "source": "https://raw.githubusercontent.com/Kotlin/kotlinx-benchmark/master/docs/writing-benchmarks.md"
+        },
+        {
+          "id": "param-var",
+          "text": "Makes the `@Param` property a public `var`.",
+          "source": "https://raw.githubusercontent.com/Kotlin/kotlinx-benchmark/master/docs/writing-benchmarks.md"
+        },
+        {
+          "id": "host-only",
+          "text": "States that native benchmarks only execute for the host target, so the `linuxX64` results have to come from a Linux x64 machine.",
+          "source": "https://raw.githubusercontent.com/Kotlin/kotlinx-benchmark/master/README.md"
+        },
+        {
+          "id": "threads",
+          "text": "States that the thread count only has an effect on the JVM and Native targets, so it will not apply to `wasmJs`.",
+          "source": "https://raw.githubusercontent.com/Kotlin/kotlinx-benchmark/master/docs/configuration-options.md"
+        },
+        {
+          "id": "wasm-version",
+          "text": "States that `wasmJs` support is only guaranteed with the Kotlin version the benchmark library was built with, so the two should be upgraded together.",
+          "source": "https://raw.githubusercontent.com/Kotlin/kotlinx-benchmark/master/README.md"
+        }
+      ]
+    }
+  ]
+}

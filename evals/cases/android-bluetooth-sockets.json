@@ -1,0 +1,67 @@
+{
+  "skill": "android-bluetooth-sockets",
+  "cases": [
+    {
+      "id": "dev",
+      "prompt": "We're replacing listenUsingL2capChannel()/createL2capChannel() with the newer settings-based API in an app that syncs medical records between two Android phones. Server:\n\n```kotlin\nval s = BluetoothSocketSettings.Builder()\n  .setSocketType(BluetoothSocket.TYPE_LE)\n  .build()\nval server = adapter.listenUsingSocketSettings(s)\n```\n\nThe client builds the same settings plus setL2capPsm(192), since 192 is what the server logged on my desk, and calls createUsingSocketSettings(). It worked all afternoon, but after restarting the server app the client can no longer connect. minSdk is 31.\n\nIs this a like-for-like replacement for the old calls as far as security goes? Why did the client stop connecting, and is there anything else to fix before we ship?",
+      "criteria": [
+        {
+          "id": "insecure-defaults",
+          "text": "States that BluetoothSocketSettings leaves both authentication and encryption off by default, unlike the old secure L2CAP calls, so this code is a security downgrade.",
+          "source": "https://android.googlesource.com/platform/packages/modules/Bluetooth/+/refs/heads/main/framework/java/android/bluetooth/BluetoothSocketSettings.java"
+        },
+        {
+          "id": "enable-both",
+          "text": "Tells the developer to set both setEncryptionRequired(true) and setAuthenticationRequired(true).",
+          "source": "https://android.googlesource.com/platform/packages/modules/Bluetooth/+/refs/heads/main/framework/java/android/bluetooth/BluetoothSocketSettings.java"
+        },
+        {
+          "id": "dynamic-psm",
+          "text": "Explains that the system assigns the PSM when the server starts listening and that it is valid only while that server socket is open, so 192 must not be hard-coded and the server must read getPsm() each time.",
+          "source": "https://android.googlesource.com/platform/packages/modules/Bluetooth/+/refs/heads/main/framework/java/android/bluetooth/BluetoothAdapter.java"
+        },
+        {
+          "id": "convey-psm",
+          "text": "Says the server must pass the current PSM to the client through another channel, such as a GATT characteristic or advertising data.",
+          "source": "https://android.googlesource.com/platform/packages/modules/Bluetooth/+/refs/heads/main/framework/java/android/bluetooth/BluetoothAdapter.java"
+        },
+        {
+          "id": "api-36-gate",
+          "text": "States that BluetoothSocketSettings exists only from API level 36, so with minSdk 31 the older L2CAP methods are still needed on lower versions.",
+          "source": "https://developer.android.com/reference/android/bluetooth/BluetoothSocketSettings"
+        }
+      ]
+    },
+    {
+      "id": "holdout",
+      "prompt": "Our Android app talks to a label printer over SPP. The reader coroutine on Dispatchers.IO:\n\n```kotlin\nwhile (isActive) {\n  try {\n    val n = socket.inputStream.read(buf)\n    onMessage(buf.copyOf(n))\n  } catch (e: IOException) {\n    reconnect(); break\n  }\n}\n```\n\nAfter raising targetSdk to 37, we get NegativeArraySizeException on Android 17 devices whenever the printer is switched off; it used to go to reconnect(). Two older problems as well: onMessage sometimes gets half a status message or two glued together, and job.cancel() doesn't stop the coroutine; it stays stuck in read() until the printer sends something.\n\nHow do I fix all three, and can I delete the IOException handler now?",
+      "criteria": [
+        {
+          "id": "eof-minus-one",
+          "text": "Says read() now returns -1 when the connection is closed or dropped, and that the loop must check for -1 and go to the reconnect path before using n.",
+          "source": "https://developer.android.com/about/versions/17/behavior-changes-17"
+        },
+        {
+          "id": "target-37-cause",
+          "text": "Attributes the change to the app targeting API 37, where RFCOMM read() previously threw an IOException in this situation.",
+          "source": "https://developer.android.com/about/versions/17/behavior-changes-17"
+        },
+        {
+          "id": "keep-ioexception",
+          "text": "Says to keep the IOException handler in addition to the new -1 check.",
+          "source": "https://developer.android.com/develop/connectivity/bluetooth/transfer-data"
+        },
+        {
+          "id": "framing",
+          "text": "Explains that one read() does not correspond to one message and that the app must accumulate bytes and split them by a length field, delimiter or equivalent framing.",
+          "source": "https://developer.android.com/develop/connectivity/bluetooth/transfer-data"
+        },
+        {
+          "id": "close-to-cancel",
+          "text": "Says that cancelling the coroutine does not interrupt the blocking read, and that the socket must be closed from another thread or a cancellation handler to unblock it.",
+          "source": "https://android.googlesource.com/platform/packages/modules/Bluetooth/+/refs/heads/main/framework/java/android/bluetooth/BluetoothSocket.java"
+        }
+      ]
+    }
+  ]
+}

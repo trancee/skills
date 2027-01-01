@@ -10,124 +10,87 @@ metadata:
   sourceVersion: "Compose Multiplatform v1.13.0@194f46f6e01532c2508ac4c48ce15ea421997dee; Kotlin v2.5.0@9e595e8c8769c928d75875e38cf9daa27f10105e"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-30T18:15:26+02:00"
-  updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-22T19:03:24+01:00"
+  updatedBy: "github-copilot/claude-opus-5.6"
+  updatedAt: "2027-01-01T16:01:46+01:00"
 ---
 
 # Compose Multiplatform
 
 ## Purpose
 
-Design, migrate, diagnose, or ship shared Compose UI with explicit platform entry points, runtime behavior, and distribution proof.
+Build, migrate, test and ship shared Compose UI. Use `kotlin-multiplatform` for targets and hierarchy, `kotlin-gradle` for toolchains, `kotlin-native-apple-interop` for the iOS framework, and `xtool` for iOS deployment without Xcode.
 
 ## Prerequisites
 
-Check Kotlin/Compose/compiler plugin compatibility for every target. Arrange capable hosts and runners: macOS/Xcode for iOS, target browsers for JS/Wasm, and JDK 17+ for desktop native packaging. The project inspector needs Python 3.11+.
+- `org.jetbrains.kotlin.plugin.compose` must have exactly the Kotlin version. `org.jetbrains.compose` is versioned separately. Apply both in every module that uses Compose.
+- Compose 1.13.0 needs Kotlin 2.4.0+ for Native and 2.4.20+ for JS and Wasm. Compose 1.8+ needs Kotlin 2.1+ with K2.
+- iOS builds need macOS with Xcode. Desktop apps run on JDK 11+, but native packaging needs JDK 17+.
+
+Platform floors for 1.13.0: Android API 24 with compileSdk 37.1, iOS 14, macOS 13 arm64, Windows 10 and Ubuntu 20.04 (x86-64 or arm64), and WasmGC browsers. The [compatibility page](https://kotlinlang.org/docs/multiplatform/compose-compatibility-and-versioning.html) still says API 21 for Android; the [1.13.0 release notes](https://github.com/JetBrains/compose-multiplatform/releases/tag/v1.13.0) are right. Set the minor SDK with `compileSdk { version = release(37) { minorApiLevel = 1 } }`.
 
 ## Limitations
 
-Android Views/XML-only UI, SwiftUI-only apps, raw Skia, non-Compose KMP architecture, and unrelated Gradle work are out of scope. Use JVM-only Hot Reload and previews for iteration; verify final behavior on each actual target rather than extrapolating from desktop.
+Previews and Hot Reload run on the JVM only. A desktop or common semantics test says nothing about iOS touch and VoiceOver, Android instrumentation or browser behaviour. Fonts, scrolling and text rendering differ by platform on purpose, so keep screenshot baselines per platform.
 
-## Step 1: Define the shared UI contract
+## Dependencies
 
-1. DEFINE new app/screen | target addition | shared UI migration | state/recomposition | resources/localization | lifecycle/ViewModel | navigation | native interop | accessibility | UI test | preview/hot reload | packaging | platform bug.
-2. IDENTIFY products/modules, Android/iOS/desktop/JS/Wasm targets, minimum OS/browser/JDK, shared versus native UI, platform entry points, window/safe-area/input behavior, state owner, navigation owner, resources, accessibility contract, host matrix, and distribution artifacts.
-3. READ the current [Compose Multiplatform overview](https://kotlinlang.org/docs/multiplatform/compose-multiplatform.html), [compatibility table](https://kotlinlang.org/docs/multiplatform/compose-compatibility-and-versioning.html), and destination release notes before setup or upgrade.
-4. PRESERVE existing module/source-set boundaries, design system, state/event contract, navigation routes, resource IDs, platform shells, and distribution identifiers unless the request changes them.
-5. ROUTE Android BLE inspector/diagnostic surfaces to `android-ble-inspector`, generic KMP targets/hierarchy/publication to `kotlin-multiplatform`, compiler/toolchain/cache mechanics to `kotlin-gradle`, Kotlin behavior to `kotlin-development`, and Swift framework/device deployment to `kotlin-native-apple-interop`/`xtool`.
+Accessors such as `compose.runtime`, `compose.material3`, `compose.components.resources`, `compose.uiTest` and `compose.desktop.currentOs` are deprecated since 1.12. Use coordinates:
 
-Completion: target/host matrix, shared UI boundary, platform shells, state/navigation ownership, accessibility behavior, and proof surfaces are explicit.
+```kotlin
+commonMain.dependencies {
+    implementation("org.jetbrains.compose.runtime:runtime:1.13.0")
+    implementation("org.jetbrains.compose.foundation:foundation:1.13.0")
+    implementation("org.jetbrains.compose.material3:material3:1.13.0")
+    implementation("org.jetbrains.compose.components:components-resources:1.13.0")
+}
+commonTest.dependencies {
+    implementation("org.jetbrains.compose.ui:ui-test:1.13.0")
+}
+```
 
-## Step 2: Inspect the project and version tuple
+Other libraries have their own versions. For 1.13.0, under `org.jetbrains.androidx`: lifecycle 2.11.0, navigation 2.10.0, navigation3 1.2.0 and savedstate 1.4.0. Material3 Adaptive is `org.jetbrains.compose.material3.adaptive:…:1.4.0-alpha01`. Take these from the component table in each release's notes. Use the `org.jetbrains.*` group in common code, not `androidx.*`.
 
-RUN the [project inspector](#available-scripts). Confirm KMP/Compose/compiler plugin versions and owners, targets/environments, source sets, Compose dependencies, resources, composables, platform entry points, state/effect APIs, ViewModel/lifecycle/navigation, UI tests, previews, interop, desktop packaging, web compatibility, and platform imports in common code.
+## Upgrading to 1.13.0
 
-READ `references/setup-targets.md`. APPLY `org.jetbrains.compose` and `org.jetbrains.kotlin.plugin.compose` to every Compose module; align the compiler plugin exactly with Kotlin/KMP, version Compose Multiplatform independently, and use the release table's direct dependency coordinates.
+- `compose.web.targets(...)` is deleted. Configure web targets in the Kotlin Multiplatform DSL.
+- Skottie is no longer bundled. Add `org.jetbrains.skiko:skiko-skottie` to `commonMain`, and on desktop `org.jetbrains.skiko:skiko-skottie-awt-runtime-all`.
+- Desktop packages drop the JRE fonts. Restore them with `stripJreFonts = false` in `nativeDistributions`, and check text in the packaged app.
+- `AlignedToScreen` is now `AlignedToScreenAvailableBounds` and `CenteredOnScreen` is `CenteredInScreenBounds`, which now ignores insets.
+- Libraries that use the experimental `DragAndDropTransferAction` must be recompiled.
+- iOS text now follows the Dynamic Type setting, so recheck layouts at large sizes.
+- `ComposeUiFlags.useLegacyRenderNodeLayers` is removed.
+- `compose { dependencyCompatibility { } }` can exclude a library from the dependency check.
 
-Completion: every Compose module has a compatible plugin/dependency tuple, and every executable app target has a platform entry point.
+Avoid `disableNativeCache` except as the documented workaround for older libraries; it slows every native build.
 
-## Step 3: Structure modules, targets, and entry points
+## Resources
 
-1. KEEP reusable screen/design-system UI in the narrowest common/intermediate source set supported by its APIs.
-2. KEEP platform app shells and entry points platform-owned: Android activity, iOS controller/app, desktop `main`/window, and JS/Wasm page attachment.
-3. PLACE platform APIs, permissions, native SDK integrations, system UI, and UX divergences in platform source sets behind common interfaces/callbacks.
-4. SHARE UI only where behavior should remain shared; a shared ViewModel/data layer with native UI is a valid boundary.
-5. DECLARE only shipped/tested targets and use their real host tools; iOS build/run requires macOS and Xcode.
+- Put files in `<sourceSet>/composeResources/{drawable,font,values,files}`. Every qualified resource also needs an unqualified default, or lookup fails at runtime on other locales or densities.
+- Resources outside `commonMain` or in several modules need Compose 1.6.10+, Kotlin 2.0+ and Gradle 7.6+.
+- With `com.android.kotlin.multiplatform.library`, set `androidResources.enable = true` (AGP 8.8+), or Android builds lack the resources.
+- Web loads resources asynchronously, so a first frame can be empty. In tests, 1.13.0 adds `awaitPendingResourceStateLoads()`.
+- Pass large media by `Res.getUri()` rather than reading the bytes.
 
-Completion: each source file and dependency sits in the narrowest source set serving its UI consumers.
+## Lifecycle, ViewModel and navigation
 
-## Step 4: Implement composables, state, and effects
+- On web, the lifecycle skips `CREATED` and normally never reaches `DESTROYED`. Do not put required cleanup there.
+- Desktop needs `kotlinx-coroutines-swing`, or `viewModelScope` and lifecycle collection fail because `Dispatchers.Main.immediate` is missing.
+- In common code, call `viewModel { MyViewModel(...) }` with an initializer. Without one it works on JVM and fails elsewhere, because other targets have no reflection.
+- Navigation 3 keeps `rememberSaveable` state and ViewModels per entry only if you add the matching entry decorators.
+- Default back input differs: Android gesture or button, iOS edge swipe, desktop Esc. A custom transition can replace the platform's own.
 
-READ `references/state-effects.md`.
+Example: a checkout form shared by an iOS shell and a desktop window. Leave and reopen the draft on both and expect it restored, then check focus and back or close in each shell. A common test of field validation covers neither.
 
-1. MODEL immutable UI state and explicit user events; hoist state to the lowest common owner that needs to read/write it.
-2. KEEP composables referentially transparent: render state and emit events; move I/O, navigation decisions, and business mutation to owned state/effect layers.
-3. USE `remember` for composition-lifetime state, `rememberSaveable` with a valid saver for restorable UI state, and ViewModel/repository state for durable flows.
-4. USE `LaunchedEffect`, `DisposableEffect`, `SideEffect`, `produceState`, or `rememberCoroutineScope` only for their documented lifecycle; choose keys from the values whose change requires restart/disposal.
-5. KEEP parameters stable/immutable where measured recomposition matters; optimize only from profiler/compiler/runtime evidence.
+## Tests
 
-Completion: state has one owner, effect lifecycle is keyed, and recomposition produces no duplicate work or lost user state.
+- Common tests use `runComposeUiTest { }`, not a JUnit `TestRule`.
+- Desktop tests also need the runtime `org.jetbrains.compose.desktop:desktop-jvm-<os>-<arch>:<version>`.
+- Android device tests need a configured device source set and the UI test manifest artifact.
 
-## Step 5: Add resources, layout, input, and accessibility
+## Web and desktop packaging
 
-READ `references/resources-accessibility.md`.
-
-1. STORE shared assets under `<sourceSet>/composeResources` with required default resources and generated `Res` accessors.
-2. USE qualifiers for locale/theme/density and test fallback/RTL/large text. Load large raw/system-consumed files through URIs rather than synchronously buffering them in composition.
-3. DESIGN adaptive layouts from window constraints/insets, not platform-name branching; handle keyboard/safe-area, mouse/touch/keyboard, focus, back, and scroll differences explicitly.
-4. PROVIDE semantic role, label/content description, state, action, traversal, and focus behavior for custom controls; preserve semantics through native interop.
-5. VERIFY real text/font rendering per platform; cross-platform screenshot pixels are not inherently identical.
-
-Completion: resources resolve on every target and the UI remains operable with target input methods and assistive technologies.
-
-## Step 6: Add lifecycle, ViewModel, and navigation
-
-READ `references/lifecycle-navigation.md`.
-
-1. DEPEND on `org.jetbrains.androidx` multiplatform lifecycle/navigation artifacts in common code at versions compatible with the Compose release.
-2. COLLECT observable state with lifecycle-aware APIs where lifecycle exists; account for web lifecycle omissions and desktop/iOS mappings.
-3. CREATE common ViewModels with an explicit initializer/factory because non-JVM targets lack reflective no-arg construction.
-4. ADD `kotlinx-coroutines-swing` for desktop lifecycle/ViewModel `Dispatchers.Main.immediate` use.
-5. DEFINE serializable typed routes, pass stable IDs/minimal arguments, load complex state from its owner, and scope ViewModels/saveable state explicitly to destinations when the navigation API requires it.
-6. REGISTER deep links and back behavior in each platform shell; test native gesture/keyboard differences.
-
-Completion: lifecycle transitions, destination scope, back stack, restoration, and deep links have platform-specific evidence.
-
-## Step 7: Integrate native views and platform UX
-
-READ `references/platform-interop.md`.
-
-1. CHOOSE the seam: Compose screen inside native shell, native view inside Compose, or fully native screen over shared state.
-2. CREATE native objects in `factory`/entry-point construction, update only changed properties in `update`, and release delegates/listeners/sessions at disposal.
-3. KEEP callbacks stable and thread UI mutations on the platform UI thread; prevent feedback loops between native and Compose state.
-4. DEFINE size, clipping, z-order, accessibility, focus, touch arbitration, lifecycle, and ownership at every interop boundary.
-5. VERIFY actual platform UX; Android/iOS/desktop/web defaults intentionally differ.
-
-Completion: native and Compose ownership/disposal are single-valued and interaction works on the real target.
-
-## Step 8: Test shared and platform UI
-
-READ `references/testing.md`; use `arrange-act-assert` when structuring or refactoring individual example-based UI tests.
-
-1. PUT shared semantics/state-transition tests in `commonTest` using `runComposeUiTest`; use finders/actions/assertions on user-observable semantics.
-2. PUT rendering, interop, lifecycle, input, accessibility, and distribution tests in the owning platform test source set/runner.
-3. CONTROL clocks/idleness and inject deterministic state; never synchronize with sleeps.
-4. TEST empty/loading/error/content, restoration, locale/RTL/theme/density/large text, keyboard/focus/back, deep links, and platform-specific branches.
-5. RUN each affected target. A desktop pass does not verify iOS touch, Android instrumentation, or Wasm browser behavior.
-
-Completion: every changed shared contract and platform divergence has deterministic behavioral evidence.
-
-## Step 9: Run, package, migrate, and report
-
-READ `references/packaging-migration.md`.
-
-1. RUN the actual Android/iOS/desktop/web surface.
-2. BUILD release artifacts with target packaging/signing/minification/resources and smoke-install/serve them.
-3. FOR web compatibility, build both JS and Wasm through `composeCompatibilityBrowserDistribution` when older-browser fallback is required.
-4. MIGRATE Compose, Kotlin/compiler plugin, lifecycle/navigation/resources, and deprecated APIs as one tested compatibility tuple; delete stale compiler coordinates/options.
-5. COPY `assets/compose-report.md`; fill versions, targets, shared boundary, state/effects, resources, navigation, accessibility, tests, packaging, and limitations.
-
-Completion: real target surfaces and release artifacts satisfy the UI contract, with unavailable hosts explicitly unverified.
+- `composeCompatibilityBrowserDistribution` builds Wasm with a JS fallback for browsers without WasmGC. Both targets must be configured.
+- 1.13.0 supports AppCDS and AOT caches for faster desktop startup ([PR](https://github.com/JetBrains/compose-multiplatform/pull/5644)).
 
 ## Available Scripts
 
@@ -138,20 +101,3 @@ Run from the skill package; `--root` points to the target repository.
 | Script | When to run | Command |
 | --- | --- | --- |
 | `scripts/inspect-project.py` | Inventory Compose plugin wiring, entry points, resources, tests, and packaging before changing them. | `python3 scripts/inspect-project.py --root path/to/target-project --json` |
-
-## Examples
-
-For a shared checkout form in an iOS shell and desktop window, leave and reopen the same draft. Expect the saved draft to restore on both targets, with keyboard focus and back/close behavior checked in each shell. A shared semantics test of field validation covers the form contract, not those shell interactions.
-
-## Troubleshooting
-
-- Compose compiler/plugin mismatch -> set `org.jetbrains.kotlin.plugin.compose` to the exact Kotlin/KMP version in every Compose module.
-- Compose APIs unresolved in common code -> use `org.jetbrains.compose`/supported multiplatform artifacts in the correct source set; move platform-only APIs down.
-- Missing `Res` accessor/resource -> verify resources dependency, `composeResources` directory/type/qualifier, generated package, and clean stale build outputs after version migration.
-- Duplicate I/O/navigation/relaunch on recomposition -> move work into the correct keyed effect or state owner; do not guard with ad hoc Boolean globals.
-- Desktop ViewModel/lifecycle dispatcher failure -> add compatible `kotlinx-coroutines-swing` and verify main-dispatcher initialization.
-- UI test hangs -> inspect pending composition/measure/layout, test clock, unbounded animation, and dispatcher ownership; replace sleeps with idleness/clock control.
-- iOS/web/desktop behavior differs -> check documented platform defaults and test on the target before adding a platform branch.
-- Native interop leak/crash -> make factory/update/disposal ownership explicit and release delegates/listeners/native sessions.
-- Desktop package task fails -> use JDK 17+ and verify target formats/modules/resources; runtime-only success is insufficient.
-- iOS task unavailable -> move build/run evidence to macOS/Xcode; do not mark the target verified from common compilation.

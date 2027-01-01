@@ -1,0 +1,13 @@
+{
+  "version": 2,
+  "scanner_version": "2.13.7",
+  "rules": [],
+  "fingerprints": [
+    {
+      "hash": "sha256:283a53c68ef5b185bddd6f414ccdf2165e2cc89a789750088c16f15bff04abef",
+      "rule_id": "MP3",
+      "file": "SKILL.md",
+      "reason": "Resets test fixture state between fuzz mutations; unrelated to agent memory."
+    }
+  ]
+}

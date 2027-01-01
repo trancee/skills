@@ -1,8 +1,16 @@
 # Spotless Maven integration
 
-Source: [Maven plugin guide](https://github.com/diffplug/spotless/tree/main/plugin-maven) and [changelog](https://github.com/diffplug/spotless/blob/main/plugin-maven/CHANGES.md).
+Sources: [plugin guide](https://github.com/diffplug/spotless/tree/main/plugin-maven), [changelog](https://github.com/diffplug/spotless/blob/main/plugin-maven/CHANGES.md).
 
-Current [3.12.0](https://github.com/diffplug/spotless/releases/tag/maven/3.12.0) requires Maven 3.1+ on JRE 17+. JRE 11 -> 2.46.1; JRE 8 -> 2.30.0 or older. Verify the release changelog before selecting a legacy line.
+## Version boundaries
+
+| Plugin | Change |
+|---|---|
+| 2.30.0 and older | For JRE 8. Use 2.46.1 for JRE 11. |
+| 3.0.0 | Needs Java 17. `removeWildcardImports` is renamed `forbidWildcardImports`. ktfmt's `manageTrailingCommas` boolean becomes a `TrailingCommaManagementStrategy` enum. |
+| 3.1.0 | ktlint below 1.0 is dropped. |
+| 3.11.0 | google-java-format 2.0.0 by default. |
+| 3.12.0 | Adds `spotless:report` and `<replaceStaticImports>`. Imports used only in `///` comments are kept. |
 
 ## Install
 
@@ -17,9 +25,6 @@ Current [3.12.0](https://github.com/diffplug/spotless/releases/tag/maven/3.12.0)
         <includes>
           <include>*.md</include>
         </includes>
-        <excludes>
-          <exclude>target/**</exclude>
-        </excludes>
         <trimTrailingWhitespace/>
         <endWithNewline/>
       </format>
@@ -38,20 +43,11 @@ Current [3.12.0](https://github.com/diffplug/spotless/releases/tag/maven/3.12.0)
 </plugin>
 ```
 
-The `check` goal binds to `verify` when declared as an execution. Keep `apply` outside lifecycle bindings.
+With that execution, `check` runs in the `verify` phase, so `./mvnw test` and `./mvnw package` do not run it. An entry under `pluginManagement` alone does nothing. Use `help:effective-pom` to confirm each module has the plugin under `build/plugins`.
 
-## Commands
+## Run
 
-- `./mvnw spotless:check`
-- `./mvnw spotless:apply`
-- `./mvnw verify`: includes declared Spotless check execution
-- `./mvnw spotless:apply -DspotlessFiles='regex,...'`: diagnostic subset matched against absolute paths
-- Maven 3.12.0 plugin `spotless:report`: add `spotless-maven-plugin` under `<reporting>` and run `./mvnw site` to show diffs and lint findings; requires Maven Site Plugin 3.12.1 or 3.20.0+. This does not replace the verification goal.
-
-Skip properties: `spotless.skip`, `spotless.check.skip`, `spotless.apply.skip`. A true property can make enforcement disappear; report every active property and CI override.
-
-## Multi-module
-
-Plugin management alone does not execute Spotless. Confirm the plugin is present in effective build plugins for every intended module. Parent configuration inheritance and child overrides define final formats; inspect `help:effective-pom` when ownership is unclear.
-
-Maven up-to-date checking is enabled by default and stores its index under `target`; `mvn clean` removes it. A custom index path must remain disposable and module-safe.
+- `./mvnw verify` enforces the check; `./mvnw spotless:apply` fixes files.
+- `./mvnw spotless:apply -DspotlessFiles='regex,...'` limits the files. The patterns match absolute paths.
+- `spotless:report` (3.12.0+) goes under `<reporting>` and runs with `./mvnw site`. It needs Maven Site Plugin 3.12.1 or 3.20.0+, and it does not fail the build.
+- `spotless.skip`, `spotless.check.skip` and `spotless.apply.skip` turn enforcement off silently. Look for them in the POM, `.mvn/maven.config` and CI.

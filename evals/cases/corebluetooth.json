@@ -1,0 +1,67 @@
+{
+  "skill": "corebluetooth",
+  "cases": [
+    {
+      "id": "dev",
+      "prompt": "Our iOS app should unlock a door when the user walks up with the phone in a pocket. We have the bluetooth-central background mode and do this at launch:\n\n```swift\ncentral = CBCentralManager(delegate: self, queue: nil)\n// in centralManagerDidUpdateState, when .poweredOn:\ncentral.scanForPeripherals(withServices: nil,\n  options: [CBCentralManagerScanOptionAllowDuplicatesKey: true])\n```\n\nIn the foreground it works. With the screen off nothing is discovered, and once iOS has evicted the app from memory it never comes back, not even next to the door. Product also expects it to work after the user swipes the app away in the app switcher. The phone has already connected to the door once, so we know its identifier.\n\nWhat do we need to change, and which of these expectations can't be met?",
+      "criteria": [
+        {
+          "id": "scan-service-uuids",
+          "text": "States that background scanning requires specific service UUIDs, so passing nil does not work in the background.",
+          "source": "https://developer.apple.com/documentation/corebluetooth/cbcentralmanager/scanforperipherals(withservices:options:)"
+        },
+        {
+          "id": "restore-identifier",
+          "text": "Says to create the central manager with a restoration identifier (CBCentralManagerOptionRestoreIdentifierKey) so that iOS can relaunch the app after evicting it.",
+          "source": "https://developer.apple.com/library/archive/documentation/NetworkingInternetWeb/Conceptual/CoreBluetooth_concepts/CoreBluetoothBackgroundProcessingForIOSApps/PerformingTasksWhileYourAppIsInTheBackground.html"
+        },
+        {
+          "id": "recreate-manager",
+          "text": "Says that on relaunch the app must create the central manager again with the same identifier and implement centralManager(_:willRestoreState:) to recover its peripherals.",
+          "source": "https://developer.apple.com/library/archive/documentation/NetworkingInternetWeb/Conceptual/CoreBluetooth_concepts/CoreBluetoothBackgroundProcessingForIOSApps/PerformingTasksWhileYourAppIsInTheBackground.html"
+        },
+        {
+          "id": "force-quit",
+          "text": "States that iOS does not relaunch the app for Bluetooth events after the user force-quits it from the app switcher, so that expectation can't be met.",
+          "source": "https://developer.apple.com/library/archive/qa/qa1962/_index.html"
+        },
+        {
+          "id": "pending-connect",
+          "text": "Recommends issuing connect() to the already known peripheral and leaving it pending, because connection requests do not time out, instead of relying only on background scanning.",
+          "source": "https://developer.apple.com/documentation/corebluetooth/cbcentralmanager/connect(_:options:)"
+        }
+      ]
+    },
+    {
+      "id": "holdout",
+      "prompt": "I'm writing an iPhone app that acts as a BLE peripheral for both iPhone and Android companion apps. Three problems:\n\n1. I send a 20 KB file by looping over chunks and calling `manager.updateValue(chunk, for: char, onSubscribedCentrals: nil)`. Only the first chunks arrive; with 512-byte chunks some centrals also get shortened ones.\n2. When my app goes to the background, the Android app can no longer find it, neither by service UUID nor by local name, while another iPhone still can.\n3. For a long write I get several CBATTRequest objects in `didReceiveWrite`. I call `respond(to:withResult:)` for each of them, and the central behaves oddly.\n\nWhat is causing each one, and can the Android problem be fixed in my app?",
+      "criteria": [
+        {
+          "id": "update-false",
+          "text": "Says updateValue returns false when the transmit queue is full, and that the chunk must be sent again after peripheralManagerIsReady(toUpdateSubscribers:) is called.",
+          "source": "https://developer.apple.com/documentation/corebluetooth/cbperipheralmanager/updatevalue(_:for:onsubscribedcentrals:)"
+        },
+        {
+          "id": "max-update-length",
+          "text": "Says chunks must not exceed the central's maximumUpdateValueLength, because longer values are truncated.",
+          "source": "https://developer.apple.com/documentation/corebluetooth/cbperipheralmanager/updatevalue(_:for:onsubscribedcentrals:)"
+        },
+        {
+          "id": "background-advertising",
+          "text": "Explains that in the background the local name is not advertised and service UUIDs move to an overflow area that only iOS devices explicitly scanning for them can discover.",
+          "source": "https://developer.apple.com/documentation/corebluetooth/cbperipheralmanager/startadvertising(_:)"
+        },
+        {
+          "id": "android-unfixable",
+          "text": "States that the app cannot make its service UUID or name visible to Android while backgrounded, so the Android problem has to be avoided, for example by advertising in the foreground or reversing the roles.",
+          "source": "https://developer.apple.com/documentation/corebluetooth/cbperipheralmanager/startadvertising(_:)"
+        },
+        {
+          "id": "respond-once",
+          "text": "Says to call respond(to:withResult:) exactly once per didReceiveWrite callback, passing the first request in the array.",
+          "source": "https://developer.apple.com/documentation/corebluetooth/cbperipheralmanagerdelegate/peripheralmanager(_:didreceivewrite:)"
+        }
+      ]
+    }
+  ]
+}

@@ -1,17 +1,10 @@
-# Laws, proofs, and assurance
+# Laws and proofs
 
-Authority: [pinned guide, laws and proofs](https://github.com/bendlang/bend/blob/624dd9f4607cd29b0871a9b96d413bfb11e92f52/guide/GUIDE.md#laws-and-proofs), [release limitations](https://github.com/bendlang/bend/blob/624dd9f4607cd29b0871a9b96d413bfb11e92f52/README.md#limitations), and [BendTT kernel/formalization](https://github.com/bendlang/bend/blob/624dd9f4607cd29b0871a9b96d413bfb11e92f52/bend2/bendtt.lean).
+Sources: [guide, laws and proofs](https://github.com/bendlang/bend/blob/624dd9f4607cd29b0871a9b96d413bfb11e92f52/guide/GUIDE.md#laws-and-proofs), [limitations](https://github.com/bendlang/bend/blob/624dd9f4607cd29b0871a9b96d413bfb11e92f52/README.md#limitations), [BendTT kernel](https://github.com/bendlang/bend/blob/624dd9f4607cd29b0871a9b96d413bfb11e92f52/bend2/bendtt.lean).
 
-## 1. Preserve the statement
+## Files
 
-1. Read the human-owned `LAWS.bend`, every referenced definition, and the intended informal property. Identify quantified inputs, hypotheses, result types, and the exact implementation to which the law refers.
-2. Check non-vacuity and coverage: sorting needs preservation of elements as well as ordered output; an IO wrapper is not specified merely because an unrelated pure helper has a theorem.
-3. Change implementation and proofs against the existing laws. Draft or revise laws only when authorized; expose changed meaning rather than quietly narrowing quantifiers, adding impossible hypotheses, shadowing definitions, or replacing a function with a stub.
-4. Keep runtime effects out of the proof entry's dependency graph. This is a separate pure verification boundary, not a license to delete specifications.
-
-## 2. Wire separate law and proof files
-
-The bundled `math.bend` implements recursive addition; `LAWS.bend` imports it and declares the law:
+`LAWS.bend` imports the implementation and states the law:
 
 ```python
 law add_zero:
@@ -19,47 +12,53 @@ law add_zero:
   {Math.add(x, 0n) == x : Nat}
 ```
 
-`PROOF.bend` imports `./LAWS.bend as Laws` and supplies `def Laws.add_zero(x)`. Import `Base` and `./math.bend as Math` there too: aliases do not propagate from the law file. Keep the full bundled fixture together when running it.
+`PROOF.bend` imports `./LAWS.bend as Laws` and defines `Laws.add_zero(x)`. It must import `Base` and `./math.bend as Math` again, because aliases do not carry over.
 
-An open law need not be a parser/type error. The proof gate is the whole proof entry, not checking `LAWS.bend` in isolation. Bend refuses a `PROOF.bend` sitting beside `LAWS.bend` without importing that file. Do not rely on that filename check to establish all intended specifications are reachable: inspect the imports.
+- Check `PROOF.bend`, not `LAWS.bend`. In 2.0.41, `LAWS.bend --check-only` exits 1 with `SOME PROOFS FAIL` and `1 TODO found`, even when the proof is complete in `PROOF.bend`.
+- Bend refuses a `PROOF.bend` that sits beside `LAWS.bend` without importing it. That does not show that every intended law is reachable, so read the imports.
+- Keep runtime effects out of the proof entry's imports.
 
-## 3. Build a term proof
+Before proving, check that the law says enough. A sort needs element preservation as well as order, and a theorem about an unused pure helper says nothing about the IO wrapper. Report any problem with a law rather than editing it quietly.
 
-- A proposition is a type; its proof is a definition of that type. There are no Lean tactics or automated proof search to invoke.
-- `{a == b : T}` states equality. `{==}` proves it only when both sides compute to the same term; it cannot assert a false equation.
-- Match the quantified variable for case analysis. Recursive calls on structurally smaller arguments provide induction hypotheses.
-- `%e : P` rewrites using `e : {a == b : T}`. The annotated goal `P` uses `_` for the right side `b`; rewriting changes that occurrence to the left side `a`. Inspect the actual direction rather than guessing from a tactic-language analogy.
-- `exs y: T` needs a witness with its proof, returned as a pair. A variable constrained with `where P(y)` is a pair carrying the value and evidence.
-- Query `bend base Equal` for `sym`, `trans`, and `cong`. For a contradiction, construct `Empty` and close with an empty match; `{a != b : T}` is equality-to-Empty, not a Bool comparison.
-- `?name` reveals the goal/context; `?TODO` leaves it open. Use holes while developing, then close every hole and branch before completion.
+## Terms
 
-The fixture's successor branch applies its recursive hypothesis:
+There are no tactics and no proof search. A proof is a definition whose type is the proposition.
+
+- `{a == b : T}` is equality. `{==}` proves it only when both sides compute to the same term.
+- `{a != b : T}` is equality-to-`Empty`, not a Bool comparison. For a contradiction, build `Empty` and close with an empty match.
+- Match the quantified variable for cases. A recursive call on a smaller argument is the induction hypothesis.
+- `%e : P` rewrites with `e : {a == b : T}`. In `P`, `_` marks the right side `b`, and the goal then has the left side `a` there. This direction is easy to get backwards.
+- `exs y: T` needs a pair of witness and proof. A variable with `where P(y)` is a pair of value and evidence.
+- `bend base Equal` lists `sym`, `trans` and `cong`.
+- `?name` shows the goal and context. `?TODO` leaves it open. Close all of them before finishing.
+
+The fixture's successor branch uses its recursive hypothesis:
 
 ```python
 %Laws.add_zero(p) : {1n+Math.add(p, 0n) == 1n+_ : Nat}
 {==}
 ```
 
-Here the post-rewrite goal matches the induction hypothesis's left side; the remaining equality reduces by computation.
-
-## 4. Check the right boundary
+## Checking
 
 ```bash
-bend PROOF.bend --check-only
-bend PROOF.bend --verdict
-bend PROOF.bend -o PROOF.bendtt
+bend PROOF.bend --check-only      # Bend checker only
+bend PROOF.bend --verdict         # rechecks with the BendTT kernel
+bend PROOF.bend -o PROOF.bendtt   # writes the translation for review
 ```
 
-1. Require successful status and `ALL PROOFS CHECK` for the full selected entry. Open claims, false claims, holes, unsafe dependencies, and foreign dependencies must remain failures, not warnings hidden by the calling shell.
-2. `--verdict` rechecks translated terms with the small BendTT kernel whose metatheory is formalized in Lean. In this mode every non-Base definition must be an accepted proof in the allowed fragment; ordinary effectful app code can be checked/run separately.
-3. When statement identity is high assurance, inspect the emitted `.bendtt` translation against the original law and imports. The translation itself has no correctness proof; a second checker is not a proven parser/compiler pipeline.
-4. The bundled `scripts/check-proofs.py` runs standalone `--verdict`, has a bounded timeout, propagates failed checks, and requires a completed proof summary. Both `--verdict` and `--check-only` avoid running `main`, but this release refuses combining them. The helper is an automation aid for trusted local compiler output, not an independent kernel, import-coverage auditor, or sandbox.
-5. Keep expected-failure probes separate from delivered laws. In a disposable copy, leaving a law open or changing `Math.add` to violate right identity must make the gate fail; restore no user files to perform that check.
+- Require exit 0 and `ALL PROOFS CHECK` for the whole entry.
+- With `--verdict`, every non-Base definition must be an accepted proof in the allowed fragment. Check effectful code separately.
+- The translation to `.bendtt` has no correctness proof. For high assurance, compare it with the original law by hand.
+- As a negative control in a disposable copy, leave a law open or break `Math.add`. The check must fail.
 
-## 5. State assurance precisely
+## What a verdict means
 
-A checked law establishes the elaborated proposition about Bend's semantics and modeled inputs, relative to the selected definitions, checker/kernel path, Base, and toolchain. It does not show that the formal statement matches unstated intent or covers every bug.
+It establishes the elaborated proposition about Bend's semantics, for the selected definitions, kernel, Base and toolchain. It does not establish:
 
-`@unsafe`/`def f?` bypass termination checking; foreign effects are outside pure proof assurance. F32 is axiomatic in this release; the README explicitly excludes proving floating-point behavior. Backend/runtime behavior may differ from formal semantics (including F32 NaN behavior). Runtime IO, OS/network behavior, concurrency integration, memory limits, GPU execution, and compiler correctness require separate evidence.
+- that the law matches the intent;
+- floating-point behavior: F32 is axiomatic, and NaN behavior can differ in the backend;
+- anything that depends on `@unsafe`, `def f?` or foreign effects;
+- IO, memory limits, GPU execution or compiler correctness.
 
-Report a checker/kernel disagreement or failure as such. Retain the minimal reproducer and exact outputs; never substitute a weaker law, unsafe proof, output-text spoof, or unrelated successful entry.
+If the checker and the kernel disagree, keep a minimal reproducer with exact output and report the failure.

@@ -1,21 +1,21 @@
-# Android GATT submission/callback matrix
+# GATT operations and their callbacks
 
-Verify exact current docs for the compile SDK.
+Source: [`BluetoothGatt`](https://developer.android.com/reference/android/bluetooth/BluetoothGatt) and [`BluetoothGattCallback`](https://developer.android.com/reference/android/bluetooth/BluetoothGattCallback).
 
-| Operation | Submission result | Matching callback/result |
+| Operation | Returns | Completes with |
 |---|---|---|
-| `discoverServices()` | Boolean accepted | `onServicesDiscovered(gatt,status)` |
-| `readCharacteristic(c)` | Boolean accepted | API 33+ `onCharacteristicRead(gatt,c,value,status)` |
-| `writeCharacteristic(c,value,type)` | `BluetoothStatusCodes` submission status | `onCharacteristicWrite(gatt,c,status)`; no callback value |
-| `readDescriptor(d)` | Boolean accepted | API 33+ `onDescriptorRead(gatt,d,status,value)` |
-| `writeDescriptor(d,value)` | `BluetoothStatusCodes` submission status | `onDescriptorWrite(gatt,d,status)`; no callback value |
-| `requestMtu(n)` | Boolean accepted | `onMtuChanged(gatt,mtu,status)` |
-| `readRemoteRssi()` | Boolean accepted | `onReadRemoteRssi(gatt,rssi,status)` |
-| reliable write execute | Boolean accepted | `onReliableWriteCompleted(gatt,status)` after verified per-write echoes; see `references/composite-operations.md` |
-| `setCharacteristicNotification(c,on)` | Boolean immediate local result | no completion callback; pair with CCCD descriptor write |
+| `discoverServices()` | Boolean | `onServicesDiscovered(gatt, status)` |
+| `readCharacteristic(c)` | Boolean | API 33+ `onCharacteristicRead(gatt, c, value, status)` |
+| `writeCharacteristic(c, value, type)`, API 33+ | `BluetoothStatusCodes` | `onCharacteristicWrite(gatt, c, status)` |
+| `readDescriptor(d)` | Boolean | API 33+ `onDescriptorRead(gatt, d, status, value)`; note the argument order |
+| `writeDescriptor(d, value)`, API 33+ | `BluetoothStatusCodes` | `onDescriptorWrite(gatt, d, status)` |
+| `requestMtu(n)` | Boolean | `onMtuChanged(gatt, mtu, status)` |
+| `readRemoteRssi()` | Boolean | `onReadRemoteRssi(gatt, rssi, status)` |
+| `executeReliableWrite()` | Boolean | `onReliableWriteCompleted(gatt, status)` |
+| `setCharacteristicNotification(c, on)` | Boolean | nothing; follow it with a CCCD write |
 
-`setPreferredPhy` has `onPhyUpdate` but is connection configuration and may be owned outside the ordinary request queue. Notifications arrive via API 33+ `onCharacteristicChanged(gatt,c,value)` and are unsolicited; they never complete a read/write request. `onServiceChanged` and connection-state callbacks are terminal/invalidation events.
+`true` or `SUCCESS` means accepted, not finished. Check the callback status separately.
 
-Match: GATT instance + epoch + callback kind + discovered object/instance. Check submission acceptance separately from callback GATT status. Copy callback values immediately. API 33 memory-safe callbacks avoid mutable characteristic/descriptor value races.
-
-Write-without-response still uses the documented write callback path, but device/stack behavior and throughput policy require real-device verification. Do not invent completion from a delay.
+- Write-without-response also reports through `onCharacteristicWrite`. That means the local stack took it, not that the peer received it.
+- `onMtuChanged` can arrive without a request, because automatic MTU (API 37) or another client can trigger it.
+- `onCharacteristicChanged(gatt, c, value)`, `onServiceChanged`, `onPhyUpdate` and connection callbacks are unsolicited and must not complete a request.

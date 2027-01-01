@@ -1,0 +1,67 @@
+{
+  "skill": "falcon-fn-dsa",
+  "cases": [
+    {
+      "id": "dev",
+      "prompt": "We sign firmware manifests with liboqs, `OQS_SIG_alg_falcon_512`. Signatures go into a fixed `BINARY(666)` column because the Falcon paper says a Falcon-512 signature is 666 bytes. Shorter ones are zero-padded, longer ones are cut to 666. On reading we pass all 666 bytes to `OQS_SIG_verify`, and a good share of them fail.\n\nTwo other things are planned:\n\n- To get reproducible builds, derive the 40-byte nonce from SHA-256 of the manifest, while the Gaussian sampler keeps using the system RNG.\n- The signing host is shared with other tenants, so we enabled the AVX2 build for speed and assume it is constant-time like the reference code.\n\nWhat is causing the failures, and are the two plans safe?",
+      "criteria": [
+        {
+          "id": "variable-length",
+          "text": "States that liboqs Falcon-512 signatures are variable length, up to 752 bytes, so truncating to 666 bytes destroys the longer ones.",
+          "source": "https://raw.githubusercontent.com/open-quantum-safe/liboqs/main/docs/algorithms/sig/falcon.md"
+        },
+        {
+          "id": "store-length",
+          "text": "States that the actual signature length returned by signing must be stored and passed to verification, or the fixed-length padded variant used instead.",
+          "source": "https://raw.githubusercontent.com/open-quantum-safe/liboqs/main/docs/algorithms/sig/falcon.md"
+        },
+        {
+          "id": "padded-variant",
+          "text": "Names Falcon-padded-512 as the liboqs algorithm that produces fixed 666-byte signatures.",
+          "source": "https://raw.githubusercontent.com/open-quantum-safe/liboqs/main/docs/algorithms/sig/falcon.md"
+        },
+        {
+          "id": "nonce-reuse",
+          "text": "States that deriving the nonce from the message is unsafe here, because two different signatures on the same nonce and message hash must never be released: that breaks Falcon's security argument.",
+          "source": "https://falcon-sign.info/falcon.pdf"
+        },
+        {
+          "id": "avx2-side-channel",
+          "text": "States that liboqs does not claim the AVX2 Falcon implementation avoids branching on secrets, unlike the clean one, so it is a risk on a shared host.",
+          "source": "https://raw.githubusercontent.com/open-quantum-safe/liboqs/main/docs/algorithms/sig/falcon.md"
+        }
+      ]
+    },
+    {
+      "id": "holdout",
+      "prompt": "Our product signs licence files with Falcon-512 (round 3, PQClean) and customers hold the public keys. Management wants the next release to say \"FIPS 206 compliant\", so I tried switching to the `fn-dsa` Rust crate. Results:\n\n- Loading our existing 1281-byte signing key fails; the crate wants 1345 bytes.\n- Existing public keys are the same length (897 bytes), yet old licences don't verify.\n\nI was going to write a converter that pads the signing key with 64 zero bytes, then generate new long-lived keys with the crate and ship. Is that plan sound? What should I tell management about the compliance claim, and how should we handle licences already issued?",
+      "criteria": [
+        {
+          "id": "no-compliance-claim",
+          "text": "States that the product cannot claim FIPS 206 compliance because NIST has not published a final FN-DSA standard.",
+          "source": "https://csrc.nist.gov/projects/post-quantum-cryptography"
+        },
+        {
+          "id": "key-hash",
+          "text": "States that zero padding is wrong because the 64 extra bytes in the signing key hold a hash of the public key that is used when signing.",
+          "source": "https://raw.githubusercontent.com/pornin/c-fn-dsa/main/README.md"
+        },
+        {
+          "id": "not-interoperable",
+          "text": "States that Falcon round 3 signatures do not verify under this FN-DSA code because the two schemes hash the message and encode keys differently, despite equal public key sizes.",
+          "source": "https://raw.githubusercontent.com/pornin/c-fn-dsa/main/README.md"
+        },
+        {
+          "id": "unstable-format",
+          "text": "States that keys and signatures made with the crate may stop working in later versions, so it should not be used for long-lived licences yet.",
+          "source": "https://raw.githubusercontent.com/pornin/rust-fn-dsa/main/README.md"
+        },
+        {
+          "id": "keep-falcon-verifier",
+          "text": "Recommends keeping the existing Falcon verifier for issued licences and labelling the scheme or version so both can be told apart later.",
+          "source": "https://raw.githubusercontent.com/pornin/c-fn-dsa/main/README.md"
+        }
+      ]
+    }
+  ]
+}

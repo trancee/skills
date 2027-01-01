@@ -21,14 +21,17 @@ KOTLIN_PLUGIN_IDS = {
     "org.jetbrains.kotlin.jvm", "org.jetbrains.kotlin.multiplatform", "org.jetbrains.kotlin.android",
 }
 BUILTIN_OPTIONS = {
-    "annotatedWith", "binariesSource", "byNames", "enabled", "excluded", "include", "included",
-    "keepLocallyUnsupportedTargets", "legacyDump", "referenceDumpDir", "variants",
+    "annotatedWith", "binariesSource", "byNames", "enabled", "exclude", "excluded", "include", "included",
+    "keepLocallyUnsupportedTargets", "keepUnsupportedTargets", "legacyDump", "referenceDumpDir", "variants",
 }
 LEGACY_OPTIONS = {
     "apiDumpDirectory", "ignoredClasses", "ignoredPackages", "ignoredProjects", "inputJar", "klib",
     "nonPublicMarkers", "strictValidation", "validationDisabled",
 }
-TASK_NAMES = {"apiBuild", "apiCheck", "apiDump", "checkKotlinAbi", "updateKotlinAbi"}
+TASK_NAMES = {
+    "apiBuild", "apiCheck", "apiDump", "checkKotlinAbi", "checkLegacyAbi", "dumpLegacyAbi",
+    "updateKotlinAbi", "updateLegacyAbi",
+}
 
 
 def parse_args() -> argparse.Namespace:
@@ -168,7 +171,7 @@ def inspect(root: Path) -> dict[str, Any]:
             "built_in_disabled": bool(re.search(r"\benabled(?:\.set)?\s*\(?\s*false", text)),
             "legacy_disabled": bool(re.search(r"\bvalidationDisabled\s*=\s*true", text)),
             "strict_unsupported_targets": bool(
-                re.search(r"keepLocallyUnsupportedTargets(?:\.set)?\s*\(?\s*false", text)
+                re.search(r"keep(?:Locally)?UnsupportedTargets(?:\.set)?\s*\(?\s*false", text)
                 or re.search(r"strictValidation\s*=\s*true", text)
             ),
             "maven_publications": "MAVEN_PUBLICATIONS" in text,

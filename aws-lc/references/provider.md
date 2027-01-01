@@ -1,11 +1,13 @@
 # OpenSSL 3 provider integration
 
-Sources: v5.18.0 [provider README](https://github.com/aws/aws-lc/blob/v5.18.0/provider/README.md), [algorithm support](https://github.com/aws/aws-lc/blob/v5.18.0/provider/ALGORITHM_SUPPORT.md), [provider CMake](https://github.com/aws/aws-lc/blob/v5.18.0/provider/CMakeLists.txt).
+Sources: v5.19.0 [provider README](https://github.com/aws/aws-lc/blob/v5.19.0/provider/README.md), [algorithm support](https://github.com/aws/aws-lc/blob/v5.19.0/provider/ALGORITHM_SUPPORT.md), [provider CMake](https://github.com/aws/aws-lc/blob/v5.19.0/provider/CMakeLists.txt).
 
 ## 1. Choose the correct linkage arrangement
 
 1. KEEP the application compiled/linked against real OpenSSL 3.5+ and its provider APIs. The module's frontend uses OpenSSL headers; its backend uses AWS-LC headers and links AWS-LC shared libcrypto. Those header sets cannot coexist in one translation unit.
-2. CHECK exact registration at the selected revision. v5.18.0 serves only SHA-2 digests (224, 256, 384, 512, 512/224, 512/256); not a TLS/crypto implementation replacement.
+2. CHECK exact registration at the selected revision. v5.19.0 serves SHA-2 digests (224, 256, 384, 512, 512/224, 512/256) and, new in that release, `RSA` and `RSA-PSS` key management. Every other operation class, including signatures, is "None yet".
+
+   RSA key management has limits ([#3695](https://github.com/aws/aws-lc/pull/3695), [#3696](https://github.com/aws/aws-lc/pull/3696)). Generation is FIPS 186-5 only: exponent 65537, two primes, at least 2048 bits in multiples of 128. Other requests are refused. Import refuses multi-prime keys, partial CRT components and PSS restrictions AWS-LC cannot parse, such as SHA-3 digests. Signing with such a key exports it to another provider.
 3. Pin the OpenSSL runtime and development headers consistently. `BUILD_AWSLC_PROVIDER` requires shared libraries and OpenSSL 3.5+; `OPENSSL_ROOT_DIR` here names **OpenSSL's** install prefix, not AWS-LC's.
 
 ## 2. Build/install into a private Linux prefix
@@ -58,5 +60,3 @@ A listed algorithm or loaded provider is weaker evidence than a successful fetch
 - `?provider=awslc` is an optional preference. With the default provider loaded, unsupported fetches can fall back. Assert `OSSL_PROVIDER_get0_name(EVP_MD_get0_provider(md))` when the requirement is AWS-LC execution.
 - Use a private `OSSL_LIB_CTX` or process-local `OPENSSL_CONF` for evaluation; leave global OpenSSL configuration unchanged. Load the default provider only when fallback is intended.
 - FIPS requirement -> apply the policy/module-match gate in `references/fips.md`, fetch approved-only implementations with `fips=yes` as needed, and verify completed-operation approval. A preference allowing default-provider fallback cannot establish AWS-LC FIPS enforcement.
-
-DONE: application/OpenSSL and module/AWS-LC identities are separated and proven, the real required algorithm is served by the selected provider, and fallback/approval behavior matches the request.

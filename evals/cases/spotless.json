@@ -1,0 +1,67 @@
+{
+  "skill": "spotless",
+  "cases": [
+    {
+      "id": "dev",
+      "prompt": "Java project on Gradle. I bumped Spotless from 8.9.0 to 8.11.0 and the build now says plugin `com.diffplug.gradle.spotless` was not found. After I worked around that locally, spotlessApply with plain `googleJavaFormat()` also started changing code, not just whitespace: it removed stray semicolons and parentheses around lambda parameters. I don't want that in this PR. Separately, to avoid reformatting 3,000 legacy files I added `ratchetFrom 'main'`. That works on my machine, but in GitHub Actions (default actions/checkout) it fails with \"No such reference 'main'\". How do I sort out all three?",
+      "criteria": [
+        {
+          "id": "new-plugin-id",
+          "text": "Says to replace the plugin id with `com.diffplug.spotless` because the old `com.diffplug.gradle.spotless` id is no longer published.",
+          "source": "https://github.com/diffplug/spotless/blob/main/plugin-gradle/CHANGES.md"
+        },
+        {
+          "id": "gjf-2-cleanup",
+          "text": "Explains that the code changes come from the newer default google-java-format (2.0.0) doing cleanups by default.",
+          "source": "https://github.com/diffplug/spotless/blob/main/plugin-gradle/CHANGES.md"
+        },
+        {
+          "id": "disable-cleanup",
+          "text": "Gives a way to stop the cleanups: `cleanup(false)` on the googleJavaFormat step, or pinning a google-java-format version before 2.0.0.",
+          "source": "https://github.com/diffplug/spotless/blob/main/plugin-gradle/CHANGES.md"
+        },
+        {
+          "id": "origin-main",
+          "text": "Changes the ratchet to `origin/main` and not a local `main` branch.",
+          "source": "https://github.com/diffplug/spotless/blob/main/plugin-gradle/README.md"
+        },
+        {
+          "id": "shallow-clone",
+          "text": "Says CI must fetch the base ref, by running `git fetch origin main` or turning off the shallow checkout (fetch-depth: 0).",
+          "source": "https://github.com/diffplug/spotless/blob/main/plugin-gradle/README.md"
+        }
+      ]
+    },
+    {
+      "id": "holdout",
+      "prompt": "Multi-module Maven build with spotless-maven-plugin declared in the parent POM, including `<ratchetFrom>origin/main</ratchetFrom>` and an execution with just `<goals><goal>check</goal></goals>`. Problems: (1) PR builds run `mvn clean test` and badly formatted code sails through, then release builds fail. (2) One new module, `billing-v2`, should be fully formatted, not only files that differ from main, but it inherits the ratchet. (3) Spotless re-checks every file in each local build even though nothing changed; we always build with `clean`. (4) One old service still builds on JDK 11 and the current plugin won't load there. What should I configure for each?",
+      "criteria": [
+        {
+          "id": "bound-to-verify",
+          "text": "Explains that the check goal binds to the verify phase by default, so `mvn test` never reaches it.",
+          "source": "https://github.com/diffplug/spotless/blob/main/plugin-maven/README.md"
+        },
+        {
+          "id": "phase-fix",
+          "text": "Fixes the PR builds by setting an earlier `<phase>` on the execution, by running `mvn verify`, or by invoking spotless:check explicitly.",
+          "source": "https://github.com/diffplug/spotless/blob/main/plugin-maven/README.md"
+        },
+        {
+          "id": "ratchet-none",
+          "text": "Sets `<ratchetFrom>NONE</ratchetFrom>` in the billing-v2 module to turn off the inherited ratchet.",
+          "source": "https://github.com/diffplug/spotless/blob/main/plugin-maven/README.md"
+        },
+        {
+          "id": "index-file",
+          "text": "Explains that the up-to-date index is stored under target and is deleted by clean, and moves it with the upToDateChecking indexFile setting (or says to skip clean).",
+          "source": "https://github.com/diffplug/spotless/blob/main/plugin-maven/README.md"
+        },
+        {
+          "id": "jre-11-version",
+          "text": "States that current plugin versions need Java 17 or later, and gives 2.46.1 as the version to use on Java 11 (or runs Maven on JDK 17+ while still targeting 11).",
+          "source": "https://github.com/diffplug/spotless/blob/main/plugin-maven/README.md"
+        }
+      ]
+    }
+  ]
+}

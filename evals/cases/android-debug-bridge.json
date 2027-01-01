@@ -1,0 +1,67 @@
+{
+  "skill": "android-debug-bridge",
+  "cases": [
+    {
+      "id": "dev",
+      "prompt": "My Pixel runs Android 17 and I have platform-tools 37.0.0 on Linux. I paired it over Wi-Fi once in the office with \"always allow on this network\". It is supposed to reconnect by itself, but after a laptop reinstall of my dotfiles it never shows up in `adb devices` unless I run `adb connect` by hand with the current port. `adb server-status` prints, among other things:\n\n```\nversion: \"37.0.0\"\nmdns_enabled: false\nmdns_backend: OPENSCREEN\n```\n\nAt home, on a different router, the phone isn't found either, even on a colleague's correctly configured laptop. What do I need to change on my laptop, and how do I find out whether the home network itself is the problem? If it is, how do I still get a wireless connection there?",
+      "criteria": [
+        {
+          "id": "enable-mdns",
+          "text": "Tells the user to set `ADB_MDNS=1` because `mdns_enabled` must be true for automatic discovery and reconnection.",
+          "source": "https://developer.android.com/tools/adb"
+        },
+        {
+          "id": "backend",
+          "text": "Tells the user to set `ADB_MDNS_OPENSCREEN=0` so that the backend becomes `LIBADBMDNS`, because the reported backend is obsolete.",
+          "source": "https://developer.android.com/tools/adb"
+        },
+        {
+          "id": "restart-server",
+          "text": "States that the adb server must be restarted (`adb kill-server`, then `adb start-server`) for the environment variables to take effect.",
+          "source": "https://developer.android.com/tools/adb"
+        },
+        {
+          "id": "track-services",
+          "text": "Uses `adb mdns track-services` with wireless debugging enabled to test the home network, and states that empty output means the network does not support mDNS.",
+          "source": "https://developer.android.com/tools/adb"
+        },
+        {
+          "id": "manual-connection",
+          "text": "Gives a working fallback without mDNS: `adb connect` with the IP address and port shown on the phone, or USB followed by `adb tcpip 5555` and `adb connect`.",
+          "source": "https://developer.android.com/tools/adb"
+        }
+      ]
+    },
+    {
+      "id": "holdout",
+      "prompt": "Our device-lab script does this on a machine that also has one physical phone attached and `ANDROID_SERIAL` exported to that phone's serial:\n\n```bash\nadb kill-server\nemulator -avd Pixel_API_36 -port 5555 &\nsleep 20\nadb devices\nadb -e install app.apk\nadb shell pm grant com.example.app android.permission.CAMERA\n```\n\n`adb devices` lists only the phone, never the emulator. If I drop `-port 5555`, the emulator appears as `emulator-5554` in state `device`. Then the install sometimes fails because the package manager isn't available yet, and the `pm grant` lands on the phone. We plan to start a second emulator soon. Why is the emulator invisible in the first version, and how should the script be written so each command reliably hits the right target?",
+      "criteria": [
+        {
+          "id": "odd-port-cause",
+          "text": "Explains that the emulator is invisible because it was started on an odd port given with `-port` while no adb server was running, and the server started only afterwards.",
+          "source": "https://developer.android.com/tools/adb"
+        },
+        {
+          "id": "odd-port-fix",
+          "text": "Fixes this by starting the adb server before the emulator, or by letting the emulator choose its own port (or using an even one).",
+          "source": "https://developer.android.com/tools/adb"
+        },
+        {
+          "id": "s-overrides-env",
+          "text": "Explains that `adb shell` went to the phone because of `ANDROID_SERIAL`, and that an explicit `-s <serial>` overrides that variable.",
+          "source": "https://developer.android.com/tools/adb"
+        },
+        {
+          "id": "device-not-booted",
+          "text": "States that the `device` state does not mean Android has finished booting, and waits for a boot-complete signal such as `sys.boot_completed` before installing.",
+          "source": "https://developer.android.com/tools/adb"
+        },
+        {
+          "id": "e-single-only",
+          "text": "Warns that `-e` works only while there is a single emulator, so the script must use `-s` with the emulator serial once a second one is added.",
+          "source": "https://developer.android.com/tools/adb"
+        }
+      ]
+    }
+  ]
+}

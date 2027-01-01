@@ -1,0 +1,31 @@
+{
+  "version": 2,
+  "scanner_version": "2.13.7",
+  "rules": [],
+  "fingerprints": [
+    {
+      "hash": "sha256:19693c6a56b6db324d876b10ed32ddb95bf5f87d3f755f8040b21be9ef5a510b",
+      "rule_id": "PE3",
+      "file": "references/events-parity.md",
+      "reason": "States the scope of a token the user passes to act; does not read or collect credentials."
+    },
+    {
+      "hash": "sha256:3dc16e32258e5e412b7171ac44b2d52eaa26740ad100963fbd37f407c3b8907a",
+      "rule_id": "PE2",
+      "file": "references/setup-config.md",
+      "reason": "Names the piped sudo installer only to advise against it."
+    },
+    {
+      "hash": "sha256:e67177011573ef9deca46c05a9193fcdef03a9d690e006de7d0b8e96e153c858",
+      "rule_id": "SC2",
+      "file": "references/setup-config.md",
+      "reason": "Names the piped sudo installer only to advise against it."
+    },
+    {
+      "hash": "sha256:111963187833e59a72c57c7954428fc1b27feef3615d35d243ada175492fcb92",
+      "rule_id": "TM2",
+      "file": "references/setup-config.md",
+      "reason": "Names the piped sudo installer only to advise against it."
+    }
+  ]
+}

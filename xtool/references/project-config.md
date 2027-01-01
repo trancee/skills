@@ -1,25 +1,6 @@
-# xtool project
+# xtool project configuration
 
-REFRESH [bundle controls](https://xtool.sh/documentation/xtool/control)+[first app](https://xtool.sh/tutorials/xtool/first-app).
-
-## Generate
-
-```bash
-xtool new Hello
-cd Hello
-```
-Roles: `Package.swift`=products/targets; `xtool.yml`=bundle metadata; `.sourcekit-lsp/config.json`=Darwin `arm64-apple-ios`; `Sources/Hello/`=app.
-
-## Commands
-
-Check `xtool help SUBCOMMAND` first.
-- `xtool dev build`: compile+bundle, no device
-- `xtool dev`: build+sign+install+dev loop
-- `devices`, `install`, `uninstall`, `launch`
-- `auth`, `sdk`, `ds`
-Default artifact: `xtool/<Name>.app` unless flags differ.
-
-## `xtool.yml`
+`Package.swift` defines products and targets, `xtool.yml` the app bundle, and `.sourcekit-lsp/config.json` the editor target (`arm64-apple-ios`). Current fields: [bundle controls](https://xtool.sh/documentation/xtool/control).
 
 ```yaml
 version: 1
@@ -30,16 +11,15 @@ iconPath: Resources/AppIcon.png
 entitlementsPath: App.entitlements
 resources:
   - Resources/GoogleServices-Info.plist
-```
-`bundleID` unique; `product` SwiftPM app product; `infoPath` partial merge; icon/entitlements paths; `resources` copied to `.app` root. Sign in with Apple entitlement support requires xtool 1.24.0 or later.
-Ordinary resources: SwiftPM + `Bundle.module`. Top-level `resources` only bundle-root need.
-
-Extension = separate SwiftPM library product+target; follow [app-extension guide](https://xtool.sh/documentation/xtool/appex):
-```yaml
 extensions:
   - product: HelloWidget
     infoPath: HelloWidget-Info.plist
 ```
-Plist identifies extension point. Verify current ExtensionKit/legacy support.
 
-Editor: Swift/SourceKit-LSP; Windows=WSl remote; preserve `.sourcekit-lsp/config.json`.
+- `bundleID` must be unique. `product` is the SwiftPM app product.
+- `infoPath` is merged into the generated plist; it does not replace it.
+- `resources` copies files to the root of the `.app`. Use it only for files that must be there. Everything else belongs in SwiftPM resources, read through `Bundle.module`.
+- Sign in with Apple needs xtool 1.24.0+. NFC tag reading needs 1.25.0+.
+- An extension is its own SwiftPM library product and target, and its plist names the extension point. See the [extension guide](https://xtool.sh/documentation/xtool/appex).
+
+Other commands: `devices`, `install`, `uninstall`, `launch`, `auth`, `sdk`, `ds`. `xtool dev build` needs no device; `xtool dev` builds, signs, installs and runs.

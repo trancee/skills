@@ -1,0 +1,67 @@
+{
+  "skill": "maven-central-publishing",
+  "cases": [
+    {
+      "id": "dev",
+      "prompt": "Our Gradle library uses only the built-in `maven-publish` and `signing` plugins. Since OSSRH shut down I changed the repository URL to https://ossrh-staging-api.central.sonatype.com/service/local/staging/deploy/maven2/. With our old s01.oss.sonatype.org token we got 401. I made a new one, and now `./gradlew publish` in GitHub Actions succeeds and every file uploads, but central.sonatype.com shows no deployment at all for our namespace `io.github.acme`, even an hour later. Do I have to wait longer? I'd prefer not to add another Gradle plugin. I can run curl from my laptop or add a step to the workflow. What's missing, and what happens after that until the artifact is on Maven Central?",
+      "criteria": [
+        {
+          "id": "manual-upload-call",
+          "text": "States that waiting will not help and that a POST to /manual/upload/defaultRepository/io.github.acme on the staging API host is needed for the deployment to appear in the Portal.",
+          "source": "https://central.sonatype.org/publish/publish-portal-ossrh-staging-api/"
+        },
+        {
+          "id": "same-ip",
+          "text": "States that this default-repository call must come from the same IP as the upload, so it belongs in the same CI job, or that from the laptop the repository key must be looked up (ip=any) and uploaded by key.",
+          "source": "https://central.sonatype.org/publish/publish-portal-ossrh-staging-api/"
+        },
+        {
+          "id": "auth-header",
+          "text": "Shows the call authenticated with an `Authorization: Bearer` header holding the base64 of the token's username:password.",
+          "source": "https://central.sonatype.org/publish/publish-portal-ossrh-staging-api/"
+        },
+        {
+          "id": "release-step",
+          "text": "States that by default (user_managed) the validated deployment must still be published manually in the Portal, or sets publishing_type=automatic to release it automatically.",
+          "source": "https://central.sonatype.org/publish/publish-portal-ossrh-staging-api/"
+        },
+        {
+          "id": "portal-token",
+          "text": "Confirms that the 401 came from using an OSSRH token and that a Central Portal user token is required.",
+          "source": "https://central.sonatype.org/publish/publish-portal-ossrh-staging-api/"
+        }
+      ]
+    },
+    {
+      "id": "holdout",
+      "prompt": "Maven project on central-publishing-maven-plugin 0.6.0. `mvn deploy` of version 2.1.0 ends in BUILD SUCCESS, but after a day the release still isn't on repo1.maven.org. I expected deploy to release it. An earlier attempt failed validation on the signatures; `gpg --edit-key` shows my primary key with usage SC plus an extra subkey with usage S. In the same project, deploying 2.2.0-SNAPSHOT doesn't work at all, although our namespace is verified. Once snapshots work, a partner wants to pin 2.2.0-SNAPSHOT for their pilot that runs for the next six months. What do I need to change, and is the partner's plan OK?",
+      "criteria": [
+        {
+          "id": "auto-publish",
+          "text": "Explains that autoPublish is false by default, so the deployment is only validated and must be published in the Portal or by setting autoPublish to true.",
+          "source": "https://central.sonatype.org/publish/publish-portal-maven/"
+        },
+        {
+          "id": "signing-subkey",
+          "text": "Identifies the signing subkey as the signature problem, because Central verifies only against the primary key, and says to sign with the primary key or delete/revoke the subkey.",
+          "source": "https://central.sonatype.org/publish/requirements/gpg/"
+        },
+        {
+          "id": "enable-snapshots",
+          "text": "Says snapshot publishing must be enabled for the namespace in the Central Portal.",
+          "source": "https://central.sonatype.org/publish/publish-portal-snapshots/"
+        },
+        {
+          "id": "plugin-version",
+          "text": "States that snapshots need central-publishing-maven-plugin 0.7.0 or later, so 0.6.0 must be upgraded.",
+          "source": "https://central.sonatype.org/publish/publish-portal-snapshots/"
+        },
+        {
+          "id": "snapshot-cleanup",
+          "text": "Advises against the partner's plan because Central snapshots are deleted after about 90 days, or recommends a proper release version for the pilot instead.",
+          "source": "https://central.sonatype.org/publish/publish-portal-snapshots/"
+        }
+      ]
+    }
+  ]
+}

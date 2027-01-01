@@ -1,104 +1,49 @@
-# Implementation, constant-time, optimization, and fault security
+# highctidh behavior, timing and faults
 
-## Implementation threshold
+Facts about highctidh come from the source and README at `v1.0.2026101300`. They were read, not executed. Upstream calls the library highly experimental and not security reviewed; see [SKILL.md](../SKILL.md).
 
-Prefer a pinned, reviewed implementation matching the exact construction and parameter set. From-scratch work requires ownership of:
+## API behavior
 
-- Finite-field arithmetic and canonical encoding.
-- Montgomery/supersingular curve operations.
-- Isogeny evaluation and kernel-point handling.
-- Class-group action algorithm and exponent schedule.
-- Full public-key validation.
-- Constant-time and fault analysis.
-- Parameter-generation evidence.
-- Target assembly/compiler dispatch and long-term maintenance.
+| Interface | Behavior to handle |
+|---|---|
+| C `public_key_from_bytes()` | Returns nothing and validates nothing |
+| C `validate()` | Rejects `A >= p`, `A = ±2` and curves that are not supersingular. Accepts `A = 0` |
+| C `csidh(out, in, priv)` | Validates `in`. On failure returns `false` and fills `out` with random bytes |
+| Python `public_key.frombytes()` | Validates and rejects all-zero keys, unless called with `validate=False` |
+| Python `csidh()` | Writes the result into its first argument. Upstream marks this API as experimental |
+| Python `dh()` | Returns SHAKE256 of the shared curve, as many bytes as a public key. No context or transcript is included |
+| Go `PublicKey.FromBytes()` | Validates and rejects all-zero keys with `ErrPublicKeyValidation` |
+| Go `NewPublicKey()`, `GroupAction()`, `DeriveSecret()`, `Blind()` | **Panic** on an invalid key. Use `FromBytes` for network input |
+| Go `DeriveSecret()` | Returns the raw shared curve, not a derived key |
 
-The original CSIDH implementation is proof-of-concept evidence. Historical CTIDH and later dCTIDH repositories are research implementations with specific hardware/toolchain assumptions; re-evaluate, do not inherit suitability.
+Randomness:
 
-## sina1777 hardware golden model
+- A failed system RNG terminates the process with `exit()`. A Go or Python host cannot recover from that.
+- The Windows RNG path says in its source: "DO NOT USE THIS FOR ANYTHING SERIOUS AT ALL". Upstream also calls Windows support "extremely experimental".
+- A custom RNG callback must write `int32_t` values in host byte order. HKDF output used directly gives different keys on big-endian machines. Use `csidh_private_withrng_bytes`, or `rng_bytes=` in Python, which read little-endian.
 
-At commit `770d2a198e109f30014af87ae38502f03c61203a`, `sina1777/CSIDH/SW` is useful only as the modified C golden model for that repository's RTL co-verification.
+## Build choices
 
-Before any use:
+- `HIGHCTIDH_PORTABLE=1` is the default and uses the fiat-crypto C backend. Python package installs are the exception: they use optimized code where possible. So C and Python on one machine may run different arithmetic.
+- `HIGHCTIDH_PORTABLE=0` selects the assembler backend. The README documents it for x86-64 only.
+- Native tuning is opt-in with `CC_MARCH=native`.
+- On musl, Go bindings for 1024 and 2048 need a larger stack at build time: `CGO_LDFLAGS=-Wl,-z,stack-size=0x1F40000`. On macOS the README gives `-Wl,-stack_size,0x1F40000`.
+- Upstream does not recommend the WebAssembly build for anything.
 
-1. Rebuild `p512` or `p1024` from source; ignore committed `libcsidh.so` and `main` binaries.
-2. Resolve license/provenance for the exact copied files; the inspected repository has no root license text.
-3. Remove or gate extensive `printf` diagnostics, hard-coded private exponent vectors, and private-key printing before secret-bearing tests.
-4. Treat the source as variable-time: inspected `SW/csidh.c` states it is “totally not constant-time” and branches on secret exponent/real-dummy decisions despite broader repository claims.
-5. Replace `-march=native -O3 -DNDEBUG` with an explicit reproducible target configuration and retain assertions/checks required by verification.
-6. Replace RNG helpers that exit the process on `/dev/urandom` failure with a caller-visible fail-closed interface for integration.
-7. Independently verify public-key validation, parameters, and vectors against the original construction/paper; `csidh()` couples validation and action rather than enforcing a typed validated-key boundary.
-8. Run software CT/fault tests and RTL simulation/synthesis/hardware side-channel tests separately. Golden-output agreement proves functional matching only.
+## Constant-time evidence
 
-## Constant-time inventory
+In `src/`, plain `make` only builds the library and `make test` runs the functional tests. Neither runs the timing check; use `make timecop` (or `make all`, which includes it). Upstream reports that it passes with gcc and `-O2 -fno-ivopts`, and **fails with `-O1` and with clang 21**. The compiler and flags therefore decide whether the property holds. Record both with any claim, and rerun the check on the exact build you ship.
 
-Inspect secret influence on:
+A pass covers the executed paths on that CPU. It says nothing about power, electromagnetic or fault attacks.
 
-- Exponent digit/sign and remaining-count decisions.
-- Choice of real versus dummy isogeny.
-- Prime/isogeny order and loop counts.
-- Kernel-point search and rejection.
-- Field/curve exceptional cases.
-- Table and array indices.
-- Conditional swaps/moves.
-- Random sampling retries.
-- Error, logging, and cleanup paths.
+When changing action code, look for secret influence on exponent signs and counts, the choice of real or dummy isogeny, isogeny order, loop counts, point rejection, table indices and error paths. Random sampling must keep the exact exponent distribution; a modulo reduction can bias it.
 
-Use constant-time field primitives, branchless conditional operations, fixed public schedules, or the exact selected algorithm's proven strategy. “Always perform an isogeny” is not enough when real/dummy behavior is distinguishable through faults, memory, or data flow.
+## Faults and dummy operations
 
-## Target evidence
+Implementations that hide work with dummy isogenies can leak when an attacker injects faults: a fault in a dummy step leaves the result correct, and a fault in a real step does not. Constant-time code does not prevent this. Related attacks exist without dummies, such as [disorientation faults in CSIDH](https://eprint.iacr.org/2022/1202).
 
-Pin:
+If physical access is in the threat model, prefer a dummy-free construction and test the exact target. A final recomputation check alone can be bypassed or can become the oracle.
 
-- Compiler/version and complete optimization/LTO flags.
-- CPU architecture/features and runtime dispatch.
-- ADX/vector/scalar assembly path.
-- Integer multiplication/division/shift timing.
-- Allocator, stack limits, OS, RNG, and exception/signal behavior.
-- Binary digest.
+## VeluSqrt
 
-Run functional and CT tools separately. Historical CTIDH documentation exposes `make timecop` as a separate target; a successful ordinary `make` does not execute it. Valgrind-style secret marking covers only supported instructions/platforms and does not prove power/EM/fault resistance.
-
-## Dummy-operation fault risk
-
-Implementations that balance secret-dependent work with dummy isogenies can be vulnerable when an attacker injects faults and observes whether a real or dummy step affected output/control flow. Review the exact schedule and fault model.
-
-Potential countermeasures require construction-specific evidence:
-
-- Dummy-free or uniform real-operation algorithms.
-- Randomized isogeny order/secret representation.
-- Redundant computation and consistency validation.
-- Infective/fail-closed response without a distinguishing oracle.
-- Hardware voltage/clock/glitch sensors and physical controls.
-- Limiting attacker access/rate and rotating secrets.
-
-Never add a final recomputation check and assume fault security; analyze coverage, bypass, output oracle, and induced-failure behavior.
-
-## Randomness
-
-Use a failure-reporting CSPRNG/approved DRBG for secret exponent generation, randomized schedules/blinding, validation randomness, and protocol nonces. Validate distribution/bounds exactly; modulo reduction or retry changes can bias exponents.
-
-Test entropy failure, process fork, VM snapshot/clone, concurrent key generation, and deterministic test hooks. Keep test seeds unreachable from production APIs.
-
-## Parameter generation
-
-Custom parameters are a separate cryptographic design task. Record generation script/version/seed, primality and factorization checks, small-prime list, bounds, base curve, validation compatibility, attack estimates, and independent reproduction. Exclude timestamps/random unrecorded state.
-
-Do not alter prime lists/exponent bounds to improve benchmarks while retaining a prior parameter name/security claim.
-
-## VeluSqrt and optimizations
-
-VeluSqrt reduces large-prime-degree isogeny work under specific formulas and preconditions. Before adoption:
-
-1. Pin paper/code revision and exact integrated path.
-2. Prove field/curve/kernel/degree preconditions for every call.
-3. Compare outputs to the baseline isogeny evaluation.
-4. Reassess constant-time memory/control flow and exceptional cases.
-5. Reassess fault behavior and intermediate validation.
-6. Benchmark end-to-end action, not isolated arithmetic only.
-
-Apply the same discipline to batching, SIMBA-style strategies, vectorization, ADX assembly, projective formulas, and alternate Elligator/kernel generation.
-
-## Diagnostics and secrets
-
-Never log exponent vectors, real/dummy decisions, kernel points, retry counts tied to secrets, action intermediates, or shared pre-key material. Treat timing traces and performance counters as sensitive during analysis. Scrub secrets with an optimization-resistant target primitive where the threat model requires it.
+Check the degree and kernel preconditions at every call, compare results with the plain isogeny formulas, and repeat the timing and fault review. Benchmark the whole action, because small degrees do not benefit.

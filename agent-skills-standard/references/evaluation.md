@@ -1,37 +1,23 @@
-# Agent Skills eval
+# Evaluate a skill
 
-Spec validation != activation/output proof.
+## Triggering
 
-## Trigger
+- Write 8–10 requests that should activate the skill and 8–10 similar ones that should not. Vary wording, detail and length, and include requests that never name the skill.
+- Hold some back. Edit the description with one set and choose the final version with the other.
+- Run each request at least three times, and fix the pass threshold before you look at results.
+- Count an activation only if `SKILL.md` was loaded.
+- After a miss, add the missing intent in general words. Never copy a test request into the description.
 
-- cases: 8-10 positive + 8-10 near-miss negative; vary phrasing/detail/explicitness/multistep context
-- fixed train set for edits; held-out validation selects result
-- >=3 runs/query; threshold chosen before results
-- observe actual `SKILL.md` load, not answer mention/correctness
-- positive miss => add general missing intent
-- negative hit => sharpen boundary
-- never copy eval wording into description
-- full loop: [description eval](https://agentskills.io/skill-creation/optimizing-descriptions)
+Method: [optimizing descriptions](https://agentskills.io/skill-creation/optimizing-descriptions).
 
 ## Output
 
-1. Same prompt/files/output/model/client/tool policy; fresh context.
-2. Compare with-skill vs no-skill or previous version.
-3. Assertions after first outputs: observable validity/behavior/count/boundary/error, not exact prose.
-4. Grade PASS only with cited output evidence.
-5. Record time/tokens if available; inspect traces for waste, retries, ignored directives, missing resource loads.
-6. Subjective quality => blind compare + concrete human feedback.
-7. Full method: [output eval](https://agentskills.io/skill-creation/evaluating-skills).
+- Compare with and without the skill, or old and new version. Keep the prompt, files, model, client and tools the same, and start each run with fresh context.
+- Test observable facts: a file, a decision, a number, a refused action. Do not test exact wording.
+- Require a quotation from the output for every pass.
+- Record tokens and time, and read traces for ignored instructions and files that were never opened.
+- For matters of taste, compare blind.
 
-## Client transitions
+One run is noisy. Repeat before acting on a small difference.
 
-ASSERT:
-1. valid package -> catalog
-2. matching prompt -> activate once
-3. referenced resource -> package-root resolution
-4. near miss -> no activation
-5. duplicate -> precedence+diagnostic
-6. invalid/untrusted -> no model context
-7. reload -> add/change/delete reflected
-
-Activation evidence required: tool call, trace event, loaded-source record, or equivalent.
+Method: [evaluating skills](https://agentskills.io/skill-creation/evaluating-skills).

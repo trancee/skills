@@ -1,0 +1,67 @@
+{
+  "skill": "kotlin-api-reference",
+  "cases": [
+    {
+      "id": "dev",
+      "prompt": "I'm bumping kotlinx-datetime from 0.6.1 to 0.9.1 in a JVM service and need to know exactly what happens to these calls, including what each should become and whether it is a compile error, a warning or a silent behaviour change:\n\n```kotlin\nimport kotlinx.datetime.*\n\nval now: Instant = Clock.System.now()\nval zone = TimeZone.of(user.zoneId)\nval start = LocalDateTime(2027, 3, 28, 2, 30).toInstant(zone)\ndb.save(zoneName = zone.toString())\n```\n\nOne of our third-party libraries was compiled against 0.6.1 and still exposes `kotlinx.datetime.Instant` in its public API. Can I pick some variant of 0.9.1 that keeps it working? Results must stay identical for existing users.",
+      "criteria": [
+        {
+          "id": "instant-moved",
+          "text": "States that `kotlinx.datetime.Instant` and `Clock` are no longer provided by the regular artifact and that the code should use `kotlin.time.Instant` and `kotlin.time.Clock`.",
+          "source": "https://github.com/Kotlin/kotlinx-datetime/blob/v0.9.1/README.md"
+        },
+        {
+          "id": "transition-handler",
+          "text": "States that `toInstant(zone)` without a transition handler is deprecated (warning, still compiles in 0.9.1) and that the replacement overload takes a `TransitionHandler` argument.",
+          "source": "https://github.com/Kotlin/kotlinx-datetime/blob/v0.9.1/core/common/src/TimeZone.kt"
+        },
+        {
+          "id": "preserve-behaviour",
+          "text": "Names `TransitionHandler.USE_OFFSET_BEFORE` as the handler that keeps the old result for nonexistent or ambiguous local times.",
+          "source": "https://github.com/Kotlin/kotlinx-datetime/blob/v0.9.1/core/common/src/TimeZone.kt"
+        },
+        {
+          "id": "tostring-break",
+          "text": "Warns that `TimeZone.toString()` no longer returns just the zone id, so the persisted value would silently change, and uses `zone.id` instead.",
+          "source": "https://github.com/Kotlin/kotlinx-datetime/releases/tag/v0.9.0"
+        },
+        {
+          "id": "no-compat-09",
+          "text": "Says there is no `-0.6.x-compat` artifact for 0.9.x (compatibility releases stop at 0.8.x), so the third-party library must be updated or the project must stay on an older compat release.",
+          "source": "https://github.com/Kotlin/kotlinx-datetime/blob/v0.9.1/README.md"
+        }
+      ]
+    },
+    {
+      "id": "holdout",
+      "prompt": "We're upgrading kotlinx-coroutines from 1.10.2 to 1.11.0 in a multiplatform library (JVM, JS, Wasm/JS). Please check these declarations against the 1.11.0 API and tell me what breaks, what only warns and what each should become:\n\n```kotlin\n// wasmJsMain\nfun load(): Promise<Profile> = scope.promise { repo.load() } // Profile is a plain data class\n// commonMain\nval d = currentCoroutineContext()[CoroutineDispatcher]\nscope.launch(SupervisorJob()) { sync() }\nval q = queries.debounce(300.milliseconds)\n// commonTest\n@Test fun t() = runTest(dispatchTimeoutMs = 5_000) { slowPath() }\n```\n\nA colleague says that `debounce` became stable once the Duration overload was added, so our `@OptIn` can go. Is that right?",
+      "criteria": [
+        {
+          "id": "promise-jsany",
+          "text": "States that on Wasm/JS the `promise` builder now requires a `JsAny` subtype, so returning a plain Kotlin data class no longer compiles and the value must be converted or wrapped (for example as a `JsReference`).",
+          "source": "https://github.com/Kotlin/kotlinx.coroutines/releases/tag/1.11.0"
+        },
+        {
+          "id": "dispatcher-key",
+          "text": "States that using `CoroutineDispatcher` as a context key is deprecated with a warning in 1.11.0, and replaces it with a `ContinuationInterceptor` lookup cast to `CoroutineDispatcher`.",
+          "source": "https://github.com/Kotlin/kotlinx.coroutines/blob/1.11.0/kotlinx-coroutines-core/common/src/CoroutineDispatcher.kt"
+        },
+        {
+          "id": "launch-job",
+          "text": "States that passing a `Job` to `launch` is now deprecated, because the passed job replaces the scope's job as parent and detaches the coroutine from the scope's cancellation.",
+          "source": "https://github.com/Kotlin/kotlinx.coroutines/blob/1.11.0/kotlinx-coroutines-core/common/src/Guidance.kt"
+        },
+        {
+          "id": "debounce-preview",
+          "text": "Rejects the colleague's claim: the Duration overload of `debounce` is still annotated `@FlowPreview` in 1.11.0, so the opt-in must stay.",
+          "source": "https://github.com/Kotlin/kotlinx.coroutines/blob/1.11.0/kotlinx-coroutines-core/common/src/flow/operators/Delay.kt"
+        },
+        {
+          "id": "runtest-timeout",
+          "text": "States that the `dispatchTimeoutMs` overload of `runTest` is an error in 1.11.0 and that the replacement `timeout` parameter is not equivalent, because it limits the whole test rather than idle time.",
+          "source": "https://github.com/Kotlin/kotlinx.coroutines/blob/1.11.0/kotlinx-coroutines-test/common/src/TestBuilders.kt"
+        }
+      ]
+    }
+  ]
+}

@@ -1,6 +1,6 @@
-# Dokka Maven and CLI
+# Maven and CLI
 
-Sources: [Maven guide](https://kotlinlang.org/docs/dokka-maven.html) and [CLI guide](https://kotlinlang.org/docs/dokka-cli.html).
+Sources: [Maven guide](https://kotlinlang.org/docs/dokka-maven.html), [CLI guide](https://kotlinlang.org/docs/dokka-cli.html).
 
 ## Maven
 
@@ -18,21 +18,17 @@ Sources: [Maven guide](https://kotlinlang.org/docs/dokka-maven.html) and [CLI gu
 </plugin>
 ```
 
-Run `./mvnw dokka:dokka`; default output is `target/dokka`. `dokka:javadoc` and `dokka:javadocJar` are experimental. Other formats require same-version entries under `dokkaPlugins`. Inspect the effective POM: plugin management alone does not execute a goal.
-
-Useful options include `moduleName`, `outputDir`, `failOnWarning`, `offlineMode`, `sourceDirectories`, `documentedVisibilities`, `reportUndocumented`, `suppressedFiles`, `includes`, `classpath`, `samples`, source/external links, and per-package options.
+`./mvnw dokka:dokka` writes to `target/dokka`. An entry under `pluginManagement` alone runs nothing. Other formats need an entry of the same version under `dokkaPlugins`. The Maven names of some options differ from Gradle, such as `outputDir`, `sourceDirectories`, `documentedVisibilities` and `suppressedFiles`.
 
 ## CLI
 
-Prefer Gradle/Maven when available: CLI requires complete manual source-set and plugin classpaths.
+Prefer Gradle or Maven. The CLI needs the source sets and the whole plugin classpath by hand.
 
-1. Download same-version `dokka-cli`, `dokka-base`, and `analysis-kotlin-symbols`; add HTML runtime dependencies named by the current CLI guide.
-2. Run `java -jar dokka-cli-<VERSION>.jar -help` and nested `-sourceSet -help` before composing flags.
-3. Supply `-pluginsClasspath`, `-sourceSet`, and `-outputDir` at minimum. The documented classpath/list separator is `;`.
-4. Prefer one JSON configuration argument for repeatable nontrivial runs.
-5. Add each output/plugin artifact and its dependencies at the exact Dokka version.
+- Get `dokka-cli`, `dokka-base` and `analysis-kotlin-symbols` in the same version, plus the HTML runtime dependencies that the CLI guide lists.
+- Lists and classpaths are separated by `;`, not `:`. Quote them in a shell.
+- `java -jar dokka-cli-<VERSION>.jar -help` lists the options, and `-sourceSet -help` the nested ones.
+- For more than a trivial run, pass one JSON file as the only argument:
 
-Minimal JSON shape:
 ```json
 {
   "outputDir": "./build/dokka/html",
@@ -44,4 +40,4 @@ Minimal JSON shape:
 }
 ```
 
-Resolve real filenames and HTML dependencies from the live guide; never use placeholder jars in execution.
+The jar names are placeholders, and the HTML dependencies are missing here.

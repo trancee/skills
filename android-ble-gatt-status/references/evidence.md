@@ -1,24 +1,19 @@
-# Evidence ladder
+# Evidence for a GATT failure
 
-## App timeline
+Work down the layers until one explains the failure.
 
-Record monotonic nanoseconds/milliseconds, attempt ID, connection epoch, callback GATT identity hash, redacted device pseudonym, event, decimal/hex status, state, submission result, elapsed time, retry decision, permission/adapter/bond/process state, scan age/RSSI/connectable flag, and queue depth. Do not log MAC/name/payload secrets.
+1. **App timeline.** Monotonic time, attempt ID, GATT identity hash, event, status in decimal and hex, state, elapsed time, retry decision. Add permission, adapter, bond and process state, and the age, RSSI and connectable flag of the scan result. Use a per-session pseudonym instead of the address or name.
+2. **Android.** Bluetooth logcat tags, `adb shell dumpsys bluetooth_manager`, a bugreport, the exact build fingerprint, and `ApplicationExitInfo` if the process died.
+3. **Controller.** Enable the HCI snoop log in developer options, then restart Bluetooth. Match by time: create connection, command status, connection complete, encryption, disconnect reason. A missing create-connection command means the request never reached the radio.
+4. **Air or peer.** A sniffer, or the peripheral's own log: was it advertising as connectable, at its connection limit, restarting, or missing the bond?
 
-## Android system
+## What each claim needs
 
-Capture targeted logcat Bluetooth/GATT/controller tags, `adb shell dumpsys bluetooth_manager`, AppOps/permission state, bugreport, and `ApplicationExitInfo` for process death. Record exact Android build fingerprint/device/OEM and app target/compile version.
+| Claim | Evidence |
+|---|---|
+| App bug | A state violation precedes the failure, and fixing it removes the failure over repeated runs |
+| Peer or radio | HCI or peer log shows the rejection, timeout or disconnect, and controls agree |
+| Android or OEM | A minimal app reproduces it on that build but not on controls, with a bugreport and HCI log |
+| Unknown | Only an opaque status, or controls that disagree |
 
-## Controller/air
-
-Enable Bluetooth HCI snoop through supported developer settings/test setup. Correlate LE Create Connection/extended command, command status, connection complete/enhanced connection complete, authentication/encryption, disconnect complete, and reason codes by time. Use an over-air sniffer when controller logs cannot prove advertisements/interference/peer response.
-
-## Peer
-
-Capture peripheral advertising/connectability, connection limit, firmware logs, reset reason, security/bond database, and disconnect behavior. A known-good peer/app control narrows but does not by itself prove root cause.
-
-## Causal bar
-
-- app cause: deterministic app-state violation precedes failure and fixing it removes failure across controlled repeats
-- peer/RF/controller cause: lower-layer/peer evidence identifies rejection/timeout/disconnect and controls agree
-- platform/OEM cause: minimal app reproduces specifically on device/build with controls and bugreport/HCI evidence
-- unknown: only opaque app status or inconsistent controls exist
+Capture state before and after a Bluetooth toggle, reboot or reinstall. Recovery alone does not show the cause.

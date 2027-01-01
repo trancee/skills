@@ -4,15 +4,15 @@
   "rules": [],
   "fingerprints": [
     {
-      "hash": "sha256:319937bd0961f1307953f0315b4c709e9e50e6927dbbaa38dea1a895ac56ecfc",
+      "hash": "sha256:afc47d5e9ed1edf16d01a70fea4d2ba842129abd80e02418e51389c6b4f95aac",
       "rule_id": "LP3",
       "file": "SKILL.md",
       "reason": "The inspector reads project dependency declarations; normal tool approvals still apply."
     },
     {
-      "hash": "sha256:c31d8c48368cc11857d8df755e8a466a9bc727a08464d326798295cf43885b2e",
+      "hash": "sha256:e0fd653c28abf248b8cece82747001e73b272e0c0437848e41d314f13eef01f7",
       "rule_id": "E1",
-      "file": "references/catalog.md",
+      "file": "SKILL.md",
       "reason": "Public Ktor API documentation link; no project data is sent."
     },
     {

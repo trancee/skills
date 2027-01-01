@@ -1,6 +1,6 @@
 # Platform and runtime troubleshooting
 
-Read the [cross-compilation guide](https://gobley.dev/docs/cross-compilation-tips) for the failing platform; historical version examples are not current toolchain recommendations. Preserve the original failure, effective target triple, compiler/linker invocation, selected binary, and runtime architecture before changes.
+Read the [cross-compilation guide](https://gobley.dev/docs/cross-compilation-tips) for the failing platform; historical version examples are not current toolchain recommendations.
 
 ## Rust target or linker unavailable
 
@@ -57,5 +57,3 @@ Preserve exported UniFFI symbols and debug-symbol artifacts. Prefer letting AGP 
 - Crate metadata absent -> correct library target and scaffolding; Kotlin package rename does not repair missing Rust metadata.
 - JVM tests pass, published consumer fails -> inspect runtime classifier JARs, native entries, dependent libraries, and consumer Rust plugin. Avoid relying on `jna.library.path` to hide an incomplete published artifact.
 - JS/Wasm compile succeeds then calls throw -> stubs are compile-time compatibility only; no working UniFFI implementation is supplied.
-- Closed object/callback races -> correct ownership, reference lifetime, synchronization, and cancellation at the API boundary; regenerated code is not the fix.
-- Disk exhaustion -> measure Cargo/Gradle output and prune only owned disposable outputs after dependent processes finish. Avoid the upstream guide's blanket deletion of global Gradle caches as a default repair.
