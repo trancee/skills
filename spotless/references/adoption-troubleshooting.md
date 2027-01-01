@@ -2,39 +2,26 @@
 
 ## Ratchet
 
-`ratchetFrom("origin/main")` / `<ratchetFrom>origin/main</ratchetFrom>` restricts formatting to files changed since a stable ref. Prefer a remote branch or tag. `HEAD` makes a misformatted commit immediately canonical. CI shallow clones must fetch the ref/history before check.
+`ratchetFrom("origin/main")` or `<ratchetFrom>origin/main</ratchetFrom>` checks only files changed since that ref. Shallow CI clones do not have it, so fetch the ref with enough history. Do not fall back to `HEAD`.
 
-Choose one adoption strategy:
-- whole tree: one isolated mechanical formatting change, then enforce all targets
-- ratchet: enforce changed files now, move/refine the stable baseline deliberately
-
-Do not mix a repository-wide apply with semantic edits.
+Choose either one repository-wide formatting commit or a ratchet. Do not mix a repository-wide apply with code changes.
 
 ## Line endings and encoding
 
-Define repository line endings in `.gitattributes` and use `GIT_ATTRIBUTES_FAST_ALLSAME` to follow it by default. Keep Spotless's encoding check enabled and its default UTF-8 encoding unless the repository documents another encoding. On a mismatch, identify the affected file's actual encoding: transcode it to the repository's required encoding, or correct the Spotless format's encoding setting if it disagrees with that policy.
+Spotless follows `.gitattributes` by default (`GIT_ATTRIBUTES_FAST_ALLSAME`) and assumes UTF-8. Fix line endings in `.gitattributes`, not with a Spotless override. On an encoding error, find the file's real encoding, then convert the file or correct the setting.
 
-## Idempotence
+## Check fails after apply
 
-A valid formatter satisfies `F(F(input)) == F(input)`. Spotless padded-cell handling detects convergence/cycles and chooses canonical output; divergence stops after bounded attempts. If apply and check disagree:
-1. run one format-specific apply
-2. capture each successive result
-3. remove steps from the end until stable
-4. identify the first conflicting pair/config
-5. fix or pin the formatter; keep narrow evidence if exclusion is unavoidable
+The steps are not idempotent: formatting the output again changes it. Spotless handles formatters that settle or cycle, but stops after a limited number of attempts if they keep diverging. Run one format on its own, remove steps from the end until it is stable, then fix or reorder the last pair.
 
-## Lints and suppressions
+## Lints
 
-Formatter steps can emit non-fixable lints. Fix source first. Gradle uses `suppressLintsFor`; Maven uses `lintSuppressions`. Match path, step, and short code narrowly. `ignoreErrorForStep`, `ignoreErrorForPath`, broad wildcards, `enforceCheck(false)`, and skip properties weaken enforcement; require explicit policy rationale.
+Some steps report problems that `apply` cannot fix. Fix the source first. To suppress one, match path, step and code narrowly with `suppressLintsFor` (Gradle) or `lintSuppressions` (Maven). `ignoreErrorForStep`, `ignoreErrorForPath`, `enforceCheck(false)` and skip properties hide real failures.
 
-## Dependency/tool failures
+## Targets and tools
 
-- npm steps: verify Node/npm version, package versions, lock/config paths, proxy, and parser selection
-- Eclipse/P2: prefer versions with embedded lockfiles; verify cache directory/proxy and parallel resolution
-- native command: verify executable path, permissions, stdin/stdout contract, version, and locale
-- Java formatter: align build JVM, source syntax, and formatter version; Java 25 module imports require current supporting formatter
-- Biome formats no files: check Biome config excludes and use a Spotless-specific config extending project config when needed
-
-## Target mismatch
-
-Inspect resolved targets, excludes, module ownership, source-set inference, generated directories, and case-sensitive paths. Android and Gradle-plugin Java sources need explicit Gradle targets. Maven generic formats and languages without conventional roots need explicit includes.
+- Biome formats nothing: its own config may exclude the files. Give Spotless a separate Biome config that extends the project's.
+- Eclipse formatter cannot resolve P2 dependencies: prefer an Eclipse version with an embedded lockfile, which avoids the P2 query.
+- A native command must read source on stdin and write only formatted source to stdout. Log output on stdout ends up in the file.
+- Java 25 `import module` needs google-java-format 1.30.0 or later.
+- A file that does not parse fails the check. Fix it, or exclude it narrowly with a reason.

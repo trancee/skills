@@ -1,35 +1,28 @@
-# ACVP/ACVTS
+# Live ACVTS sessions
 
-## Environment
+- **Demo** is free practice. Data can disappear, and results give no certificate.
+- **Production** is open only to accredited labs (NVLAP CST, or 17ACVT scope). See the [access procedure](https://csrc.nist.gov/projects/cryptographic-algorithm-validation-program/how-to-access-acvts).
 
-- Demo: free practice; semi-volatile; no certificate
-- Production: certificate path; NVLAP CST/17ACVT lab only
-- access: [procedure](https://csrc.nist.gov/projects/cryptographic-algorithm-validation-program/how-to-access-acvts)
-- secrets (`key`,`cert`,`JWT`,`credential`) never repo/argv/chat/log
-
-## Specs
-
-READ [base protocol](https://pages.nist.gov/ACVP/draft-fussell-acvp-spec.html), [supported algorithms](https://pages.nist.gov/ACVP/#supported), exact algorithm spec, [prerequisites](https://csrc.nist.gov/projects/cryptographic-algorithm-validation-program/prerequisites). Implement exact algorithm/revision/mode/capability/test/request/response schema.
-
-Demo/Production protocol = `1.0`. NIST-hosted `draft-ietf-acvp-spec-01` (2026-12-16 build) is work in progress. Protocol version, draft identifier, and algorithm revision are independent; take the algorithm revision from the current supported index.
-
-Hierarchy: session -> vector set `vsId` -> group `tgId` -> case `tcId`. Preserve IDs. Unknown revision/mode/type/group/case field => FAIL CLOSED.
+Both use protocol 1.0, described in the [base protocol](https://pages.nist.gov/ACVP/draft-fussell-acvp-spec.html). Despite its URL, the page is titled `draft-ietf-acvp-spec-01` and is a NIST-hosted work in progress, not an IETF standard. Protocol version, draft name and algorithm revision are three separate things.
 
 ## Exchange
 
-1. AUTH per live protocol/server.
-2. REGISTER implemented capability+prereqs only.
-3. CREATE session; fetch all vector-set URLs.
-4. GET `/testSessions/{session}/vectorSets/{vectorSet}`.
-5. EXECUTE every group/case at real implementation boundary.
-6. BUILD algorithm-specific response with same ID hierarchy.
-7. POST `/testSessions/{session}/vectorSets/{vectorSet}/results`.
-8. GET session disposition; diagnose by IDs. Per-set diagnostics are sample-only.
-9. Complete all sets+prereqs before certificate work.
+1. Log in, and register only capabilities you implement, with their prerequisites.
+2. Create a session and fetch each vector set: `GET /testSessions/{session}/vectorSets/{vectorSet}`.
+3. Run every case with the local implementation. The server creates and grades vectors; it never runs your code.
+4. Send one response per `vsId`, with the same ID hierarchy: `POST /testSessions/{session}/vectorSets/{vectorSet}/results`.
+5. Read the session's disposition.
 
-Invariant: one request+response per `vsId`; no merge/schema reuse across revisions.
-MCT may require `resultsArray`; DRBG/KAS ordered multistep data. Never assume generic `{tcId,result}`.
-Sample-only GET suffixes at the vector-set URL: `/expected`, `/results` (failing cases can include `expected`/`provided` after `showExpected:true`), `/internalProjection` (server definition, not the prompt). Non-sample: submit results and use session disposition; no dependency on sample-only data.
-Server generates+grades vectors; client executes local crypto.
+Response shapes differ per algorithm. MCT returns `resultsArray`, and DRBG and KAS use ordered steps, so do not assume `{tcId, result}`.
 
-RECORD environment, protocol, algorithm/revision/mode, capabilities, session/set IDs, client+implementation versions, dispositions, prereqs. Redact sensitive identifiers/material.
+## Diagnostics for sample sessions only
+
+With `isSample: true`, the vector-set URL also offers:
+
+- `/expected`: the correct answers.
+- `/results`: failing cases. Send `showExpected: true` with the submission to see expected and provided values.
+- `/internalProjection`: the server's own definition, not the prompt.
+
+These do not exist for a non-sample session. Do not build a client that needs them.
+
+Client keys, certificates, JWTs and login seeds are secrets. Redact them, and remember that saved session files contain a JWT.

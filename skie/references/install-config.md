@@ -1,20 +1,4 @@
-# SKIE install/config
-
-## Placement/repositories
-
-Apply `co.touchlab.skie` only in KMP modules creating Xcode frameworks (`framework {}` or `kotlin("native.cocoapods")`). All declarations exported into that framework, including exported dependencies, are processed.
-
-Plugin published to Maven Central. If plugin resolution lacks it:
-```kotlin
-pluginManagement {
-    repositories {
-        google()
-        mavenCentral()
-        gradlePluginPortal()
-    }
-}
-```
-Use current version from [Installation](https://skie.touchlab.co/Installation)+[changelog](https://skie.touchlab.co/category/changelog).
+# SKIE configuration
 
 ## Rule precedence
 
@@ -28,37 +12,37 @@ skie {
     }
 }
 ```
-`group` argument=fully-qualified-name prefix, not exact class selector. Last matching value wins. Add a later narrower group to undo accidental prefix matches.
+The `group` argument is a prefix of the fully qualified name, not an exact class name. The last matching value wins, so add a later, narrower group to undo an accidental match.
 
-Annotation config overrides Gradle config by default. `group("prefix", overridesAnnotations = true)` reverses that precedence for matching declarations.
+Annotations override Gradle rules unless the group uses `group("prefix", overridesAnnotations = true)`.
 
-Owned declaration annotation example:
+Annotate your own declarations:
 ```kotlin
 import co.touchlab.skie.configuration.annotations.FlowInterop
 
 @FlowInterop.Enabled
 fun values(): Flow<Int> = flowOf(1)
 ```
-Add matching version where annotations compile:
+The annotations are a separate artifact with the same version as the plugin:
 ```kotlin
 commonMain.dependencies {
     implementation("co.touchlab.skie:configuration-annotations:<SKIE_VERSION>")
 }
 ```
-Dependencies/exported external code require Gradle config.
+Declarations from dependencies can only be configured with Gradle rules.
 
-SKIE 0.10.15 also accepts FlowInterop configuration annotations on constructors; inspect constructor/property ownership before applying a broad Gradle group. [Versioned changelog](https://skie.touchlab.co/changelog/0.10.15).
+Since [0.10.15](https://skie.touchlab.co/changelog/0.10.15), FlowInterop annotations also work on constructors.
 
 ## Feature switches
 
-Defaults at SKIE 0.10.14 snapshot:
+Defaults (read at 0.10.14):
 - `EnumInterop.Enabled(true)`; `LegacyCaseName(false)`
 - `SealedInterop.Enabled(true)`; `ExportEntireHierarchy(true)`
 - `FunctionInterop.FileScopeConversion.Enabled(true)`; `LegacyName(false)`
-- `features.coroutinesInterop=true`; prerequisite only
+- `features.coroutinesInterop=true`; required by the two features below
 - `SuspendInterop.Enabled(true)`
 - `FlowInterop.Enabled(true)`
-- `DefaultArgumentInterop.Enabled(false)`; max default args=5
+- `DefaultArgumentInterop.Enabled(false)`; at most 5 default arguments
 
 Disable entire plugin without deleting config:
 ```kotlin
@@ -67,19 +51,19 @@ skie { isEnabled.set(false) }
 
 ## Analytics
 
-Upload off, local JSON retained:
+Stop the upload but keep the local JSON:
 ```kotlin
 skie { analytics { disableUpload.set(true) } }
 ```
-Capture+upload off:
+Stop capture and upload:
 ```kotlin
 skie { analytics { enabled.set(false) } }
 ```
-With upload disabled, inspect `build/skie/<framework>/<architecture>/analytics` after link task. Fine-grained flags: `additionalConfigurationFlags`, `suppressedConfigurationFlags`; read [Analytics](https://skie.touchlab.co/Analytics).
+The local files are in `build/skie/<framework>/<architecture>/analytics` after the link task. Single flags: `additionalConfigurationFlags`, `suppressedConfigurationFlags`; read [Analytics](https://skie.touchlab.co/Analytics).
 
 ## Distributable framework
 
-Default framework is non-distributable. Binary distribution to other machines:
+The default framework works only on the machine that built it. For binary distribution:
 ```kotlin
 skie { build { produceDistributableFramework() } }
 ```

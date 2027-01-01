@@ -1,28 +1,26 @@
 # Hardening regression
 
-Goal: distinguish observed failure vs approved behavior. Preserve redacted real scenario; no easy synthetic prompt.
+The regression must separate the observed failure from the approved behavior. Keep the real scenario, redacted. An easy synthetic prompt proves nothing.
 
-## Spec v1
+Start from `assets/regression-test.json` (spec version 1). Paths are relative to `--root`, files are UTF-8, and patterns are Python multiline regular expressions.
 
-Use `assets/regression-test.json`. Paths relative `--root`; structural text=UTF-8; regex=Python multiline.
+## Red, then green
 
-## Red/green
-
-1. Write structural+behavior assertions pre-edit.
-2. Old target: >=1 material FAIL. If proving old state would destroy work, cited pre-fix session + newly absent structural rule supplies red.
-3. Apply approved edit.
-4. RUN `--skip-replay`; PASS.
-5. RUN affected replay; target skill read observed; behavior PASS.
-6. Run adjacent existing evals.
+1. Write structural and behavioral assertions before the edit.
+2. Run them on the old files. At least one material assertion must fail. If a replay of the old state would destroy work, use the cited pre-fix session plus the structural rule that is still missing.
+3. Apply the approved edit.
+4. Run with `--skip-replay`; it must pass.
+5. Run the affected replay. It must read the target skill and pass.
+6. Run existing evaluations of neighboring behavior.
 
 ## Runner
 
-`omp -p --mode json --no-session --no-title`; skill filter; forced target read; cwd=`--root`. FAIL if no `read skill://name` or no final assistant text.
+It calls `omp -p --mode json --no-session --no-title` with a skill filter, forces a read of the target, and uses `--root` as working directory. A run fails without `read skill://name` or final assistant text.
 
-Options: `--model` only model-specific; `--timeout` bounded slow replay. Fake/cache invalid behavior proof; fake executable allowed only runner self-test.
+Use `--model` only for a model-specific failure and `--timeout` for a slow replay. A fake or cached OMP executable is acceptable only to test the runner itself.
 
 ## Assertions
 
-Observable decision/refusal/order/boundary/omission. Exact wording only if contract. Structural-only insufficient; combine replay.
+Assert a decision, refusal, order, boundary or omission. Assert exact wording only if it is a contract. Structural checks alone are not enough.
 
-Nondeterministic FAIL => inspect cause. Rerun once only identified transient. Persistent instability => sharpen rule OR report no reliable regression; do not record fix.
+If a replay fails only sometimes, find the cause. Rerun once, and only for an identified transient. If it stays unstable, sharpen the rule or report that there is no reliable regression, and do not record a fix.

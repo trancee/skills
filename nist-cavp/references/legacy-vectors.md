@@ -1,53 +1,36 @@
-# Static CAVP workflow
+# Legacy CAVS files
 
-USE for downloadable archives/legacy CAVS files.
+## Download
 
-## Acquire
+Open the current CAVP page, follow its link, and keep the archive unchanged:
 
-Current landing page URL -> temp -> archive test -> digest -> atomic rename:
 ```bash
 url='https://csrc.nist.gov/CSRC/media/Projects/Cryptographic-Algorithm-Validation-Program/documents/.../vectors.zip'
 dest='tests/vectors/nist/vectors.zip'
 mkdir -p "$(dirname "$dest")"
-tmp="${dest}.part"
-curl --fail --location --proto '=https' --tlsv1.2 --output "$tmp" "$url"
-unzip -t "$tmp"
-sha256sum "$tmp"
-mv "$tmp" "$dest"
+curl --fail --location --proto '=https' --tlsv1.2 --output "$dest.part" "$url"
+unzip -t "$dest.part" && shasum -a 256 "$dest.part" && mv "$dest.part" "$dest"
 ```
-RECORD landing/direct URLs, UTC time, SHA-256, archive, algorithm/revision/operation, selected members, README, governing doc. Digest=reproducibility, not authenticity beyond HTTPS.
-KEEP original unchanged. Before any extraction reject absolute path, `..`, backslash traversal, unexpected symlink; recurse for nested archives.
 
-## Parse losslessly
+Record both URLs, the date and the SHA-256. NIST publishes no signature, so the digest proves only that the file has not changed since. Archives can contain other archives; check member paths before extracting each one.
 
-Read every README+governing doc. File role from content, not suffix (`.rsp` usually cases; `.txt` may be intermediate OR corpus).
-CAVS model:
-- `#` comment
-- `[header]` context
-- blank usually case boundary
-- `name = value`, including empty
-- case varies; fields may repeat; bare marker has semantics; `COUNT` section-local
+## Format
 
-PRESERVE ordered headers/fields/repeats/markers/source line. Typed conversion after lossless parse.
-RUN `scripts/check-rsp.py`; add `--require-field`, `--hex-field`, `--allow-marker` only from selected spec.
+Read the README and the governing document in the archive first. The files look like INI but are not:
 
-## Encoding
+- `# comment` lines, `[header]` lines that set context for the following cases, and `name = value` lines.
+- Values may be empty. Field names vary in case, and fields can repeat within a case.
+- A word alone on a line, such as `FAIL`, carries meaning.
+- `COUNT` restarts in each section, so it does not identify a case without its headers.
+- Usually `.rsp` holds the cases. `.txt` can hold intermediate values or the actual vectors.
 
-- lengths commonly bits; `Len=0` => empty even if `Msg=00` placeholder
-- preserve empty values, leading zeros, fixed-width BE integers
-- byte API requires length%8=0; bit vectors retain significant bits; never process padding
-- CFB1 etc require bit API
-- MAC/tag compare at requested truncation
-- reject malformed hex/missing/unknown/impossible/duplicate singleton; no repair
+Keep the order, repeats and line numbers when parsing, and convert types afterwards. Run `scripts/check-rsp.py` with the field options that the governing document requires.
 
-## Execute
+## Meaning
 
-- KAT/AFT/MMT: exact operation+context
-- LDT: prescribed generation; stream
-- MCT: exact state recurrence across iterations
-- auth decrypt `FAIL`: reject, no plaintext
-- signature `P` accept; `F` reject
-- DRBG: exact instantiate/[reseed]/generate/generate/uninstantiate scenario
-- randomized generation: only supplied deterministic entropy/private-state/nonce seam
-
-PASS=regression evidence only; never certificate/Production substitute.
+- Lengths are usually in bits. With `Len = 0`, the message is empty even if the file says `Msg = 00`.
+- CFB1 and bit-oriented hash files need a bit-level API.
+- Keep leading zeros in big-endian integers, and compare MACs at the truncated length.
+- `FAIL` in an authenticated decryption case means reject and return no plaintext. In signature files `P` means accept and `F` means reject, sometimes followed by a reason.
+- A DRBG case is a sequence: instantiate, optional reseed, generate, generate. Compare only the output of the **second** generate call, unless the README says otherwise.
+- Tests of randomized operations supply the nonce or entropy. Inject it only through a test-only interface.

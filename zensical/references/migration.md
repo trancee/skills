@@ -1,46 +1,54 @@
 # MkDocs and Material migration
 
-## Inventory before cutover
+Zensical reads `mkdocs.yml`, so both tools can build the same project. Keep the MkDocs deployment until the output matches, and write settings in YAML until then. Moving to TOML is optional.
 
-1. RECORD original MkDocs/Material versions, configuration, plugin list/options, hooks, Python Markdown extensions, generated API pages, macros, CSS/JS, template overrides, URL layout, CI/deployment and environment-derived settings.
-2. BUILD a representative baseline with the repository's existing MkDocs command and dependencies. Keep production unchanged during evaluation. Run Zensical against the existing YAML with `zensical build -f mkdocs.yml --strict`; preserve paths and outputs separately in disposable copies when comparing artifacts.
-3. COMPARE home/deep pages, navigation, headings/anchors, cross-page references, search results, API docs, generated pages, scripts, custom templates, redirects, downloads and canonical URLs. A successful build is not evidence that a plugin still functions.
-
-Source: [official reversible migration](https://zensical.org/docs/compatibility/mkdocs/migration/).
-
-## Audit compatibility explicitly
-
-| Boundary | Required decision |
-| --- | --- |
-| mkdocs.yml | Supported; TOML conversion is optional, not required for adoption. |
-| hooks | Unsupported; replace with a separately invoked generation step or a verified supported mechanism before cutover. |
-| Arbitrary MkDocs plugin | Not imported/run. Unsupported plugin config is silently ignored. Inventory every dependency and prove replacement behavior. |
-| Supported plugin unknown option | Configuration error. Documented ignored settings are silently ignored without value validation or warnings. |
-| MiniJinja theme template | No arbitrary Python calls; use supported filters/tests or a real supported customization. |
-| MkDocs CLI flags/commands | No --theme, --site-dir, --use-directory-urls, gh-deploy or get-deps. Move settings into config; use explicit publishing/dependency management. |
-
-1. READ the current [plugin matrix](https://zensical.org/docs/compatibility/mkdocs/plugins/) for **each configured plugin**, not a remembered list. Native rewrites accept familiar configuration but do not expose the MkDocs plugin API.
-2. Examples available in the 0.0.74 baseline include search, tags, redirects, minify, offline, awesome-nav, autorefs, blog, macros and API-generation replacements. Install mkdocstrings-python for Python API handlers, and `markdown-exec[ansi]` only when execution is required. Most native replacements need no original plugin package.
-3. CHECK installed-release evidence when docs lag: v0.0.74 added optimize support, now listed in the current matrix. Retain the [release](https://github.com/zensical/zensical/releases/tag/v0.0.74) and [pinned implementation](https://github.com/zensical/zensical/blob/1b51ddc27903c947fbcb807f6d1337d17930c0fc/crates/zensical/src/compat/mkdocs/plugin/optimize.rs) as historical evidence; verify requested options/output rather than inferring blanket compatibility. The current matrix documents meta-descriptions since 0.1.1. For llmstxt preprocessing, the [0.1.2 release](https://github.com/zensical/zensical/releases/tag/v0.1.2) adds support and supersedes the matrix's stale claim that preprocess is ignored; inspect the linked implementation change before configuring a callable, then verify generated Markdown.
-4. For gen-files, use a supported autoapi/api-autonav path for API generation or invoke the existing generator separately before build. The documented uvx mkdocs-gen-files workaround requires mkdocs.yml, not zensical.toml. Retain generated-file ownership and validation in CI.
-5. For macros, distinguish Markdown Jinja/Python execution from MiniJinja HTML templates: supported macro modules can execute Python, but only define_env is automatically called, environments are per-page, and page/context APIs differ. Verify required variable lifetime, hooks and missing values; do not suppress macro errors with empty output.
-6. For notebooks, [0.1.7](https://github.com/zensical/zensical/releases/tag/v0.1.7) natively handles `mkdocs-jupyter` config; install `nbconvert` and `jupytext` in the site environment, not the original MkDocs plugin. `execute` defaults to false (saved outputs); choose narrow `include` patterns and inspect rendered HTML for private outputs. If execution is required, review notebook code and dependencies, install the matching kernel (`ipykernel` for Python), and run in an isolated environment without production secrets. Set `allow_errors = false` if a notebook error must fail the build, and prove that behavior with an intentionally failing disposable notebook.
-
-Sources: [supported/ignored plugins and installation caveats](https://zensical.org/docs/compatibility/mkdocs/plugins/), [Markdown compatibility](https://zensical.org/docs/compatibility/markdown/python-markdown/).
-
-## Preserve customization and URLs
-
-1. SELECT classic theme during Material migration:
-
-```yaml
-theme:
-  variant: classic
+```sh
+zensical build -f mkdocs.yml --strict
 ```
 
-2. COMPARE overrides with Material 9.6.18 or later templates, which were adapted for MiniJinja. Replace unsupported Python function calls with supported filters/tests only when behavior is preserved. Validate every overridden block; avoid reinstalling arbitrary Python plugins as a false template fix.
-3. PRESERVE docs_dir, site_dir, use_directory_urls, nav, source links and deployment prefix. During dual-builder evaluation, use YAML examples so the same config remains readable by MkDocs. Move to TOML only as an intentional later configuration cutover, not a second drifting owner.
-4. SWITCH local/CI commands and publishing only after every required plugin/content/customization/URL case passes. Remove obsolete dependencies/settings only when no retained path uses them; keep dual builders solely if that evaluation/rollback contract was requested.
+Compare deep pages, anchors, navigation, search, API pages, redirects, scripts and canonical URLs. Source: [migration guide](https://zensical.org/docs/compatibility/mkdocs/migration/).
 
-Completion: all configured plugins/hooks/templates are classified and every required output is observed in Zensical; unsupported essential functionality remains a named prerequisite, not a silently narrowed migration.
+## What does not carry over
 
-Source: [migration and template differences](https://zensical.org/docs/compatibility/mkdocs/migration/).
+- `hooks` are unsupported. Run that step before the build.
+- MkDocs plugins are never imported. Zensical reimplements some, and ignores the rest without a message.
+- An unknown setting of a supported plugin is a config error. A setting listed as ignored is not.
+- There is no `--theme`, `--site-dir`, `--use-directory-urls`, `gh-deploy` or `get-deps`.
+- Set `theme.variant: classic` to keep Material's look and existing CSS.
+- Template overrides should be based on Material 9.6.18 or later, which was adapted to MiniJinja.
+
+## Plugins
+
+Look up every configured plugin in the [plugin matrix](https://zensical.org/docs/compatibility/mkdocs/plugins/). Traps in it:
+
+- **Several instances in TOML** need `[[project.plugins]]` arrays, and then every plugin must be in that array.
+- **Package name as key:** `mkdocs-jupyter`, `mkdocs-autoapi`, `mkdocs-audio`, `mkdocs-nav-weight`.
+- **macros:** `on_error_fail` is false by default, so the error text lands in the page and the build passes. Each page gets a new environment, so counters reset. Only `define_env` is called. Missing `include_yaml` files are ignored.
+- **include-markdown:** `start`, `end`, `heading_offset`, `rewrite_relative_urls` and other per-tag arguments are ignored. Globs are unsupported.
+- **awesome-nav:** no extended globs, and `not_in_nav` does not apply to its navigation.
+- **git dates, authors, RSS:** a shallow clone gives wrong or missing data. Fetch the full history in CI.
+- **rss `match_path`:** Rust regex, without lookaround or backreferences.
+- **search:** only `enabled` and `separator` have an effect. The language comes from `theme.language`.
+- **table-reader:** arguments must be Python literals, and files must be inside the project.
+- **optimize:** PNG files need `pngquant` on `PATH`.
+- **privacy:** `assets_fetch_dir` must be a relative path inside `site_dir`. The first build downloads everything again.
+- **llmstxt `preprocess`:** the callable gets an HTML string, not a BeautifulSoup object.
+- **mkdocstrings:** install `mkdocstrings-python`. Sources outside the project are not watched.
+- **markdown-exec:** install `markdown-exec[ansi]`.
+- **mike:** needs Zensical's compatible fork.
+- **blog:** no custom Python callables.
+- **minify:** handles only the files listed in `js_files` and `css_files`.
+- **autoapi, api-autonav:** skip symlinks.
+- **gen-files:** unsupported. Use one of the API plugins, or run the generator before the build. The documented `uvx mkdocs-gen-files` workaround needs `mkdocs.yml`.
+
+## Notebooks (0.1.7+)
+
+```sh
+pip install "nbconvert>=7.2.9,<8" "jupytext>=1.13.8,<2"
+pip install "ipykernel>=6,<8"   # only to execute notebooks
+```
+
+- The default `include` is `*.py`, `*.ipynb` and `*.md`, so Python files under `docs/` become pages. Narrow it.
+- `execute` is false, so saved outputs are published. Check them for private data.
+- `allow_errors` is **true**. Set it to false if a failing notebook must fail the build.
+- Executed notebooks run with the build's permissions. Keep secrets out of that job.

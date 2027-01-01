@@ -1,19 +1,13 @@
-# Background and process lifecycle
+# Background work and process death
 
-Source: [Communicate in the background](https://developer.android.com/develop/connectivity/bluetooth/ble/background).
+Sources: [background BLE guide](https://developer.android.com/develop/connectivity/bluetooth/ble/background), [companion pairing](https://developer.android.com/develop/connectivity/bluetooth/companion-device-pairing).
 
-Background BLE is a process-lifecycle problem:
-- callback scan/active GATT need the app process alive
-- process death closes connections and invalidates callbacks/platform objects
-- PendingIntent scan can start a dead process for filtered matches
-- Worker/job suits finite work and may be interrupted
-- `connectedDevice` FGS suits user-visible long transfer/connection when start restrictions permit
-- Companion Device association/presence/`CompanionDeviceService` suits long-lived companion devices
+Scanning with a callback and holding a connection both work in the background, but only while the process lives.
 
-Choose one path from user intent and duration. Do not combine WorkManager, repeating alarms, restart receivers, and an FGS into competing owners.
+- **`PendingIntent` scan** starts a dead process on a match. Follow it with a Worker or job for short exchanges. From Android 12 it cannot start a foreground service directly. Periodic wake-ups just to scan are discouraged.
+- **Companion Device Manager** associates a device through system UI, without location permission. Use `startObservingDevicePresence()` to be woken. `REQUEST_COMPANION_RUN_IN_BACKGROUND` or `REQUEST_COMPANION_START_FOREGROUND_SERVICES_FROM_BACKGROUND` allows the background start.
+- If the accessory rotates resolvable private addresses, call `createBond()` as well, or presence observation cannot recognize it. Non-bonded rotating addresses are not supported.
+- An association is not a bond, and neither is an active connection.
+- **`connectedDevice` service** keeps process priority for a visible session. It does not protect the link from process death. Stop it when the work ends; see [permissions-manifest.md](permissions-manifest.md).
 
-Persist only logical state: associated device/application ID, transfer checkpoint, desired subscription, retry deadline, and user intent. Never persist `BluetoothGatt`, `BluetoothDevice` object identity, discovered characteristic objects, callbacks, or runtime handles.
-
-On restart: recheck permission/adapter/association, recreate owner/epoch, find/connect, rediscover, validate services, rewrite CCCDs, resume idempotently. Treat notifications during absence according to product data-loss semantics.
-
-Start FGS while visible or under an explicit exemption, call `startForeground` within required deadline, show accurate ongoing notification/actions, and stop when work/user intent ends. Permission revocation/user stop is terminal until new intent.
+Persist the association or application ID, transfer checkpoint, desired subscriptions and user intent. Never persist `BluetoothGatt`, characteristics or handles. After a restart, recheck permission, adapter and association before reconnecting, and decide what notifications missed in between mean for the product. Treat a user stop as final until the user starts again.

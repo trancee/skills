@@ -10,98 +10,53 @@ metadata:
   sourceVersion: "detekt 2.0.0-alpha.8@38bd4887eb8c143e8d4aa149014e52e613fbff5f; stable 1.23.8@046263730eb5368cb344489ac36543294e8e87bd"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-30T13:27:09+02:00"
-  updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-22T19:03:24+01:00"
+  updatedBy: "github-copilot/claude-opus-5.6"
+  updatedAt: "2027-01-01T16:06:46+01:00"
 ---
 
 # detekt
 
 ## Purpose
 
-Set up detekt, triage findings, maintain the CI gate, or migrate rules/custom plugins between majors. Route Kotlin compilation and toolchain work to `kotlin-gradle`. Standalone ktlint, Android Lint, and formatting outside detekt are out of scope.
+Set up detekt, triage findings, maintain its CI gate, or migrate rules and custom plugins between major versions. Use `kotlin-gradle` for compiler and toolchain work.
 
 ## Prerequisites
 
-Identify the runner, engine version, JDK/JVM target and Kotlin/Gradle/AGP tuple, plus the modules, source sets, and variants in scope. Use the live [compatibility table](https://detekt.dev/docs/introduction/compatibility); 2.x requires Java 17+ from alpha.7, whereas 1.23.8 artifacts target JVM 8.
+Know the detekt major version in use; plugin IDs, packages and configuration keys differ. 1.23.8 targets JVM 8. 2.x needs Java 17, Gradle 8.14 and, for Android, AGP 8.8.2 (since [alpha.7](https://github.com/detekt/detekt/releases/tag/v2.0.0-alpha.7)). Check the [compatibility table](https://detekt.dev/docs/introduction/compatibility) for Kotlin.
 
 ## Limitations
 
-Plain `detekt` and KMP source-set tasks lack type resolution. Native/JS/Wasm stay in light analysis; JVM/Android compilation or variant tasks can run full analysis. A clean light run does not cover rules requiring types.
+Rules that need type resolution are skipped without an error when a task runs in light mode. A clean light run says nothing about them.
 
-## 1. Choose the release track
+## Choose the track
 
-1. READ the [changelog](https://detekt.dev/changelog) and release-matched docs before version changes.
-2. PRESERVE the existing major unless migration is requested. For a new project, use stable 1.x unless policy accepts prerelease 2.x.
-3. Migrating 1.x to 2.x → READ the official [migration guide](https://detekt.dev/docs/next/introduction/migration) before edits.
+| Track | Plugin ID | Artifacts | Version |
+| --- | --- | --- | --- |
+| 1.x | `io.gitlab.arturbosch.detekt` | `io.gitlab.arturbosch.detekt:*` | `1.23.8`, stable |
+| 2.x | `dev.detekt` | `dev.detekt:*` | `2.0.0-alpha.8`, prerelease |
 
-## 2. Inspect
+Keep the existing major unless a migration is requested. Use 1.x for a new project unless prereleases are acceptable. Never mix coordinates of both.
 
-Use the [inspector](#scripts) to locate plugin/module ownership, `toolVersion`, config/baseline paths, rule plugins, and report settings. Run `./gradlew :module:tasks --all` for the owning module to confirm variant/source-set task names.
+## Type resolution by task
 
-## 3. Establish policy
+| Task | Type resolution |
+| --- | --- |
+| `detekt` | no |
+| JVM `detektMain`, `detektTest` | yes |
+| Android `detekt<Variant>` | yes |
+| KMP `detekt<SourceSet>SourceSet`, including Native, JS and Wasm | no |
+| KMP `detekt<Compilation><JvmOrAndroidTarget>` | yes |
+| CLI | only in full mode with the correct classpath, JVM target and language options |
 
-1. RUN existing detekt task and preserve exact findings/report/exit.
-2. DEFINE source scope, rule sets, severity threshold, type-resolution requirement, CI report consumers, debt policy.
-3. Resolve each finding in order: code fix -> rule config -> narrow justified `@Suppress` -> baseline only for accepted existing debt.
-4. Never generate a baseline to hide newly introduced findings or regenerate it without reviewing removed/added IDs.
-5. Auto-correct only after clean diff capture; never combine auto-correct with baseline generation/use.
+`check` runs only `detekt` by default, so add the typed tasks to CI yourself. List the real names with `./gradlew :module:tasks --all`.
 
-## 4. Install/configure
-
-READ `references/gradle-cli.md`.
-
-- 2.x: plugin `dev.detekt`; artifacts/packages `dev.detekt`; current docs preview
-- 1.x: plugin `io.gitlab.arturbosch.detekt`; matching legacy coordinates
-- apply at owning module/convention-plugin level; preserve version catalog/build logic
-- use wrapper; add `mavenCentral()` as required
-- config file generated once, then keep only project overrides with `buildUponDefaultConfig=true` when desired
-- validate config; correct YAML types; custom keys need validation exclusion
-- avoid `allRules=true` absent explicit unstable-rule policy
-- `failOnSeverity`/`ignoreFailures` must match CI gate; never disable failure merely to pass
-
-## 5. Findings/baseline/suppression
-
-READ `references/rules-baseline.md`.
-
-- rule docs at exact detekt version define default activity, type-resolution need, properties
-- config severity precedence: rule > ruleset > default `error`
-- includes/excludes are rule/ruleset path filters; verify globs on real source paths
-- suppression uses exact rule ID/alias and narrow declaration/file scope; explain false-positive or intentional exception
-- baseline generation uses same task/config/plugins/classpath as enforcement
-- source/variant-specific baseline overrides generic baseline for matching task
-
-## 6. Type resolution
-
-READ `references/type-resolution-ci.md`.
-
-- Gradle: use `detektMain`/`detektTest` for JVM, the discovered variant task for Android, or the JVM/Android compilation task for KMP.
-- CLI: supply the correct classpath, JVM target, and language/API/JDK options for full analysis.
-
-Example: with `AvoidReferentialEquality` enabled, add this temporary probe to the JVM main sources:
+To prove that a type-aware rule runs, enable `AvoidReferentialEquality` and add a temporary probe:
 
 ```kotlin
 fun same(left: String, right: String): Boolean = left === right
 ```
 
-Expect the rule ID in `./gradlew :library:detektMain` findings; a clean light-mode `:library:detekt` does not verify that rule. Remove the probe after verification.
-
-## 7. Extensions/migration
-
-Custom rules -> READ `references/extensions.md`.
-
-- extension versions/major coordinates match engine
-- `detekt-api` is `compileOnly`; provider registered in `META-INF/services`
-- test rule findings, clean cases, config, and type analysis when used
-- 2.x migration includes plugin/group/package/module/rule/config/report renames and Analysis API transition; migrate config and baselines deliberately
-
-## 8. Verify+report
-
-1. RUN narrow owning task, then repository `check`/CI-equivalent.
-2. REQUIRE expected failure on seeded violation and pass after fix/config; verify type-aware rule with type-aware task.
-3. VERIFY reports at configured paths; SARIF/Checkstyle use stable relative paths (`basePath`). Multi-module merge uses supported task and `--continue` if findings must not block merge.
-4. VERIFY baseline prevents old findings but fails a new seeded finding; inspect baseline diff.
-5. Auto-correct path: inspect source diff; run detekt again; no baseline active.
-6. OUT copy `assets/integration-report.md`; exact versions/tasks/config/findings/baseline/report/CI/limits.
+`./gradlew :library:detektMain` must report it; `:library:detekt` does not.
 
 ## Scripts
 
@@ -115,12 +70,26 @@ Run from the skill package; `--root` points to the target repository.
 
 Use `--expected-detekt` to compare against a version already selected from the release policy.
 
+## Configure
+
+Read [Gradle and CLI](references/gradle-cli.md) for the setup block, configuration rules, reports, merging and exit codes.
+
+## Handle findings
+
+Prefer in this order: fix the code, change the rule configuration, suppress one declaration with a reason, add to the baseline. The baseline is only for old, accepted debt.
+
+- `@Suppress("LongMethod")` takes the rule ID, optionally with a `detekt:` or rule-set prefix. If `@SuppressWarnings` is also present, `@Suppress` wins.
+- Create the baseline with the task family that CI runs: `detektBaseline`, `detektBaselineMain` or `detektBaseline<Variant>`. A specific file such as `detekt-main.xml` takes precedence over `detekt.xml` for its task.
+- In the XML, `CurrentIssues` is generated debt and `ManuallySuppressedIssues` is for false positives.
+- Review the added and removed IDs after each regeneration. New IDs mean new violations were hidden.
+- Do not combine auto-correct with a baseline. Auto-correct changes signatures, so entries stop matching.
+
+## Migrate or extend
+
+Read [custom rules and 2.x migration](references/extensions.md).
+
 ## Troubleshooting
 
-- plugin ID/coordinates mixed across majors => stop and choose one track
-- unsupported tool tuple => align from live compatibility table
-- config warning/error => fix schema/key/type; never suppress globally by default
-- clean plain `detekt` but missing type-aware rules => run generated full-analysis task
-- baseline path/task mismatch => regenerate only intended task with same config after review
-- CLI exits `1` → diagnose unexpected error; `2` → review findings; `3` → repair invalid configuration. Gradle wrapper exits are not the CLI exit taxonomy.
-- custom plugin not loaded => check matching version, `detektPlugins`, service file, package/API major
+- A rule reports nothing: check that it is active, that it runs in a typed task, and that `excludes` does not match.
+- A custom rule is not loaded: check `detektPlugins`, the service file name for that major, and that the plugin was built for the same version.
+- The Android plugin integration breaks configuration: `detekt.android.disabled=true` isolates the problem, but it also removes the typed Android tasks.

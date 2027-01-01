@@ -1,105 +1,75 @@
 ---
 name: zensical
 description: "Builds Zensical sites. Use for install, zensical.toml/mkdocs.yml, navigation, Markdown, themes, MkDocs/Material migration, preview or static publishing. Don't use for prose or other generators."
-compatibility: "Zensical 0.1.7 beta baseline; Python 3.11+ with pip or uv and a supported platform wheel. Browser needed for rendered-site verification. Docker is an optional build/preview route. uv symlink installation mode is unsupported. Hosting requires a separate static-site service."
+compatibility: "Zensical 0.1.8 beta baseline; Python 3.11+ with pip or uv and a supported platform wheel. Browser needed for rendered-site verification. Docker is an optional build/preview route. uv symlink installation mode is unsupported. Hosting requires a separate static-site service."
 metadata:
   category: "documentation"
   author: "Philipp Grosswiler"
   tags: "technical-documentation"
   source: "https://zensical.org/docs/get-started/"
-  sourceVersion: "zensical/zensical v0.1.7@ba5838af883151c39b8fa2e4060d6b90b633efe8; PyPI sdist, official MkDocs plugin matrix and CLI source"
+  sourceVersion: "zensical/zensical v0.1.8@458f6a9d914b84995db54d67bda55c89edbe5668; official MkDocs plugin matrix and CLI source"
   createdBy: "github-copilot/gpt-6.1-sol"
   createdAt: "2026-11-01T13:01:43+01:00"
-  updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-22T18:48:56+01:00"
+  updatedBy: "github-copilot/claude-opus-5.6"
+  updatedAt: "2027-01-01T16:02:43+01:00"
 ---
 
 # Zensical
 
 ## Purpose
 
-Configure, migrate or publish a Zensical site with evidence from both the generated files and the rendered behavior requested.
+Configure, migrate, preview and publish a Zensical site, and catch features that are dropped without an error.
 
 ## Prerequisites
 
-Use the owning Python 3.11+ environment with pip or uv and a supported wheel (0.1.7 beta baseline); Docker is an optional build/preview route. Use a browser for rendered checks and an approved static host for deployment.
+Python 3.11+ with pip or uv and a platform wheel. Rust is not needed. uv's symlink link mode is unsupported. Docker is optional.
 
 ## Limitations
 
-MkDocs plugins may be silently ignored even in a strict build; verify each required feature in the output. `serve` is a local preview server, not production hosting; use `build --strict` because `serve --strict` is unsupported in 0.1.7.
+The 0.1 series is a beta. `serve` is a preview server, not production hosting. A strict build does not check external links, plugin support or rendering. Use `diataxis` for the structure and prose of the docs.
 
-## Step 1: Establish the site contract
-
-1. DEFINE install | new site | configuration/authoring feature | MkDocs migration | preview/build failure | static publishing | offline distribution.
-2. IDENTIFY the repository's config/dependency/CI owners, Python environment, Zensical version, docs_dir/site_dir, navigation, Markdown extensions, plugins, overrides and target URL. Preserve existing package manager and configuration conventions.
-3. READ the current [getting started](https://zensical.org/docs/get-started/) guide and [release](https://github.com/zensical/zensical/releases/latest); compare [source](https://github.com/zensical/zensical) when docs lag. The 0.1 series is a beta even when GitHub labels a release Latest. Route documentation structure/prose to `diataxis`; keep this skill focused on the site generator.
-4. For MkDocs/Material migration, READ [migration](references/migration.md) and audit every required plugin before modifying dependencies or config.
-
-Completion: exact site/environment, requested rendered behavior and required migration/publishing boundaries are known.
-
-## Step 2: Install in the owning environment
-
-1. USE the existing project environment. For a new pip-managed environment:
+## Install and build
 
 ```sh
 python3 -m venv .venv
-.venv/bin/python -m pip install "zensical==0.1.7"
-.venv/bin/zensical --version
+.venv/bin/python -m pip install "zensical==0.1.8"
+.venv/bin/zensical build --clean --strict
+.venv/bin/zensical serve -a 127.0.0.1:8000
 ```
 
-On Windows, use `python -m venv .venv`, then `.venv/Scripts/python.exe -m pip install "zensical==0.1.7"` and `.venv/Scripts/zensical.exe --version`; activation is optional when using explicit executable paths. Substitute the researched version and preserve the project's pin/lock policy.
-2. For an existing uv project, RUN `uv add --dev "zensical==0.1.7"` and invoke through `uv run zensical`. Use uv init only for a genuinely new Python project. Keep the resolved lockfile and Python requirement; avoid uv's unsupported symlink link mode.
-3. INSPECT `zensical --help`, `zensical new --help`, `zensical build --help` and `zensical serve --help` in that environment. The supported commands are new/build/serve; do not invent MkDocs flags or gh-deploy.
-4. VERIFY Python and supported wheel availability before selecting source compilation. Normal package installation does not require manually installing Rust or independently overriding the pinned zensical-ui dependency. Docker is optional; read the [official image](https://hub.docker.com/r/zensical/zensical) contract before choosing mount/entrypoint flags.
+With uv, run `uv add --dev "zensical==0.1.8"`, then `uv run zensical build --clean --strict`.
 
-Completion: the intended environment reports the selected Zensical version and real command help; no global/site environment mismatch remains.
+There are only three commands: `new`, `build` and `serve`. `zensical new <dir>` also writes a GitHub Pages workflow that deploys; read it before you push. It fails if `zensical.toml` exists and leaves other existing files alone.
 
-## Step 3: Create or configure the site
+## Starter site
 
-1. For a new site, RUN `zensical new <site-directory>` in the intended parent directory. Existing zensical.toml causes an error and other existing generated-target files are left untouched. Inspect generated files before integration: new also creates a GitHub Pages publishing workflow.
-2. For an existing site, EDIT its configuration and sources directly; do not bootstrap a second config owner or overwrite unrelated CI. Keep mkdocs.yml during migration evaluation; TOML conversion is optional.
-3. READ [configuration and authoring](references/configuration.md) for paths, navigation, Markdown, theme/JS, validation, watch or cache changes. Set site_name, the actual site_url, and separate relative docs_dir/site_dir. Internal links point to Markdown source paths and anchors.
-4. For a small new-site example, COPY [TOML config](assets/zensical.toml) to zensical.toml, [home](assets/index.md) and [guide](assets/guide.md) to docs/index.md and docs/guide.md, and [CSS](assets/extra.css) to docs/stylesheets/extra.css. Replace the sample identity/URL before deploying. For YAML migration rehearsal, use [MkDocs config](assets/mkdocs.yml) in a disposable copy of that sample; it selects classic appearance and a native redirect.
-5. ENABLE only requested extensions/plugins/customization. For Jupyter notebooks, read the plugin branch in [migration](references/migration.md) even on a new site. A successful config load does not prove plugin output, CSS behavior or browser-only rendering. Keep drafts and secrets out of production output; not_in_nav only hides automatic navigation.
+Copy [zensical.toml](assets/zensical.toml) to the project root, [index.md](assets/index.md) and [guide.md](assets/guide.md) to `docs/`, and [extra.css](assets/extra.css) to `docs/stylesheets/`. Replace the sample `site_url`. [mkdocs.yml](assets/mkdocs.yml) is the YAML version, with the classic theme and a redirect.
 
-Completion: one intentional configuration owner resolves sources, navigation, assets and requested feature options correctly.
+- Paths, navigation, drafts, Markdown, theme, validation: [configuration](references/configuration.md)
+- MkDocs or Material sites, and **any plugin**: [migration](references/migration.md)
+- CI, hosting, proxies, offline files: [publishing](references/publishing.md)
 
-## Step 4: Build and verify actual behavior
+## Silent traps
 
-RUN through the selected environment, adding `-f <configuration>` when the config location could be ambiguous:
+- **Unsupported plugins are ignored**, even with `--strict`. So are settings that the plugin matrix marks as ignored. Check each needed feature in the output.
+- **`serve --strict` checks nothing.** It prints "Strict mode is currently unsupported". Use `build --strict`.
+- **A stray `zensical.toml` wins over `mkdocs.yml`.** The lookup order is `zensical.toml`, `mkdocs.yml`, `mkdocs.yaml`. Pass `-f` when both exist.
+- **Stale output.** The build cache can survive an upgrade. Use `--clean` in CI and after upgrades.
+- **Navigation typos.** An entry that matches no page can be treated as a URL, and the build passes.
+- **`not_in_nav` hides nothing.** The page is still built, searchable and in the sitemap.
 
-```sh
-zensical build --clean --strict
-zensical serve -a 127.0.0.1:8000
-```
+## Version boundaries
 
-1. CONFIRM a clean strict build succeeds and inspect the actual site_dir output: expected HTML paths, canonical/sitemap prefix, local assets and published-page boundaries. --clean clears build cache; --strict must not be bypassed to silence broken links.
-2. For a new validation gate, introduce one disposable broken page/anchor link, prove build --strict exits nonzero, repair it and prove the same command succeeds. Keep this in a temporary fixture, not production content.
-3. OPEN the served site in a browser. Exercise home/deep navigation, source anchor links, search, selected Markdown features, stylesheet/JS behavior and mobile layout where changed. After editing a source page, verify live preview reloads the visible content; a build-only check is not UI proof.
-4. For draft/exclude configuration, compare preview and production: drafts are available by URL in preview but omitted from build; exclude_docs is omitted in both. Inspect output/search entries rather than trusting a missing sidebar item.
-5. For migrations, compare the representative baseline from the migration reference, including every required plugin/override/redirect and URL path. Unsupported essential behavior is a blocking prerequisite, not an accepted silent downgrade.
-6. STOP the preview service and close the temporary browser tab after verification.
+| Version | Change |
+|---|---|
+| 0.1.0 | Beta begins, planned for three months before stable. |
+| 0.1.1 | `meta-descriptions` plugin. The preview server validates hosts and WebSocket origins. |
+| 0.1.2 | `llmstxt` supports `preprocess`. |
+| 0.1.3 | `git-revision-date-localized`, and `serve --external-origin` for reverse proxies. |
+| 0.1.4 | Fixes revision dates and edit links on Windows. |
+| 0.1.5 | `git-authors`. Fixes an endless rebuild when editors replace files atomically. |
+| 0.1.6 | Reports missing images, so a strict build can newly fail. Relative `nav` paths are normalized as in MkDocs. The Docker image has git and pngquant. |
+| 0.1.7 | `mkdocs-jupyter` runs natively. RSS warns on shallow clones. |
+| 0.1.8 | `optimize` also works in `serve`. `poster` URLs of videos are handled. Math blocks end at blank lines during reference checks. |
 
-Completion: exact generated pages and rendered interactions pass, invalid links fail the gate, and requested migration/publication boundaries have observable evidence.
-
-## Step 5: Prepare or execute publishing
-
-1. If publishing/CI/offline output is requested, READ [publishing](references/publishing.md). Build in the pinned environment, run necessary generators first, and publish only site_dir through the approved static host.
-2. INSPECT new's generated workflow before enabling it; preserve repository action pins, protected deploy branch and least-privilege permissions. Separate PR validation from deployment. Use --clean in CI per current upstream guidance; dependency caches are distinct from Zensical build cache.
-3. Publish or change account/repository visibility/settings only when the exact target/action is authorized. A configured workflow is not an executed deployment; report whichever was actually exercised.
-
-Completion: requested artifact/CI/deployment behavior matches the authorized scope; no preview server or unverified output is presented as production-ready hosting.
-
-## Step 6: Report verification
-
-COPY [verification report](assets/verification-report.md) structure and fill versions/config owner, commands/results, rendered evidence, plugin compatibility, output exclusions and deployment state. Mark unexercised host/offline/browser paths explicitly. Remove disposable fixtures; keep only production sources and intentional reusable assets.
-
-## Troubleshooting
-
-- Executable/import/theme missing -> confirm the project environment, selected wheel/Python and dependency pair; replace unsupported uv symlink installation with a supported mode.
-- Missing config/site_name/docs directory -> inspect the chosen config/path owner; do not create a parallel config to mask the error.
-- Broken link/anchor -> fix source-relative target and actual heading; run strict build again, without disabling validation.
-- Unexpected missing feature after migration -> inspect the plugin support/options and output; unsupported config may be silently ignored even in strict mode.
-- Stale build/preview -> reproduce with build --clean, then inspect watch roots and symlink targets; keep watch scope narrow.
-- Unsupported CLI option -> read installed command help; use documented config properties or static-host pipeline instead.
-- Missing migration prerequisite -> preserve the existing working production path and report the exact incompatible plugin/template behavior; no fake replacement or silent coverage reduction.
+Source: [releases](https://github.com/zensical/zensical/releases).

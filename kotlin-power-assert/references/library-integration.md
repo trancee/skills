@@ -1,14 +1,12 @@
-# Library and runtime integration
+# Assertion libraries and soft assertions
 
-Sources: Kotlin 2.4.21 [`PowerAssert`](https://github.com/JetBrains/kotlin/blob/v2.4.21/plugins/power-assert/power-assert-runtime/src/commonMain/kotlin/kotlin/powerassert/PowerAssert.kt) and [`CallExplanation`](https://github.com/JetBrains/kotlin/blob/v2.4.21/plugins/power-assert/power-assert-runtime/src/commonMain/kotlin/kotlin/powerassert/CallExplanation.kt).
-
-`@PowerAssert` has BINARY retention and marks a function whose enabled consumer calls can be transformed. The library module must compile its intrinsic-aware body with the plugin/runtime; the consumer module must apply the compiler plugin at the call site.
-
-`PowerAssert.explanation: CallExplanation?` is valid only inside an annotated function. Its runtime getter throws `NotImplementedError` when the required compiler transformation is absent.
-
-Preserve the assertion API's contract and failure behavior:
+Kotlin 2.4.0+ only. Apply the plugin both to the module that declares the annotated function and to the module that calls it.
 
 ```kotlin
+import kotlin.powerassert.ExperimentalPowerAssert
+import kotlin.powerassert.PowerAssert
+import kotlin.powerassert.toDefaultMessage
+
 @OptIn(ExperimentalPowerAssert::class)
 @PowerAssert
 fun verify(
@@ -16,15 +14,27 @@ fun verify(
     @PowerAssert.Ignore message: String? = null,
 ) {
     if (!condition) {
-        val explanation = PowerAssert.explanation
-        val rendered = explanation?.toDefaultMessage() ?: message ?: "Verification failed"
-        throw AssertionError(rendered)
+        val diagram = PowerAssert.explanation?.toDefaultMessage()
+        val parts = listOfNotNull(message, diagram)
+        throw AssertionError(parts.joinToString("\n").ifEmpty { "Verification failed" })
     }
 }
 ```
 
-Apply `@PowerAssert.Ignore` to a value parameter or a parameter type whose values should not enter the explanation. Use it for message lambdas, DSL builders, secrets, or noisy receiver types only when omission is intentional.
+- `toDefaultMessage()` returns only the diagram. Add the caller's message yourself, or it is lost.
+- `explanation` is `null` when the caller was compiled without the plugin. Keep the fallback and test both kinds of caller.
+- `@PowerAssert.Ignore` works on a parameter or on a class. On a class, every parameter of that type is ignored. Use it for messages, builders and secrets.
+- `ExperimentalPowerAssert` has opt-in level `WARNING` (checked at 2.5.0), so a missing opt-in does not fail the build.
+- The annotation has BINARY retention. Publish the runtime as a dependency of the library.
 
-`CallExplanation` contains full call source, base offset, and arguments in parameter order. Each argument may be null for implicit/default/ignored arguments. Argument offsets are relative to `source`; expressions are in evaluation order. Prefer public model types and `toDefaultMessage()` over assumptions about renderer internals.
+## Custom rendering
 
-Power-assert runtime APIs require the `ExperimentalPowerAssert` opt-in (warning level in 2.4.20). Publish the dependency and opt-in policy deliberately; test consumers compiled both with and without transformation according to the supported contract.
+- `CallExplanation.arguments` is in parameter order. An entry is `null` for implicit, default and ignored arguments.
+- `startOffset` is inclusive and `endOffset` exclusive; both index into `source`.
+- `toDefaultMessage(render = ...)` changes how single values are printed. Prefer it to a complete custom renderer, because the expression classes can change between releases.
+
+## Soft assertions
+
+Collect failures inside the scope and throw one combined error at the end. Annotate the collecting function with `@PowerAssert`; if you do not own it, add its full name, including the class, to `functions`.
+
+Source: [runtime at 2.5.0](https://github.com/JetBrains/kotlin/tree/v2.5.0/plugins/power-assert/power-assert-runtime/src/commonMain/kotlin/kotlin/powerassert).

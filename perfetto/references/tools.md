@@ -1,42 +1,36 @@
-# Tools, versioning, source builds
+# Tools, versions and source builds
 
 Sources: [Trace Processor](https://perfetto.dev/docs/analysis/trace-processor), [CLI reference](https://perfetto.dev/docs/reference/trace-processor-cli), [releases](https://github.com/google/perfetto/releases), [build instructions](https://perfetto.dev/docs/contributing/build-instructions).
 
-## 1. Use the smallest matching tool
-
-1. UI only -> open [ui.perfetto.dev](https://ui.perfetto.dev); local files are processed in-browser by default. Share links/upload and external symbol services are separate disclosure decisions.
-2. CLI -> acquire the official wrapper, inspect it, then invoke its help/version. `trace_processor` is a Python wrapper that fetches/caches the platform native binary on first use; it is not itself a self-contained native executable:
+## Get a tool
 
 ```bash
 curl -fLO https://get.perfetto.dev/trace_processor
 python3 trace_processor --version
-python3 trace_processor --help
 ```
 
-Download from the trusted origin, review before execution, and record the resolved version. For reproducible/offline use, download the matching platform archive from a selected release, check the release-provided SHA-256, extract it, and invoke `trace_processor_shell` directly. The v60.0 `linux-amd64.zip` published SHA-256 is `62c848fba22e66fb870e2832f697ba0a6a7ce91305b2b16454dadf20051d8e10`; use the selected asset's digest for other versions/platforms. Keep archive, SDK and wrapper versions distinct.
+This file is a Python wrapper that downloads and caches the native binary on first use. For offline or pinned use, take the release archive, check its SHA-256 and run `trace_processor_shell`. The v60.0 `linux-amd64.zip` digest is `62c848fba22e66fb870e2832f697ba0a6a7ce91305b2b16454dadf20051d8e10`.
 
-3. Linux capture -> use the matching `tracebox` release or official wrapper. It bundles tracing service/probe/client applets. Android ordinarily uses its shipped `perfetto` and system daemons; inspect that target's supported sources/flags rather than assuming it matches the host release.
-4. Upstream offers a separate [official AI skill](https://perfetto.dev/docs/getting-started/using-ai). Do not silently install it or create two discovered packages named `perfetto`; choose the intended package/scope explicitly. This repository package is independently authored and does not bundle upstream's binary installer or claim all its specialized workflows.
+- From v60, Linux amd64 `trace_processor_shell` and `traceconv` need GLIBC 2.23, and the other binaries 2.17. Earlier releases needed 2.34 and fail on older distributions.
+- There are no v58.0, v58.1 or v59.0 releases; use v58.2 and v59.1.
+- [ui.perfetto.dev](https://ui.perfetto.dev) processes files in the browser. Its Share action uploads them.
+- Perfetto has its own [AI skill](https://perfetto.dev/docs/getting-started/using-ai). Do not install it next to this one under the same name.
 
-## 2. Build only when binaries/SDK do not suffice
-
-For Perfetto tools themselves, GN/Ninja is the standalone build; the two-file C++ SDK can use a consumer's CMake without a full checkout.
+## Build from source
 
 ```bash
 git clone --branch v60.0 --depth 1 https://github.com/google/perfetto.git perfetto-src
-# Run the following from the checked-out source root.
+cd perfetto-src
 tools/install-build-deps
 tools/gn gen out/release --args='is_debug=false'
 tools/ninja -C out/release trace_processor_shell tracebox
 ```
 
-`install-build-deps` downloads toolchains/dependencies; review network/disk requirements first. Add `--android`, `--ui`, `--linux-arm`, or `--rust` only for those targets. For Android, set `target_os="android"` and the target CPU in a separate GN output directory. UI work -> follow [UI development](https://perfetto.dev/docs/contributing/ui-getting-started), not the SDK CMake example. AOSP builds use their own environment and `m traced traced_probes perfetto`; standalone omits some internal Android dependencies.
+Add `--android`, `--ui`, `--linux-arm` or `--rust` to `install-build-deps` only for those targets. An Android build needs `target_os="android"` and a CPU in its own output directory. Edit `BUILD.gn`; `Android.bp` and the Bazel files are generated.
 
-For source changes, run the target's existing native/diff tests and smoke the resulting executable on a real trace; follow [contributor testing](https://perfetto.dev/docs/contributing/testing). GN `BUILD.gn` is authoritative; generated Android.bp/Bazel outputs use upstream generators rather than hand edits. Verify current toolchain requirements from the selected checkout; old platform-version examples are not current compatibility guarantees.
+## Symbols, merging and export
 
-## 3. Preserve symbols and trace format semantics
-
-- Native profiles -> keep unstripped binaries/debug info with the same Build IDs as the captured mappings. Use optimized builds with debug info when measuring shipping-like behavior. Obtain matching Java deobfuscation maps where applicable.
-- [Symbolization](https://perfetto.dev/docs/learning-more/symbolization) -> use `trace_processor bundle INPUT OUTPUT` and explicit `--symbol-paths`/matching `llvm-symbolizer` for offline symbols. Confirm newly resolved names. Remote debuginfod retrieval is opt-in and may disclose requested Build IDs; do not enable it implicitly.
-- [Merging](https://perfetto.dev/docs/analysis/merging-traces) -> use supported archive/manifest merge tools, validate machine and clock alignment. Concatenation is not a trace merge.
-- Exported SQLite is not a Perfetto protobuf trace and does not carry the full live PerfettoSQL environment. The `perfetto` export archive is version-coupled; preserve the processor version. `convert` changes trace formats; `export` writes parsed tables.
+- Symbols must come from the binary with the same Build ID as the captured one. A rebuild of the same source is not a substitute.
+- `trace_processor bundle INPUT OUTPUT` with `--symbol-paths` symbolizes offline. Remote debuginfod lookup is opt-in (`--debuginfod`, v59.1+) and sends Build IDs to the server.
+- Joining trace files with `cat` is not a merge. Use `trace_processor util merge` (v58.2+) and check [clock alignment](https://perfetto.dev/docs/analysis/merging-traces).
+- `convert` changes the trace format. `export` writes parsed tables, which are tied to the processor version and cannot be loaded as a trace. `export sqlite` replaces the `.dump` shell command, removed in v59.1.

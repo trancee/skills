@@ -7,134 +7,81 @@ metadata:
   author: "Philipp Grosswiler"
   tags: "crypto-integration"
   source: "https://github.com/pornin/c-fn-dsa"
-  sourceVersion: "pornin/c-fn-dsa@1b858880dcac091b5e5f84f0e4d8617c35ba1392; Falcon v1.2; NIST FIPS 206 status and PQClean retirement checked 2026-10-06"
+  sourceVersion: "pornin/c-fn-dsa@1b858880dcac091b5e5f84f0e4d8617c35ba1392; Falcon v1.2; NIST FIPS 206 status checked 2027-01-01"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-09-05T15:32:36+02:00"
-  updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-22T19:03:24+01:00"
+  updatedBy: "github-copilot/claude-opus-5.6"
+  updatedAt: "2027-01-01T16:01:22+01:00"
 ---
 
 # Falcon and FN-DSA
 
 ## Purpose
 
-Integrate or maintain a pinned Falcon or provisional FN-DSA implementation. Check the algorithm contract, randomized signing, encoding and interoperability.
+Integrate, review or migrate Falcon v1.2 or provisional FN-DSA signatures with the right format, randomness and claims.
 
 ## Prerequisites
 
-Pin the library, scheme and parameter set, signature format, peer contract and target build. Require a reviewed, failure-reporting randomness source for signing. The local inspector needs Python 3.11+.
+Know the library commit, parameter set, signature format and the peer's exact version. Signing needs a random source that reports failure. The inspector needs Python 3.11+.
 
 ## Limitations
 
-Falcon v1.2 and provisional c-fn-dsa are not final FN-DSA or mutually interoperable formats. Do not infer FIPS conformance or module validation from vectors. Keep custom variants, cryptanalysis and broad PQ migration out of scope.
+FIPS 206 is not published, not even as a draft (checked 2027-01-01). No implementation is final or FIPS-conformant FN-DSA. This skill does not cover cryptanalysis or custom variants.
 
-## Step 1: Fix the algorithm contract
+## Identify the contract first
 
-1. CLASSIFY library integration | API/protocol design | Falcon implementation | provisional FN-DSA evaluation | security review | vector harness | Falcon-to-FN-DSA migration.
-2. TREAT FN-DSA as an upcoming post-quantum signature scheme currently being defined by NIST and based on Falcon; FIPS 206 is still in development.
-3. IDENTIFY the exact scheme/version, parameter set, signature encoding, pure/prehash behavior, context/domain binding, key representation, randomness owner, target platforms, side-channel boundary, and required interoperability peers.
-4. READ `references/status-parameters.md` before choosing names, sizes, encodings, or claiming FN-DSA/FIPS behavior.
-5. LABEL deployed Falcon v1.2 as Falcon. Label `pornin/c-fn-dsa` output as provisional FN-DSA tied to its exact commit, never as final or FIPS-conformant FN-DSA.
-6. STOP when the protocol leaves the algorithm identifier, parameter set, signature format, message preprocessing, or encoding implicit.
-7. ROUTE standardized vector acquisition to `nist-cavp`, generic invalid-input corpus work to `wycheproof`, and broad post-quantum migration policy outside this skill.
+There are at least three incompatible formats, and sizes do not distinguish them. Public keys and signatures have the same length in all of them.
 
-Completion: every serialized key/signature and signing request binds one exact scheme, version, parameter set, format, and message-processing mode.
+| Contract | Encoding |
+|---|---|
+| Falcon v1.2 | Big-endian, plain public key, signature coefficient limit 2047 |
+| c-fn-dsa before 2026-07-22 | Earlier provisional format |
+| c-fn-dsa from 2026-07-22 | Little-endian, NTT public key, coefficient limit 840, ML-DSA-style `mu` |
+
+Keys, signatures and vectors from one contract do not work in another. Name the algorithm, version or commit, parameter set, signature format, context and prehash mode in the protocol. If any of these is missing, settle it before writing code.
+
+Read [references/status-parameters.md](references/status-parameters.md) for sizes, the full 2026-07-22 change list and how to recheck FIPS 206.
+
+## Choose an implementation
+
+- **Provisional FN-DSA:** [pornin/c-fn-dsa](https://github.com/pornin/c-fn-dsa) at a pinned commit, or [pornin/rust-fn-dsa](https://github.com/pornin/rust-fn-dsa). The author calls it a best guess and promises no compatibility before version 1.0, which will follow the final standard. Do not store long-lived keys or signatures in this format.
+- **Falcon v1.2:** the official source dated **2021-11-01 or later**. Older copies have faulty PRNG seeding in `shake256_init_prng_from_seed()` and `shake256_init_prng_from_system()`.
+- **PQClean:** archived and unmaintained. Do not start new work on it. Give existing copies an owner and a migration plan.
+- **Production signatures today:** ML-DSA (FIPS 204) is final. Recommend it unless Falcon's small signatures are essential.
 
 ## Available Scripts
 
 Finn code mode: if `run_script` lists `bash`, set `code` to `bash(command=...)` with the shell example and its required working directory. Otherwise use the CLI directly. Stop on denial.
 
-From the skill package, inventory algorithm identifiers, API usage and source pins in the target checkout:
+From the skill package, list algorithm names, API calls and source pins in the target checkout. Findings are leads to inspect, not verdicts:
 
 ```bash
 python3 scripts/inspect-project.py --root /path/to/target/project --json
 ```
 
-## Step 2: Inspect the implementation boundary
+## Rules that protect keys
 
-1. CONFIRM library/version provenance, Falcon/FN-DSA identifiers, parameter sets, formats, sign/verify paths, RNG calls, streaming pairs, custom FFT/sampler code, expanded-key handling, secret export/logging, and tests.
-2. TREAT findings as review leads; inspect every reported callsite before concluding safety or defect.
-3. READ `references/integration-encoding.md` for a library/API integration. READ `references/implementation-security.md` before reviewing or changing key generation, sampling, FFT, floating point, or constant-time code.
+1. Use fresh randomness for every signature. Two Falcon signatures with the same salt and different Gaussian samples can reveal the private key. Treat a repeated salt, or unexpected deterministic output, as a possible key compromise.
+2. Never add deterministic signing or derive the seed only from the key and message.
+3. Check the return value. c-fn-dsa returns `0` on failure, and `fndsa_keygen` then fills both key buffers with zeros.
+4. Store the encoded signing key, not its seed. Seeded key generation is not fully specified and may change between versions.
+5. For Falcon v1.2, pass an explicit signature type to verification. `sig_type = 0` accepts any format, so one signature has several valid encodings.
+6. Reject `logn` below 9. Those sizes exist for tests and have no useful security.
+7. Do not replace the sampler, the FFT or the rejection bounds, and do not build with fast-math. Small errors still produce valid signatures while leaking the key.
 
-Completion: all public entry points, secret-bearing objects, randomness sources, wire encodings, and implementation variants have named owners and provenance.
+API details are in [references/integration-encoding.md](references/integration-encoding.md). Read [references/implementation-security.md](references/implementation-security.md) before changing or porting signing code, or making a constant-time claim.
 
-## Step 3: Select or constrain the implementation
+## Test before making a claim
 
-1. FOR provisional FN-DSA work, use [pornin/c-fn-dsa](https://github.com/pornin/c-fn-dsa) at a pinned revision as the active implementation reference.
-2. TREAT c-fn-dsa as its author's best guess of future FIPS 206, not a normative implementation. Expect key, signature, encoding, and API compatibility to change until version 1.0 after final FIPS 206.
-3. EXCLUDE PQClean from new implementation selection: the repository is archived read-only and no longer maintained. Inventory existing PQClean-derived Falcon code and assign migration or local-maintenance ownership.
-4. TREAT the corrected 2021-11-01 Falcon submission API as a historical Falcon v1.2 reference, not the FN-DSA implementation reference or an automatic production endorsement.
-5. FOR deployment, require pinned source, explicit scheme/version, vector coverage, supported target evidence, and an actionable security process; c-fn-dsa's active status does not create FIPS validation.
-6. IMPLEMENT internals only when the project owns the lattice arithmetic, exact sampler, numerical behavior, constant-time review, target testing, and long-term maintenance.
-7. REJECT reduced research degrees (`logn < 9`), changed salts/samplers/bounds, seed-only private-key formats, or custom encodings unless a separate reviewed protocol specifies them; never relabel them Falcon/FN-DSA.
+- Run the Falcon v1.2 known-answer tests, and the SamplerZ vectors if the sampler is custom. For c-fn-dsa, run the vectors of the pinned commit and call them provisional.
+- Run them on each target and on both the native and the emulated floating-point build.
+- Reject changed or truncated input, trailing bytes, non-canonical coefficients, nonzero padding, and a wrong context, prehash mode or parameter set.
+- Sign the same message twice. Both signatures must verify and their salts must differ.
+- c-fn-dsa and rust-fn-dsa share an author and reproduce the same vectors. Agreement between them is not independent interoperability.
 
-Completion: the chosen implementation and build are pinned, supported for the target, and match the declared algorithm contract without private variants.
+Passing vectors is not FIPS validation. Use `nist-cavp` for ACVP material and `wycheproof` for malformed-input corpora.
 
-## Step 4: Integrate keys, signing, and verification
+## Examples
 
-1. GENERATE keys and signatures only from a failure-reporting OS CSPRNG/approved DRBG path; propagate RNG failure and never emit partial output.
-2. USE randomized signing. Keep test-only deterministic seeds unreachable from production entry points.
-3. CHOOSE compressed, padded, or CT Falcon signatures explicitly. Pass an explicit expected format to verification; avoid format inference (`sig_type = 0`) because transcoding creates representation malleability.
-4. PARSE exact key/signature lengths, headers, degree, coefficients, forbidden values, zero padding, canonical coefficient encodings, and trailing bytes before accepting an object.
-5. BIND the protocol algorithm identifier and parameters outside attacker-controlled key/signature bytes. Reject cross-parameter, cross-format, and future-version confusion.
-6. KEEP private keys, expanded keys, sampler state, FFT basis, LDL tree, seeds, and temporary signing buffers secret; zeroize according to the language/runtime threat model.
-7. PAIR streamed start/update/finish APIs exactly once; bind the generated 40-byte Falcon nonce to the same message stream and final signature.
-8. RETURN distinct internal diagnostics for malformed encoding, bad signature, invalid argument, RNG failure, and internal failure while exposing only protocol-appropriate failure behavior.
-
-9. FOR c-fn-dsa, use `fndsa.h`; bind raw/prehash/external-mu mode and context explicitly, accept only standard `logn` 9/10 APIs, store encoded signing keys rather than seeds, and treat seeded signing as a test or reviewed bare-metal entropy path.
-
-Completion: sign/verify operate through one explicit, canonical, randomized contract and every failure closes without output or secret disclosure.
-
-## Step 5: Preserve sampler and side-channel invariants
-
-1. PRESERVE the specified discrete-Gaussian distribution, rejection conditions, signature norm checks, operation order, and numerical bounds exactly.
-2. NEVER replace the sampler, FFT/LDL arithmetic, floating-point semantics, or rejection loop with an intuitive equivalent. Match authoritative vectors and target compiler behavior.
-3. VERIFY constant-time claims for the exact source, compiler, flags, architecture, CPU features, and signature format. Distinguish secret-key timing from message/signature-value timing.
-4. DISABLE unintended fused multiply-add, excess precision, fast-math, undefined overflow, or variable-time target instructions where the selected implementation requires exact behavior.
-5. KEEP signing salts unique and unpredictable. Treat reuse of the same randomized message hash or any distribution deviation as a potential key-recovery incident.
-6. ISOLATE secret signing material from logs, crash dumps, serialization, swap, telemetry, and cross-tenant memory reuse according to the deployment threat model.
-
-Completion: the target build preserves distribution and timing invariants with evidence stronger than source-level inspection.
-
-## Step 6: Verify behavior and interoperability
-
-READ `references/verification.md`.
-
-1. RUN official Falcon KATs/SamplerZ vectors for Falcon v1.2; run c-fn-dsa's reproducible vectors for its exact pinned revision but label them provisional implementation vectors, not official FN-DSA vectors.
-2. TEST positive sign/verify, randomized repeated signing, tampered message/signature/key, wrong parameter/format, truncation, extension, noncanonical encodings, forbidden coefficients, padding, context/hash-identifier mismatch, and RNG failure.
-3. TEST one-shot/streaming equivalence where the selected API supports it, buffer boundaries, aliasing rules, error propagation, cleanup, and concurrency.
-4. CROSS-VERIFY only implementations that declare the same Falcon version or exact provisional c-fn-dsa contract; Falcon and provisional FN-DSA encodings are not interchangeable.
-5. RUN sanitizer, fuzz, fault/error-path, and target-specific timing/power/cache analysis proportional to the threat model.
-6. FOR FN-DSA migration, compare published FIPS 206 algorithms and encodings line by line after publication; replace provisional c-fn-dsa assumptions rather than inferring final compatibility from Falcon ancestry.
-
-Completion: vectors, negative tests, interoperability, target execution, and side-channel evidence cover every claimed parameter, format, and API path.
-
-## Step 7: Report claims precisely
-
-1. COPY `assets/falcon-review-report.md` and record scheme/version, provenance, parameters, formats, message processing, RNG, secret lifecycle, tests, target builds, side-channel evidence, and limitations.
-2. STATE separately: algorithm conformance, interoperability, implementation hardening, module validation, and deployment approval.
-3. CALL Falcon post-quantum only within the cited security model and parameter claim. Never convert test-vector success or library inclusion into FIPS validation or production suitability.
-4. RECORD unverified platforms, provisional FN-DSA assumptions, unavailable hardware evidence, and migration triggers.
-
-Completion: every security or standards claim is traceable to a normative source and exact tested artifact.
-
-## Troubleshooting
-
-- FIPS 206 is absent or still draft -> use c-fn-dsa only for explicitly provisional work pinned to a commit; never invent or claim final FN-DSA encodings.
-- c-fn-dsa revision changes -> treat keys/signatures/vectors as potentially incompatible, rerun the complete contract, and migrate stored artifacts explicitly.
-- PQClean Falcon is selected -> replace it with a maintained, reviewed path or document local maintenance while migration completes; archive status is not a security fix.
-- Legacy Falcon implementation predates 2021-11-01 or provenance is unknown -> replace it or prove the PRNG initialization fix and every downstream modification.
-- Declared vectors fail -> stop integration; resolve algorithm/version, byte order, sampler, floating-point, encoding, or adapter mismatch before testing higher layers.
-- Signatures repeat a salt/syndrome or deterministic behavior appears unexpectedly -> disable signing, protect keys, preserve evidence, and treat the key as potentially compromised.
-- Verification accepts alternate encodings -> enforce the selected contract's canonical format before protocol use.
-- Constant-time evidence changes across compiler/CPU -> withdraw the broad claim and constrain the supported build/target matrix.
-- RNG, allocation, or temporary-buffer failure occurs -> return failure, emit no signature/key, and clear initialized secret material.
-
-## Primary sources
-
-- Active provisional FN-DSA implementation reference: https://github.com/pornin/c-fn-dsa
-- PQClean retirement notice: https://github.com/PQClean/PQClean
-- Falcon project and corrected legacy implementation: https://falcon-sign.info/
-- Falcon specification v1.2: https://falcon-sign.info/falcon.pdf
-- NIST PQC/FIPS 206 status: https://csrc.nist.gov/projects/post-quantum-cryptography/post-quantum-cryptography-standardization
-- NIST 2025 FIPS 206 status presentation: https://csrc.nist.gov/csrc/media/presentations/2025/fips-206-fn-dsa-(falcon)/images-media/fips_206-perlner_2.1.pdf
+- "Our c-fn-dsa signatures stopped verifying after an update": compare both commits with the 2026-07-22 change. Old keys and signatures need an explicit migration, not a parser workaround.
+- "Make our product FIPS 206 compliant": explain that the standard does not exist yet. Offer ML-DSA now, or an experiment labeled with the exact c-fn-dsa commit.

@@ -1,6 +1,6 @@
 # Runtime API, ownership, and composition
 
-Apply the core procedure's version contract first. OxiKT 1.4+ uses `dev.oxikt.runtime` for shared runtime imports; use the generating release's runtime and don't mix in old Ubique artifacts.
+OxiKT 1.4+ uses `dev.oxikt.runtime` for shared runtime imports; use the generating release's runtime and don't mix in old Ubique artifacts.
 
 ## Consumer-facing types and lifetime
 

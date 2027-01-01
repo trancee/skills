@@ -1,15 +1,25 @@
-# CCCD and outbound updates
+# CCCD and notification details
 
-CCCD UUID: `00002902-0000-1000-8000-00805f9b34fb`.
+CCCD UUID: `00002902-0000-1000-8000-00805f9b34fb`. The value is exactly two bytes, little-endian.
 
-Validate the little-endian bit field: `00 00` disables, `01 00` requires `PROPERTY_NOTIFY`, `02 00` requires `PROPERTY_INDICATE`; reserved bits must be zero. [Core 6.3 GATT §3.3.3.3](https://www.bluetooth.com/wp-content/uploads/Files/Specification/HTML/Core_v6.3/out/en/host/generic-attribute-profile--gatt-.html) permits rejecting `03 00`; if accepting both, select notification where acknowledgment is not required and indication where it is. Do not send both for the same update.
+| Bytes | Meaning | Requires |
+|---|---|---|
+| `00 00` | off | nothing |
+| `01 00` | notify | `PROPERTY_NOTIFY` |
+| `02 00` | indicate | `PROPERTY_INDICATE` |
+| `03 00` | both | both properties; the server may reject it |
 
-Track active state by server generation + device + characteristic instance, not the shared descriptor. Validate offset, exact two-byte length, link security, and application authorization. Persist settings for bonded peers by bond identity and stable logical attribute if the platform does not restore them; invalidate when the bond is removed/replaced or the attribute no longer exists. Restore configuration independently of per-connection authorization/queues. For unbonded connections, start from zero.
+Reject reserved bits. If you accept `03 00`, send each update one way: notify when no acknowledgment is needed, indicate when it is. Source: [Core 6.3 GATT §3.3.3.3](https://www.bluetooth.com/wp-content/uploads/Files/Specification/HTML/Core_v6.3/out/en/host/generic-attribute-profile--gatt-.html).
 
-Outbound queue item: monotonic ID, generation, device, characteristic instance, confirm flag, copied bytes, enqueue time, and caller result. Enforce value <= 512 and product/effective-MTU payload policy.
+## Persistence
 
-Default to one server-wide in-flight `notifyCharacteristicChanged` operation because `onNotificationSent` lacks characteristic/value/request ID and Android requires waiting before additional notifications. Deepen to per-device concurrency only with deterministic correlation and device/OEM evidence.
+- **Bonded central**: the configuration survives disconnects. Store it by bond and logical attribute if the platform does not restore it. Delete it when the bond is removed or replaced, or the attribute disappears.
+- **Unbonded central**: starts at `00 00` on every connection.
 
-API 33+ submission returns `BluetoothStatusCodes.SUCCESS` or an immediate failure. Install in-flight identity before calling. After acceptance, advance only from matching device/generation `onNotificationSent`; evaluate GATT status. On timeout, disconnect/reset the uncertain device/server flow before reusing an ambiguous callback slot.
+Restoring a CCCD does not restore authorization. Recheck that on each connection before sending sensitive values.
 
-Notification (`confirm=false`) and indication (`confirm=true`) transport semantics do not prove that the peer application parsed/persisted the value. Add application sequence/ack/replay when delivery matters.
+## Flow control
+
+Bound each central's queue and state what happens when it is full. If `onNotificationSent` never arrives, reset that device's flow before reusing the slot; otherwise a late callback is credited to the wrong send. Use the payload limit of that central's MTU (MTU − 3), not one global value.
+
+Indication confirmation comes from the peer's Bluetooth stack, not its app. Add a sequence number and acknowledgment when delivery matters.

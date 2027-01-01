@@ -1,16 +1,41 @@
-# Verus setup and verification targets
+# Verus setup, upgrades and Cargo
 
-1. Existing repository -> inspect CI, `Cargo.toml`, `Cargo.lock`, project toolchain files and Verus pin. Keep distribution `verus`, `cargo-verus`, `vstd` and Rust compatible; `rustc --version` alone is not the verifier version.
-2. New standalone install -> choose the matching OS/architecture asset from the [weekly point releases](https://github.com/verus-lang/verus/releases/latest), not the rolling prerelease unless requested. Check the asset digest if published; extract the whole distribution and keep its libraries and solver alongside the binaries. The [baseline release](https://github.com/verus-lang/verus/releases/tag/release/0.2026.12.13.c2ee748) has `x86` (x86-64) and `arm64` assets for Linux, macOS and Windows. Consult [installation](https://github.com/verus-lang/verus/blob/release/0.2026.12.13.c2ee748/INSTALL.md) for host support; a release asset is not a guarantee of compatibility with an old OS. On macOS follow the documented approval path for the verified archive only; leave global Gatekeeper policy intact.
-3. Install rustup if missing. Run the release's `verus --version`; if it requests a toolchain, install the exact requested version/host with `rustup toolchain install` and retry. The baseline uses Rust `1.100.1`; do not update a project's default toolchain to fix one verifier. Make the release directory available on `PATH` when using `cargo verus`; confirm both `verus --version` and `cargo verus --help`. Windows binaries have `.exe` suffixes.
-4. Exact source commit or unavailable compatible binary -> read that revision's [BUILD.md](https://github.com/verus-lang/verus/blob/release/0.2026.12.13.c2ee748/BUILD.md); use its solver and Rust pins. Baseline build from `source/`: fetch matching Z3 with the documented platform script, install the pinned toolchain and `cargo-make`, then `cargo make build`. Do not mix a historical `vargo` tutorial or arbitrary Z3 with a different revision. For IDE setup follow the [Verus analyzer guide](https://verus-lang.github.io/verus/guide/getting_started_vscode.html); editor success does not replace a pinned CLI run.
+## Install
 
-## Standalone smoke
+1. Download the asset for your OS and architecture from the [baseline release](https://github.com/verus-lang/verus/releases/tag/release/0.2026.12.27.fb52791) or a later weekly release. Do not use the rolling prerelease unless asked. `x86` in an asset name means x86-64.
+2. Extract the whole archive and keep its files together. On macOS, follow the approval steps in [INSTALL.md](https://github.com/verus-lang/verus/blob/release/0.2026.12.27.fb52791/INSTALL.md) for this archive only; do not disable Gatekeeper.
+3. Run `verus --version`. If it asks for a toolchain, install that exact one with `rustup toolchain install`. Do not change the project's default toolchain.
+4. Put the release directory on `PATH` so that `cargo verus` works.
 
-Copy `assets/half.rs` into a scratch directory. Run `verus --no-cheating half.rs`; require a nonzero verified count and zero errors. Run `verus --no-cheating half.rs --compile` and execute `./half` (`half.exe` on Windows); runtime assertions cover zero, one, even and odd inputs. In a separate scratch copy replace `(n as int) <` with `(n as int) >=` in the postcondition; require a nonzero exit with a postcondition failure, not a syntax/setup error.
+To build from source, follow that revision's [BUILD.md](https://github.com/verus-lang/verus/blob/release/0.2026.12.27.fb52791/BUILD.md): its Z3, then `cargo-make`, then `cargo make build` in `source/`. Older tutorials that use `vargo` do not apply.
+
+## Changes after 0.2026.12.13
+
+These appear in 0.2026.12.27 ([comparison](https://github.com/verus-lang/verus/compare/release/0.2026.12.13.c2ee748...release/0.2026.12.27.fb52791)).
+
+- `integer_ring` lemmas must require `d != 0` for **every divisor** ([verus-lang/verus#3759](https://github.com/verus-lang/verus/pull/3759)). This was a warning, and it closes a soundness gap. A negative literal divisor also needs it, as in `-4int != 0`.
+- `integer_ring` now limits Singular to 0.2 s per `rlimit` unit, so 2 s by default. It fails with `Singular did not finish within the time limit` instead of hanging ([verus-lang/verus#3778](https://github.com/verus-lang/verus/pull/3778)).
+- Verification and compilation run in separate processes. This fixes `E0119` conflicting implementations from stateful macros such as `enum_dispatch`; `VERUS_ERASE_IN_PROCESS=1` restores the old behavior ([verus-lang/verus#3496](https://github.com/verus-lang/verus/pull/3496)).
+- Hand-written `#[verifier::proof_block]` is rejected. An implementation of a method marked `impls_cannot_extend_spec` may no longer add `returns`.
+- Newly accepted: destructuring assignment, and `Tracked(x)` or `Ghost(x)` parameters in `async fn`.
+- `vstd` gained specifications for ASCII methods on `u8`, `filter_map`, several `checked_*` and `unchecked_*` methods, `abs_diff` and `bool::then_some`. Check for one before writing your own.
 
 ## Cargo
 
-- New -> `cargo verus new --bin my_app` or `cargo verus new --lib my_lib`. Keep its compatible `vstd` dependency. Existing -> follow the [versioned Cargo guide](https://github.com/verus-lang/verus/blob/release/0.2026.12.13.c2ee748/source/docs/guide/src/cargo_verus.md): add the compatible `vstd`, import `vstd::prelude::*`, and set `[package.metadata.verus]` / `verify = true` **per crate**. `verus_only` is a verifier cfg for imports/attributes; do not hide different runtime behavior behind it. In a workspace configure the cfg lint at workspace level and inherit it in members if needed.
-- Iterate -> `cargo verus verify -p my_crate`, optionally `cargo verus focus -p my_crate` with unchanged dependencies (focus builds but does not reverify them). Final -> `cargo verus verify --workspace --locked --fwd-verus-args-to roots -- --no-cheating` for a workspace with a lockfile; run the requested feature/target combinations. `verify` still verifies opted-in dependencies; `roots` scopes the flags after `--`, not verification. The baseline rejects `--no-cheating` with `--is-vstd`, so do not forward it to `vstd`; report which crates received it. Apply the same root scoping to crate-specific diagnostic flags when needed.
-- `cargo verus build` verifies and emits artifacts. Ordinary `cargo build`, `cargo test` and an editor check answer different questions; do not substitute for verification. Check the expected crates opted in and had no errors; absence of errors from an unverified crate is not evidence.
+- New crate: `cargo verus new --bin my_app` or `--lib my_lib`.
+- Existing crate: add the matching `vstd`, import `vstd::prelude::*`, and set this in **each** crate to verify ([guide](https://github.com/verus-lang/verus/blob/release/0.2026.12.27.fb52791/source/docs/guide/src/cargo_verus.md)):
+
+  ```toml
+  [package.metadata.verus]
+  verify = true
+  ```
+
+- Guard ghost-only imports with `#[cfg(verus_only)]`, and declare that cfg in the `unexpected_cfgs` lint. Do not hide a difference in runtime behavior behind it.
+- While iterating, `cargo verus focus -p my_crate` builds dependencies without verifying them again.
+- For the final check of a workspace with a lockfile:
+
+  ```bash
+  cargo verus verify --workspace --locked --fwd-verus-args-to roots -- --no-cheating
+  ```
+
+  `roots` limits which crates receive the flags after `--`, not which crates are verified. It is needed because Verus rejects `--no-cheating` together with `--is-vstd` ([argument checks in 0.2026.12.27](https://github.com/verus-lang/verus/blob/release/0.2026.12.27.fb52791/source/rust_verify/src/config.rs#L903-L921)). Report which crates received the flag, and repeat for each feature and target combination that matters.

@@ -1,13 +1,12 @@
-# Scanning, advertising, and identity
+# Scanning and advertising
 
-Sources: [BluetoothLeScanner](https://developer.android.com/reference/android/bluetooth/le/BluetoothLeScanner) and [background BLE](https://developer.android.com/develop/connectivity/bluetooth/ble/background).
+Sources: [`BluetoothLeScanner`](https://developer.android.com/reference/android/bluetooth/le/BluetoothLeScanner), [`ScanCallback`](https://developer.android.com/reference/android/bluetooth/le/ScanCallback).
 
-Use `ScanCallback` while process lifetime is owned. Use filtered `startScan(filters, settings, PendingIntent)` when the process may be absent and should be started by a match. PendingIntent delivery includes result list/callback type or error code; validate extras and use the same PendingIntent identity to stop.
-
-Unfiltered callback scanning stops when the screen turns off and resumes on screen-on. Use real `ScanFilter` criteria, but treat filtering as power/delivery selection—not authentication. Avoid rapid stop/start; keep one session token, debounce adapter/lifecycle changes, and handle every `onScanFailed` code.
-
-Companion Device Manager performs user-mediated association without location permission and can support presence callbacks/long-lived companion behavior. Association is not the same as bond or active GATT connection.
-
-Advertising owns advertiser support, settings/data/scan response size, one callback identity, start success/failure, timeout, and stop. Verify encoded service/manufacturer/service data against the product schema and platform length/capability limits.
-
-Identity hierarchy: system companion association/bonded identity or authenticated application ID > validated service/manufacturer payload > transient address/name/RSSI. Resolvable/private addresses and platform privacy can change; never use an unauthenticated address as account/security identity.
+- Keep one scan owner. Stop a scan with the same callback, or the same `PendingIntent`, that started it.
+- Unfiltered callback scans stop at screen-off and resume at screen-on. Claims that an OEM also stops filtered scans need evidence from that device.
+- Restarting too often is throttled. API 33+ documents `SCAN_FAILED_SCANNING_TOO_FREQUENTLY` (6), but no limit; "5 starts in 30 seconds" is an observed value. Debounce restarts on lifecycle and adapter changes instead of encoding it.
+- `SCAN_FAILED_APPLICATION_REGISTRATION_FAILED` (2) usually means duplicate scan owners: stop them, reuse one callback, and back off.
+- A `PendingIntent` scan delivers either `EXTRA_LIST_SCAN_RESULT` or `EXTRA_ERROR_CODE`; check the error first.
+- No results and no error: check permission, location or `neverForLocation`, the filter bytes, and screen/process state before changing UUIDs.
+- Filters save power. They do not authenticate. Parse advertising bytes as untrusted input.
+- For advertising, check that the advertiser is non-null, handle every start-failure code, and check encoded size: legacy advertising and scan response hold 31 bytes each.

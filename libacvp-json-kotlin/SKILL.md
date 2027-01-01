@@ -10,33 +10,23 @@ metadata:
   sourceVersion: "cisco/libacvp v2.3.3 @ 349511978d064473c27c0a34ce69946da4e44ab1; ACVP protocol 1.0"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-09-05T19:01:40+02:00"
-  updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-22T19:03:24+01:00"
+  updatedBy: "github-copilot/claude-opus-5.6"
+  updatedAt: "2027-01-01T16:06:30+01:00"
 ---
 
 # libacvp JSON in Kotlin
 
 ## Purpose
 
-Build strict Kotlin models for envelopes and offline ACVP artifacts, preserve correlation IDs and report schema differences without exposing secrets.
+Read and write ACVP prompts, responses and libacvp offline files in Kotlin without losing IDs, lengths or secrets.
 
 ## Prerequisites
 
-Require local samples, the producer revision and matching NIST protocol/algorithm specifications. Use kotlinx.serialization JSON in the consumer and Python 3.11+ for the inspector. Establish redaction rules before looking at session metadata.
+Have sample files, and know which tool and version wrote them and whether each is a prompt, a response or a registration. Kotlin code uses kotlinx.serialization JSON. The inspector needs Python 3.11+.
 
 ## Limitations
 
-The inspector reports structure, not algorithm correctness. An offline parse is not an ACVP session or validation claim. Historical fixtures establish only their producer contract.
-
-## Step 1: Identify the artifact contract
-
-1. CLASSIFY ACVP protocol envelope | libacvp request bundle | libacvp response bundle | session-resume file | registration | bare vector set | disposition.
-2. RECORD producer/version, exact algorithm/mode/revision, request versus response direction, online/offline/generic path, expected number of vector sets, and whether credentials or implementation secrets may be present.
-3. READ `references/file-shapes.md` before defining the root Kotlin type. Treat libacvp repository fixtures as parser evidence; use the current NIST base and exact algorithm specification as the wire authority.
-4. ROUTE ACVP source selection, validation semantics, or server operation to `nist-cavp`. ROUTE general kotlinx.serialization setup/custom serializer work to `kotlinx-serialization`.
-5. STOP if the artifact provenance or request/response role is unknown; the same JSON keys have different obligations by role and algorithm revision.
-
-Completion: one artifact kind, producer revision, algorithm tuple, direction, trust boundary, and secret-handling policy are explicit.
+A file that parses is not proof of a correct algorithm or a validation. Use `nist-cavp` to choose vectors and run sessions, and `kotlinx-serialization` for general serializer questions.
 
 ## Available Scripts
 
@@ -48,100 +38,57 @@ From the skill package, summarize only the selected artifact's structure under t
 python3 scripts/inspect-acvp-json.py path/to/file.json --json
 ```
 
-## Step 2: Inspect representative files without exposing values
+It prints field names, types and counts, never values. It reports duplicate JSON keys, wrong roots, and missing or repeated IDs. Use it before writing models, and do not paste raw files into logs or chats: offline files contain a live token.
 
-1. INSPECT every distinct artifact kind and every supported `(algorithm, mode, revision, testType)` tuple.
-2. COMPARE field/type fingerprints. Log and report only policy-approved structural metadata; apply the sensitive-field policy in `references/testing-security.md` before formatting any diagnostic or report.
-3. FAIL on duplicate JSON keys, invalid root shape, malformed IDs, duplicate `vsId`/`tgId`/`tcId`, missing `testGroups`/`tests`, or non-object hierarchy members.
-4. COPY `assets/acvp-json-report.md`; record sample provenance/digests, shapes, dispatch keys, field ownership, unknowns, and redaction decisions.
+## Start from the template
 
-Completion: every sample has a deterministic structural report and every reported structural error is resolved or intentionally rejected.
+Copy [assets/AcvpEnvelope.kt](assets/AcvpEnvelope.kt) and change its package. It compiled with Kotlin 2.4.10 and kotlinx.serialization 1.13.0, and accepted four NIST prompt files. It tells three shapes apart:
 
-## Step 3: Model the root as shape-first JSON
+| Root | Meaning |
+|---|---|
+| Array starting with `{"acvVersion": ...}` | Protocol message |
+| Array starting with `url`, `jwt`, `vectorSetUrls` | libacvp offline file |
+| Object with `vsId`, `algorithm`, `testGroups` | One bare vector set, as NIST publishes them |
 
-READ `references/kotlin-modeling.md`. COPY `assets/AcvpEnvelope.kt` into the Kotlin project and adapt its package name.
+[references/file-shapes.md](references/file-shapes.md) shows each shape, the registration format and an ordering rule for response files. Read it before writing any file that libacvp will upload.
 
-1. PARSE the root once to `JsonElement`; classify object versus array before typed decoding.
-2. RECOGNIZE an ACVP envelope by a leading object containing string `acvVersion`; preserve the remaining objects in order.
-3. RECOGNIZE a libacvp offline/session metadata object by fields such as `url`, `jwt`, `isSample`, or `vectorSetUrls`; never deserialize `jwt` into a printable data class.
-4. RECOGNIZE a vector set only when `vsId`, `algorithm`, and array `testGroups` have valid JSON types.
-5. PRESERVE unclassified payload objects as `JsonObject` until their role is known; never guess from filename or array position alone.
-6. USE `Long` for `vsId`, `tgId`, and `tcId`; reject fractional IDs and values outside the chosen Kotlin representation.
+## Decode from the outside in
 
-Completion: the root classifier distinguishes protocol envelope, libacvp bundle/session metadata, bare vector set, and unsupported shape without algorithm-field decoding.
+A test case does not say what it is. Its meaning depends on `algorithm`, `mode` and `revision` in the vector set and on `testType`, `direction` or `parameterSet` in the group. So a polymorphic serializer on the case class cannot work.
 
-## Step 4: Split envelope, vector, group, and case ownership
+1. Decode the vector-set header and keep groups as `JsonObject`.
+2. Choose a codec by the exact `(algorithm, mode, revision)`.
+3. Let that codec read the group header, then choose the case type.
+4. Stop on an unknown value. Do not fall back to a neighboring revision.
 
-1. MODEL protocol/session metadata separately from vector data.
-2. MODEL vector-set fields (`vsId`, `algorithm`, optional `mode`, optional `revision`) separately from `testGroups`.
-3. MODEL `tgId` plus group discriminators/parameters separately from `tests`.
-4. MODEL `tcId` plus case inputs/outputs inside the exact group type.
-5. PRESERVE hierarchy and order: vector set -> group -> case. Never flatten inherited group parameters into cases on the wire model.
-6. PRESERVE response IDs exactly from the request; build responses from typed request context rather than rediscovering group fields.
+Use separate classes for prompt and response cases. Otherwise keys and other inputs get copied into the response. Revision changes in libacvp 2.3.x and field examples are in [references/algorithm-dispatch.md](references/algorithm-dispatch.md).
 
-Completion: every field has exactly one owning level and request/response models preserve all correlation IDs.
+## Traps
 
-## Step 5: Dispatch from parent context
+- **`isSample` appears in vector sets too,** not only in session metadata. A strict header class without it fails on every NIST prompt file with `Encountered an unknown key 'isSample'`. A classifier that treats `isSample` as session metadata drops the first vector set.
+- **`revision` can be missing.** NIST's AES-GCM-SIV and DSA KeyGen prompts have none. Map that case explicitly.
+- **Lengths count bits.** A 989-bit message has 124 bytes of hex, with the last partial byte left-aligned. Do not require `hex.length * 4 == len`.
+- **kotlinx.serialization silently keeps the last duplicate key,** also in `parseToJsonElement`. Check for duplicates with the inspector or a streaming parser first.
+- **Its exceptions quote the input.** Messages end with `JSON input: ...`, which can put keys or tokens in logs. Catch `SerializationException` and report only the path and field name.
+- **`val x: String?` without a default is required.** Add `= null` only if the field is optional. Missing, `null`, `""` and `0` have different meanings in ACVP.
+- **Keep hex as `String` in the models.** `BigInteger` loses leading zeros. Use `Long` for IDs and lengths; LDT lengths exceed `Int`.
+- **Keep `ignoreUnknownKeys = false`** for algorithm data. An unknown field often means a new revision that your code would compute wrongly.
+- **Data classes print their fields.** Wrap a `jwt`, private key or seed in a type with a redacted `toString`.
 
-READ `references/algorithm-dispatch.md`.
+## Write responses
 
-1. DISPATCH vector sets by the exact `(algorithm, mode, revision)` tuple.
-2. DISPATCH groups by vector tuple plus exact `testType` and any specification-defined group discriminator.
-3. DECODE cases with the serializer selected by their parent group; parent discriminators do not live inside each case.
-4. REJECT unknown tuple, revision, mode, test type, or incompatible field combination. Never use one permissive universal test-case class.
-5. KEEP registration capability models separate from prompt/response models even when names overlap.
-6. UPDATE models only from the matching NIST algorithm specification and pinned libacvp handler source; do not borrow fields from a neighboring mode or revision.
+Copy `vsId`, `tgId` and `tcId` from the prompt, and send only the fields that the response schema lists.
 
-Completion: each supported tuple reaches one serializer and every unsupported tuple fails before cryptographic execution.
+- MCT returns `resultsArray`, in iteration order.
+- A failed authenticated decryption returns `"testPassed": false` and no plaintext field.
+- Compare with expected files as JSON trees: object order is irrelevant, array order matters.
 
-## Step 6: Preserve ACVP scalar semantics
+## Test
 
-1. KEEP wire hex and bit strings as `String`; validate ASCII hex, even/declared bit length, empty-value allowance, and exact width before conversion.
-2. PRESERVE leading zeroes, empty strings, case IDs, bit lengths, and request field presence. Never round bit-oriented vectors to bytes.
-3. DISTINGUISH missing, explicit `null`, empty string, zero, and `false`; apply defaults only when the exact schema defines them.
-4. KEEP variable-size lengths in `Long` or validated decimal wrappers when `Int` range is not guaranteed.
-5. REJECT duplicate object keys before kotlinx.serialization parsing because ordinary object decoding may silently overwrite them.
-6. BOUND input bytes, nesting depth, array counts, decoded binary sizes, and diagnostic output before processing untrusted artifacts.
+Use a current NIST prompt for each supported algorithm and revision, plus one real offline file with the token replaced. Test a duplicate key, a repeated `tcId`, an unknown revision, an odd hex length, and a zero-length message. Assert that a marker value used as `jwt` or private key never appears in an error or log. A round trip through your own models proves little, because a wrong model can read what it wrote.
 
-Completion: Kotlin conversion is lossless for all accepted wire values and rejects every unsupported representation explicitly.
+Many files under libacvp's `test/json` are old or broken on purpose. Some say `acvVersion: 0.5`. Use them only together with the unit test that loads them.
 
-## Step 7: Generate response models from operation contracts
+## Example
 
-1. DEFINE response types independently for each operation/test type; output fields differ even within one algorithm.
-2. COPY `vsId`, `tgId`, and `tcId` from validated request objects.
-3. EMIT only fields required by the matching response schema. Preserve booleans such as `testPassed`; never encode failure as missing output unless specified.
-4. MODEL nested outputs such as `resultsArray` explicitly for MCT/iterative tests.
-5. CONFIGURE one strict `Json` instance for wire artifacts; disable pretty-print dependence and avoid global `ignoreUnknownKeys` at the trust boundary.
-6. COMPARE emitted JSON structurally and against current specification examples; object member order is not semantic, array order is.
-
-Completion: every request branch produces exactly one schema-valid response branch with preserved IDs and no copied secret input fields.
-
-## Step 8: Verify parser behavior and evolution
-
-READ `references/testing-security.md`.
-
-1. RETAIN golden fixtures for every supported artifact shape and algorithm tuple, including a current NIST example and a pinned libacvp fixture where applicable.
-2. TEST duplicate keys, wrong root, missing/wrong-type IDs, duplicate IDs, unknown tuple/test type, missing arrays, null/empty/leading-zero hex, odd/nonhex values, bit-length mismatch, extreme lengths, and sensitive-field redaction.
-3. TEST decode -> typed model -> encode against exact response expectations; do not require request byte-for-byte round-trip when formatting/member order changes.
-4. TEST old-reader/new-writer and new-reader/old-writer behavior for each intentionally supported revision.
-5. FUZZ root classification and hierarchy validation with bounded inputs before fuzzing algorithm-specific decoders.
-6. RUN the actual parser on complete offline bundles and bare generic vector sets; verify every vector/group/case count and ID.
-
-Completion: tests prove shape classification, strict dispatch, lossless scalar handling, response conformance, bounded rejection, and redaction.
-
-## Troubleshooting
-
-- Root is an object -> accept only a validated bare vector set or named metadata/disposition shape; otherwise report unsupported root.
-- Root is an array -> classify each leading header/metadata object before treating later objects as vector sets.
-- Repository fixture says `acvVersion: 0.5` -> treat it as historical parser evidence, not current protocol authority.
-- Unknown algorithm/revision/mode/test type -> preserve a redacted structural report and stop typed decoding.
-- Duplicate JSON key -> reject before kotlinx.serialization; never keep first/last silently.
-- Hex length disagrees with declared bit length -> reject or route to an explicitly bit-oriented adapter; never pad or truncate.
-- JWT/token appears -> redact value from errors, logs, snapshots, and generated reports.
-- libacvp handler and current NIST spec differ -> model the selected producer contract explicitly; do not merge both into a permissive schema.
-
-## Primary sources
-
-- libacvp: https://github.com/cisco/libacvp
-- ACVP base protocol: https://pages.nist.gov/ACVP/draft-fussell-acvp-spec.html
-- ACVP supported algorithm specifications: https://pages.nist.gov/ACVP/#supported
+To add ML-DSA signing: take `ML-DSA-sigGen-FIPS204-tr1` from NIST's fixtures, run the inspector, register a codec for `("ML-DSA", "sigGen", "FIPS204-tr1")`, and give seed-format and expanded private keys separate types, selected by the group's `keyFormat`.

@@ -10,61 +10,58 @@ metadata:
   sourceVersion: "Lean v4.37.1@6be762c4573d467cf3159beda61a8e74cc269a36; Mathlib v4.37.1@58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf; 4.37.0 reference/release notes and v4.37.1 Lake CLI/Mathlib toolchain pin inspected"
   createdBy: "github-copilot/gpt-6.1-sol"
   createdAt: "2026-10-18T15:57:54+02:00"
-  updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-22T19:03:24+01:00"
+  updatedBy: "github-copilot/claude-opus-5.6"
+  updatedAt: "2027-01-01T15:59:04+01:00"
 ---
 
-# Lean 4 programming and proof development
+# Lean 4
 
 ## Purpose
 
-Develop Lean 4 programs and kernel-checked proofs, audit transitive axioms, and distinguish verified statements from observed runtime behavior and unverified external correspondence.
+Write Lean 4 programs and proofs, repair them across 4.35-4.37 changes, and report exactly what was checked.
 
 ## Prerequisites
 
-- Use the project's `lean-toolchain`, bundled Lake, and dependency manifest; read [setup and Lake](references/install-lake.md) for install, target, or pin issues. Align the editor with the terminal. Use [official Lean documentation](https://lean-lang.org/learn/) for that compiler, not a different `/latest/` release.
-- Use Mathlib only when needed and match its revision, toolchain, and caches. Resolve bundled resources from the skill root; run Lake from the consumer's package root.
-- The axiom helper needs Python 3.9+ and a trusted Lake executable. Sandboxed `lake check` and `lake comparator` need Lean 4.35+ and Linux with bubblewrap; see [proof validation and trust](references/proofs-mathlib-trust.md) before loading untrusted submissions.
+Respect the project's `lean-toolchain` and `lake-manifest.json`; the baseline here is Lean 4.37.1. Read docs for that compiler version, not `/latest/`. Before repairing code after an upgrade, read [version changes](references/version-changes.md). For a Mathlib project, an axiom policy or an untrusted proof, read [Mathlib and trust](references/mathlib-trust.md).
 
-## Step 1: Fix the contract and trust level
+## Limitations
 
-1. Identify the task: installation, existing package change, executable behavior, mathematical formalization, or validation of an untrusted proof. Read project instructions, `lean-toolchain`, Lake configuration, manifest, affected imports and declarations before changing them.
-2. Record exact theorem statements, binders, hypotheses, type classes, definitions and intended informal meaning. Preserve the requested statement; proving a weaker, shadowed or vacuous proposition is not completion.
-3. Separate Lean's formal model from the external program or system it describes.
-4. Treat Lake configurations, imports, macros, tactics and `#eval` as executable code. Review ordinary project code before building. For untrusted/AI-generated proof submissions, use the sandboxed validation route and a trusted challenge when statement identity matters.
+The kernel checks the formal statement against its definitions and axioms. It does not check that the statement says what was meant, or that external software matches the model. *Functional Programming in Lean* and *Theorem Proving in Lean* were last seen targeting 4.33.0, so test their examples under your pin.
 
-Gate: the target statement/runtime contract, toolchain selection and executable trust boundary are explicit.
+## Traps
 
-## Step 2: Establish the package environment
+- **Unbuilt modules look fine.** `lake build` covers only default targets. Build each changed module by name: `lake --wfail build +Pkg.Module`. `lake env lean File.lean` sets search paths but does not build missing imports.
+- **A clean build can still depend on `sorry`.** An imported lemma can bring in `sorryAx`. Run `#print axioms` for every theorem you deliver.
+- **Keep the statement.** Do not weaken or shadow the requested theorem to close it. Check for impossible hypotheses, truncating `Nat` subtraction and automatically bound variables.
+- **`lake update` is not a repair command.** It can move dependency revisions and run package hooks.
+- **Wrong compiler.** `elan show` explains the choice. A directory override can beat `lean-toolchain`, and `+toolchain` beats both.
+- **Module system.** In files that start with `module`, a namespace does not export a declaration; use `public section` or `public`. Compile-time execution can need `meta import`. The editor may accept what a batch build rejects.
+- **`partial` is opaque to the kernel.** It runs, but you cannot unfold it in proofs. Fix the termination measure instead. `partial_fixpoint` is a different feature that does give reasoning principles.
+- **`#eval` is an observation, not a proof.** It rejects terms that depend on `sorry`; do not bypass that with `#eval!`.
+- **Building runs code.** Lake files, imports, macros and `#eval` execute. Review untrusted or generated submissions before building, and use the sandboxed checks in the trust reference.
 
-1. Keep the existing pins unless migration is the task. Confirm `elan show`, `lean --version`, and `lake --version` from the intended package root.
-2. New core-only smoke project -> generate with the chosen stable release:
-   ```bash
-   lake +leanprover/lean4:v4.37.1 new VerifiedDemo std
-   ```
-   In that disposable package, copy `assets/Verified.lean` to `Verified.lean` and replace generated `Main.lean` with `assets/Main.lean`. Add a `[[lean_lib]]` table with `name = "Verified"` to generated `lakefile.toml` so Lake recognizes this additional module root. Inspect the executable target name (expected `verifieddemo`), then run `lake --wfail build +Verified verifieddemo`; do not assume the default graph includes every file.
-3. Run the configured executable with `0`, `12`, `nope`, and no arguments. Require respectively `count=0`/exit 0, `count=12`/exit 0, stderr `expected a natural number`/exit 1, and usage/exit 2. Confirm the list-count append theorem and axiom report from the same fixture.
-4. Mathlib project -> use the Mathlib branch in [proof validation and trust](references/proofs-mathlib-trust.md); exercise [MathlibProof.lean](assets/MathlibProof.lean) there. Do not install Mathlib merely for examples covered by core/Std.
+For slow code, measure the compiled program. Use `dbgTraceIfShared` to find an alias that forces a copy; `#eval` can share values differently.
 
-Gate: real Lean elaborates the proof fixture, native compilation completes, and the program's success/error paths execute as specified.
+## Example: smoke project
 
-## Step 3: Implement the selected branch
+```bash
+lake +leanprover/lean4:v4.37.1 new VerifiedDemo std
+```
 
-1. Programming or elaboration problems -> read `references/programming-debugging.md`. Reuse imported data types and APIs, preserve totality and dependent invariants, separate pure logic from IO, and inspect concrete types before changing coercions/instances.
-2. Proofs/Mathlib -> read `references/proofs-mathlib-trust.md`. Search existing declarations, check names/types/imports under the actual pin, inspect each goal and local context, then use term proofs or tactics appropriate to its structure.
-3. Add small named intermediate lemmas when they clarify an invariant or induction hypothesis. Keep namespace/import/visibility conventions; narrow simplification sets where proof stability matters. Close every branch without `sorry`, `admit`, custom proof-bypass axioms or kernel-check disabling.
-4. Recursion/metaprogramming/program verification -> follow the relevant versioned reference linked from the selected branch. Prove termination where required; keep `partial`, `unsafe`, native evaluation and experimental `vcgen` assumptions explicit rather than treating them as total kernel reduction.
-5. Fix the first actual diagnostic at its source. Reduce ambiguous terms to explicit annotations or a minimal local example. Scope resource-limit changes to a justified computation; preserve theorem semantics and warnings.
+Copy [Verified.lean](assets/Verified.lean) into it and replace `Main.lean` with [the bundled one](assets/Main.lean). Add this to `lakefile.toml`, because Lake does not otherwise see the extra root:
 
-Gate: every changed declaration elaborates with the intended type and all proof goals closed; executable cases and error behavior remain correct.
+```toml
+[[lean_lib]]
+name = "Verified"
+```
 
-## Step 4: Check coverage, axioms and behavior
+Then run `lake --wfail build +Verified verifieddemo`. Expected results of `lake exe verifieddemo`:
 
-1. Build every changed module explicitly, then the repository's configured aggregate targets/test drivers. `lake env lean` supplies dependency search paths but does not build imports; a successful unrelated/default target cannot certify an omitted file.
-2. Audit each delivered theorem's **transitive** assumptions with `#print axioms` or the helper below. Inspect and report the resulting axiom set.
-3. Higher-assurance route -> use `lake check` for default-target export/kernel/axiom validation; use `lake comparator` against a trusted challenge when the exact theorem identity matters. Follow the trust reference for coverage, external checkers and exit statuses. A blocked check is not a rejected theorem or an accepted proof; keep the sandbox enabled.
-4. Execute changed programs with meaningful positive, boundary and error inputs; observe stdout/stderr/exit codes. Check runtime behavior separately from theorem checking. Keep consumer tests only where they protect a real invariant or plausible bug.
-5. Copy `assets/validation-report.md`; report exact toolchain/imports/targets, theorem statements, axiom sets, executed cases, checker results and remaining assumptions. Distinguish formal proof, runtime observation, and unverified external correspondence.
+| Arguments | Output | Exit |
+| --- | --- | --- |
+| `0` / `12` | `count=0` / `count=12` | 0 |
+| `nope` | stderr `expected a natural number` | 1 |
+| none | usage on stderr | 2 |
 
 ## Available Scripts
 
@@ -74,15 +71,4 @@ Finn code mode: if `run_script` lists `bash`, set `code` to `bash(command=...)` 
 | --- | --- | --- |
 | `scripts/check-axioms.py` | `python3 scripts/check-axioms.py --project /path/to/VerifiedDemo --module Verified --theorem SkillDemo.count_append --json` | Builds the named module in a reviewed package, queries Lean, and reports assumptions outside `propext`, `Classical.choice`, and `Quot.sound` as failures. For Unicode or escaped identifiers, query Lean directly. |
 
-## Limitations
-
-The kernel checks the elaborated proposition relative to its definitions and axioms, not its intended meaning or correspondence to external software. The helper is an ordinary build and axiom audit, not a sandbox, independent checker, or statement comparator. A successful check covers only included declarations; it does not replace execution checks for runtime code.
-
-## Troubleshooting
-
-- Wrong version/missing command -> inspect PATH, ELAN_HOME, project pin and overrides; follow installation reference before upgrading anything.
-- Unknown import or incompatible `.olean` -> check root, exact module case, dependency versions and explicit import build; retain the manifest.
-- Typeclass/coercion/metavariable errors -> use annotations, `#check`, `#print`, `#synth` and the current goal/context; repair the missing fact rather than broadening global instances.
-- Unsolved goals/tactic failure -> inspect the first remaining goal, rewrite direction and induction generalization. Preserve the statement and use a proof-producing tactic supported by the imported environment.
-- `sorryAx` or unexpected axiom -> inspect transitive dependencies and native/custom assumptions. Remove the incomplete proof or report the changed trust policy; warning suppression does not repair it.
-- Checker unavailable, sandbox denied, timeout or native link failure -> report the exact environment failure and completed checks; do not disable isolation or label a load-only result as verified.
+The helper needs Python 3.9+. It is an ordinary build and axiom audit, not a sandbox, independent checker or statement comparison.

@@ -6,56 +6,57 @@ metadata:
   author: "Philipp Grosswiler"
   tags: "crypto-test-vectors"
   source: "https://csrc.nist.gov/projects/cryptographic-algorithm-validation-program/"
-  sourceVersion: "CAVP page revision 2026-12-16; ACVP protocol 1.0; NIST-hosted draft-ietf-acvp-spec-01 (2026-12-16 build)"
+  sourceVersion: "CAVP page revision 2026-12-16; ACVP protocol 1.0; NIST-hosted draft-ietf-acvp-spec-01 (2026-12-16 build); usnistgov/ACVP-Server v1.1.0.44 and @3adf0837732eab0f801b387692b2db2166687208"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-28T19:38:42+02:00"
-  updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-22T19:03:24+01:00"
+  updatedBy: "github-copilot/claude-opus-5.6"
+  updatedAt: "2027-01-01T16:05:13+01:00"
 ---
 
 # NIST CAVP/ACVP
 
 ## Purpose
 
-Find authoritative published vectors, preserve provenance and validate the claimed primitive/component behavior through the actual API.
+Find the right published NIST vectors, run them through the real API, and state correctly what a pass means.
 
 ## Prerequisites
 
-Require the exact implementation capability, mode/operation and algorithm revision, the matching published vector specification, and Python 3 for the legacy structural checker. For a live session require the approved environment, capabilities and lab prerequisites; keep session credentials out of commands and reports.
+Know the exact algorithm, mode, operation and standard revision your code implements. The legacy file checker needs Python 3. A live ACVTS session also needs approved credentials; keep them out of commands, logs and reports.
 
 ## Limitations
 
-Offline vectors and Demo are functional evidence, not a certificate. Do not use the corpus for cryptanalysis or infer current support from a historical download. The legacy checker validates response-file structure, not cryptographic outputs or bit-level semantics.
+Passing vectors is regression evidence, not a certificate. Only testing on the Production server through an accredited lab leads to one. The bundled checker reads file structure only; it does not compute anything.
 
-## 1. Track
+## Choose the source
 
-- static CAVP: deterministic offline legacy regression
-- public ACVP examples: pinned offline regression for exact algorithm/mode/revision
-- ACVTS: capability-matched vectors/client/validation prep
-- Demo: practice only
-- Production: certificate path only via accredited CST/17ACVT lab
-- static/Demo success != certificate
+| Need | Use |
+|---|---|
+| Regression tests for a current algorithm | Public ACVP fixtures in `usnistgov/ACVP-Server`, without a session |
+| Old `.rsp` files, or a mode with no ACVP fixture | Static CAVP archives, [references/legacy-vectors.md](references/legacy-vectors.md) |
+| Practice with the live protocol | ACVTS Demo, [references/acvp.md](references/acvp.md) |
+| A certificate | ACVTS Production through an accredited lab |
 
-## 2. Capability
+Links, the fixture pin and the list of withdrawn revisions are in [references/algorithm-sources.md](references/algorithm-sources.md). Use `wycheproof` for malformed-input cases and `libacvp-json-kotlin` for Kotlin models.
 
-RECORD exact algorithm, standard revision, mode/component operation, parameters, sizes, lengths, byte/bit orientation, test types, directions, implementation API.
-Distinguish nearby operations (`GCM`/`GMAC`, `sigVer`/`sigGen`, full algorithm/component, `keyGen`/`encapDecap`). Define implemented capability before vector selection/registration.
+## Use public ACVP fixtures
 
-## 3. Source
+Take all files from the same directory and commit:
 
-1. READ `references/algorithm-sources.md`.
-2. Static: current landing page -> Test Vectors link; never guessed media URL.
-3. Component: check Component Testing.
-4. ACVP: protocol 1.0; supported index -> exact algorithm spec/revision/schema; exclude revisions marked no longer supported by ACVTS.
-5. Formal path: include current prerequisite table.
-6. Historical download availability != current approval/support.
+- `prompt.json` holds the inputs. `expectedResults.json` holds the answers.
+- `registration.json` describes capabilities. `internalProjection.json` is the server's own view. Neither is client input.
+- Match answers by `vsId`, `tgId` and `tcId`, not by position alone.
 
-## 4. Acquire
+Traps in the data, confirmed in the pinned fixtures:
 
-- static -> READ `references/legacy-vectors.md`; HTTPS; temp download; archive test; path/symlink safety; SHA-256; atomic rename; same checks nested archives
-- preserve original + landing/direct URLs + UTC retrieval + digest + algorithm/revision/operation + members/README/governing doc
-- public ACVP examples -> `references/algorithm-sources.md`; acquire same-pin prompt + expected results
-- ACVTS exchange -> `references/acvp.md`; preserve envelope/IDs; secrets never repo/argv/chat/log
+- **Lengths are in bits and often not a multiple of 8.** SHA3-256 2.0 includes messages of 989 and 60 bits. A byte-only API cannot run them. Report them as unsupported; never round.
+- **Partial bytes are left-aligned.** A 1-bit message of `1` is `"80"`.
+- **A zero-length message is `""` in ACVP but usually `00` in legacy files,** with `Len = 0`. Use the length, not the hex.
+- **Group fields apply to every case** in the group. Some prompts, such as AES-GCM-SIV, have no `revision` field.
+- **Test types differ in procedure.** `AFT` is one call. `MCT` is an exact iteration that carries state between steps and returns `resultsArray`. `LDT` gives a pattern and a length of up to gigabytes; stream it.
+- **Authenticated decryption** cases may expect failure. Then return `testPassed: false` and no plaintext.
+- **Some ML-KEM decapsulation keys deliberately fail** the pairwise consistency check. NIST clarified this on 2026-12-16. Do not discard those cases as broken.
+
+Dispatch on the exact algorithm, mode, revision and `testType`, and stop on an unknown value. Do not reuse the schema of another revision.
 
 ## Available Scripts
 
@@ -69,47 +70,16 @@ python3 scripts/check-rsp.py /path/to/pinned-vectors/example.rsp
 
 Set `--require-field`, `--hex-field`, and `--allow-marker` only from the governing format. `--include-txt` also scans `.txt` files within directory inputs; do not apply it to unrelated prose.
 
-## 5. Parse
+## Report the result
 
-1. READ bundled README + governing spec.
-2. Legacy CAVS: ordered headers/fields/repeats/markers/cases/source lines, not INI. Resolve checker failures against the governing format.
-3. ACVP JSON: classify bare sample vs protocol envelope; validate root, IDs, and exact algorithm schema. Kotlin artifact parsing -> `libacvp-json-kotlin`.
-4. PRESERVE empty values, leading zeros, widths, repeats, bit lengths, case IDs. REJECT malformed hex, unknown revision/type, impossible length, missing required field, duplicate singleton, unsupported bit input.
+State the source commit or archive digest, the algorithm, mode and revision, the number of cases run, and every group that was skipped with the reason. Keep these claims apart:
 
-## 6. Execute
+- "Passes the published vectors": regression evidence.
+- "Passed on ACVTS Demo": practice. Demo also serves algorithms and revisions that are not on Production.
+- "CAVP validated": only with a listed certificate for that implementation and operating environment.
 
-Static:
-- KAT/AFT/MMT: exact operation+group context
-- MCT: exact recurrence; carry key/IV/state/message/output
-- LDT: prescribed generator; stream input
-- authenticated decrypt `FAIL`: reject; no plaintext
-- signature `P`=>accept; `F`=>reject
-- DRBG: exact prediction-resistance/reseed sequence
-- randomized generation: only controlled entropy/nonce/private-state seam
+For a mismatch, give the IDs or `COUNT`, the lengths, and the first wrong intermediate value. In MCT and DRBG tests, compare the first iteration before the last.
 
-ACVP:
-1. Preserve every `vsId/tgId/tcId`; dispatch exact algorithm/revision/mode/group/`testType`; unknown=>FAIL CLOSED.
-2. Emit spec-required response fields/array order; one response per `vsId`.
-3. Offline -> compare against matching expected results locally by ID; no registration/submission.
-4. ACVTS -> register implemented capabilities+prerequisites before fetching; submit and retrieve session disposition. Sample-only diagnostics never a Production dependency.
+## Example
 
-## 7. Coverage+report
-
-- run every applicable positive/negative/direction/size/parameter/stateful group for each claimed capability
-- unsupported groups explicit; no silent filtering
-- fast subset allowed only with defined full-corpus job
-- parser/API separated by narrow operation adapter
-- failure: source, entry/vector set, group context, `COUNT` or IDs, operation, lengths, expected, actual, first divergent state
-- OUT: copy `assets/integration-report.md`; exact provenance/coverage/prereqs/commands/outcomes/limits
-- formal-validation claim only with qualifying Production lab work + listed certificate
-
-## Troubleshooting
-
-- ambiguous algorithm/revision => STOP selection
-- direct URL absent from landing => historical
-- unsafe archive path/symlink => reject extraction
-- checker vs documented shape => read governing doc before parser change
-- bit case vs byte API => unsupported OR verified bit adapter; never round
-- MCT/DRBG divergence => compare first internal checkpoint
-- unknown ACVP revision/type => update from its spec; never borrow another revision
-- Production unavailable => complete offline/Demo; status=not validated
+"Test our SHA3-256 against NIST": use `SHA3-256-2.0`, because revision 1.0 is withdrawn from ACVTS. Run the cases whose `len` is a multiple of 8, run the MCT group with its specified recurrence, and report how many bit-length cases the byte API could not run.

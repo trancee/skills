@@ -1,90 +1,37 @@
-# Modeling and verification decisions
-
-## Choose the representation
-
-### Multiset rewriting rules
-
-CHOOSE rules for explicit facts/transitions/actions/source reasoning:
-
-```text
-[ premises ] --[ actions ]-> [ conclusions ]
-```
-
-- `In(m)` consumes adversary-controlled network input.
-- `Out(m)` exposes output to the adversary-controlled network.
-- `Fr(~n)` obtains a unique fresh value.
-- `Fact(...)` is linear and consumed when used as a premise.
-- `!Fact(...)` is persistent and remains reusable.
-
-### SAPIC+
-
-CHOOSE one top-level SAPIC+ process for sequencing/parallelism/replication/branching/channels/global store. Translation generates rules and restrictions; review `new`, `in`, `out`, `event`, `!P`, `insert`, `lookup`, `delete`, `lock`, `unlock` semantics before use.
-
-MIX process and handwritten rules only after reviewing translation-generated interactions.
+# Modeling decisions and stuck proofs
 
 ## Terms and equations
 
-ENABLE only used built-ins: hashing, asymmetric/symmetric encryption, signing/revealing signing, DH, bilinear pairing, XOR, multisets, natural numbers, reliable channels.
+- `~n` is fresh, `$A` and quoted constants are public and known to the attacker, `%n` is a natural-number counter the attacker can guess, and `#i` is a time point.
+- A `private` function symbol stops the attacker from applying it. It does not make the result fresh.
+- User-defined equations must be convergent and have the finite variant property. Tamarin does not prove either. Since 1.10.0 it prints `Subterm Convergence Warning` for equations that are not subterm convergent.
+- That warning also makes `--quit-on-warning` abort. If you have separate evidence for convergence and the finite variant property, record it, drop the flag for that theory, and check by hand that no other warning appears.
+- Use the same arity, capitalization and persistence for a fact everywhere. `Fact` is consumed; `!Fact` is not.
 
-SORTS: quoted constants/`$A` public; `~n` fresh; `%n` natural counter; `#i` temporal. Public constants attacker-known.
+## SAPIC+
 
-CUSTOM equations need external convergence/FVP evidence. Prefer subterm-convergent theories. Tamarin does not check this condition; unsupported equations can silently invalidate results. Do not infer unmodeled implementation algebra.
+Use one top-level process. The translation generates rules and restrictions, so review them before adding handwritten rules.
 
-PRIVATE function symbols block attacker application; neither freshness nor implementation isolation follows.
+**Recheck models proved before 1.12.0.** SAPIC `let` now evaluates a destructor by all its equations, including those whose result is not a variable, such as `verify` from `dest-signing`. Earlier versions could silently take the `else` branch ([changes](https://github.com/tamarin-prover/tamarin-prover/blob/develop/CHANGES)). In 1.12.0, macros also apply to lemmas and restrictions.
 
-## State and protocol control
+## Equivalence and accountability
 
-- Keep fact arity, spelling, capitalization, persistence, and multiplicity identical everywhere.
-- Use persistent facts for reusable keys/directories and linear facts for session progression or consumed resources.
-- Include role, peer, session identifier, transcript/agreed data, and stage in state facts where needed to prevent cross-role or cross-session confusion.
-- Model key reveal, state reveal, corruption, erasure, and compromise timing with explicit rules and action facts.
-- Use restrictions only for enforceable environmental assumptions. A restriction filters traces globally and can make a property vacuously true.
+- `--diff` checks a sound approximation that needs a strict one-to-one match between rules. Failure can come from the approximation and is not proof that the protocols differ. Support for restrictions is limited.
+- An accountability lemma generates several conditions. Verify all of them, including the replacement property. It does not establish authentication.
 
-## Property patterns
+## Open source chains (partial deconstructions)
 
-### Executability
+Inspect raw and refined sources, and find the premise and rule behind each open chain. Then try, in order:
 
-PROVE honest `exists-trace` paths reaching every claimed completion event; catch disconnected state/over-strong restrictions.
+1. Add message tags or sorts that the implementation really enforces.
+2. Add an `In` only for a value the attacker can truly construct, and prove executability again.
+3. Write a `[sources]` lemma that states where the term can come from, and prove it.
+4. Use `--auto-sources` to generate a candidate. Inspect and prove `AUTO_typing`, then confirm that the chains close.
 
-### Secrecy
+Do not delete the premise, weaken the lemma or add a restriction just to make the search stop.
 
-LABEL claim actions. Schematic secrecy form (replace exception with a guarded formula):
+## Search that does not stop
 
-```text
-All x #i. Secret(x) @ i ==>
-  (not Ex #j. K(x) @ j) | compromise_exception
-```
+Prove the executability and sources lemmas on their own first. Then open one lemma in interactive mode and find the constraint that repeats; XOR, Diffie-Hellman and looping state facts are common causes. Choose a heuristic or tactic for that constraint. `--bound` gives `analysis incomplete`, not a proof.
 
-SPECIFY compromise ordering: before | after | any time relative to claim.
-
-### Authentication
-
-USE distinct running/send and commit/receive actions; bind identities, roles, agreed data, prior peer event. Injectivity requires uniqueness.
-
-### Guardedness
-
-- Put universally quantified variables in action constraints immediately under an implication.
-- Put existentially quantified variables in action constraints immediately under a conjunction.
-- Build formula terms only from allowed quantified variables, public constants, free functions, and pairing.
-
-### Observational equivalence
-
-USE `--diff`, `diff` terms, and documented per-side rule/lemma syntax. Review both sides/restrictions. Sound approximation requires strict one-to-one rule mapping; limited restrictions. Failure can reflect approximation rather than protocol inequivalence.
-
-### Accountability
-
-DEFINE corruption, case-test blamed variables, accountability lemma. VERIFY every generated condition plus replacement property; separate from authentication.
-
-## Proof evidence
-
-For each lemma, record:
-
-- exact theory digest and Tamarin/Maude versions;
-- command-line options, preprocessor flags, and heuristic/tactic;
-- trace quantifier and formula;
-- verified/falsified/inconclusive result;
-- proof skeleton or attack trace;
-- source/partial-deconstruction status;
-- assumptions and restrictions used.
-
-MODEL proof != implementation proof. Compare encoding/parsing/transitions/compromise/acceptance separately.
+For each claim, keep the theory digest, the Tamarin and Maude versions, the exact options and the saved proof or attack trace. When an attack appears, map each step to the protocol before deciding whether the protocol or the model is wrong. Fix that, not the lemma.

@@ -1,33 +1,24 @@
-# Dokka output and publishing
+# Output and publishing
 
-## Formats
+## HTML styling
 
-- HTML: default, recommended, supports single/multi-project Kotlin, Java, Android, and KMP
-- Javadoc: Alpha; translates Kotlin signatures to Java-like signatures; Gradle plugin `org.jetbrains.dokka-javadoc`; Maven goals experimental
-- GFM/Jekyll: Alpha plugins; not supported by DGP v2, but usable through supported Maven/CLI plugin routes
+- `customAssets` copies files to `<output>/images`. A file with a built-in name, such as `logo-icon.svg`, replaces the built-in.
+- `customStyleSheets` named `style.css`, `logo-styles.css` or `prism.css` also replace the built-ins. Use another name to add to them.
+- `templatesDir` overrides are fragile, because variables and directives change between releases. Override as little as possible and check again after each upgrade.
 
-Choose format from consumer needs, not extension familiarity. Never describe Alpha/experimental output as stable.
+## Javadoc JAR
 
-## HTML customization
+Gradle has no ready-made task. Sources: [HTML](https://kotlinlang.org/docs/dokka-html.html), [Gradle archives](https://kotlinlang.org/docs/dokka-gradle.html#build-javadoc-jar).
 
-Configure built-in HTML through typed plugin/publication DSL. Supported controls include `customAssets`, `customStyleSheets`, `templatesDir`, `footerMessage`, inherited-member separation, and expect/actual merging.
+Maven Central needs the `javadoc` classifier, not Javadoc-format content, so the HTML output is fine:
 
-`customAssets` copies files to `<output>/images`. Supplying names such as `logo-icon.svg`, `style.css`, `logo-styles.css`, or `prism.css` overrides built-ins. Keep template overrides minimal: upstream template variables/directives can change. Validate every page class, navigation, search, theme, and relative asset path after customization.
+```kotlin
+val dokkaJavadocJar by tasks.registering(Jar::class) {
+    from(tasks.dokkaGeneratePublicationHtml.flatMap { it.outputDirectory })
+    archiveClassifier.set("javadoc")
+}
+```
 
-## Task consumption
+Attach it to the existing `MavenPublication`. Check that the archive has `index.html` at its root, and publish to a local repository first. `maven-central-publishing` covers the release.
 
-Use `dokkaGenerate` for normal all-format generation. Use `dokkaGeneratePublicationHtml` when another Gradle task needs an output directory declared through Gradle task wiring. Avoid hard-coded ordering against internal/alias tasks.
-
-## Documentation archives
-
-Gradle does not provide a ready-made javadoc JAR task. Create/retain a `Jar` task that consumes the intended Dokka publication output, sets the repository's documentation classifier, and attach it to the existing `MavenPublication`. Maven provides experimental `dokka:javadocJar`; custom HTML archives can use Maven JAR plugin with the Dokka output directory.
-
-Verify locally:
-1. generate documentation
-2. build archive
-3. list archive entries; require entry page and assets
-4. publish to local/disposable repository
-5. inspect POM/module metadata and classifier
-6. open extracted entry page and follow source/external links
-
-Publishing requirements can demand a `javadoc.jar` classifier without demanding Javadoc-format contents; confirm repository policy.
+In Maven, use the experimental `dokka:javadocJar`, or the JAR plugin on Dokka's output directory.

@@ -1,21 +1,19 @@
-# Composite operations and unsolicited events
+# Subscriptions and reliable writes
 
 ## Subscription
 
-A subscription is one public operation with two internal steps:
-1. call `setCharacteristicNotification(characteristic, enabled)` for local routing; fail synchronously if false
-2. write CCCD (`0x2902`) using API 33+ `writeDescriptor` with enable-notify, enable-indicate, or disable bytes; await `onDescriptorWrite`
+Treat it as one public operation:
 
-Choose notify versus indicate from characteristic properties/product contract. Mark ready only after descriptor success. If CCCD step fails, disable local routing where possible. On reconnect/service change, rediscover objects and repeat.
+1. `setCharacteristicNotification(characteristic, true)`; fail if it returns false.
+2. Write the CCCD (`0x2902`) through the queue with the notify, indicate or disable bytes, chosen from the characteristic's properties.
+3. Report ready after `onDescriptorWrite` succeeds. If the write fails, call `setCharacteristicNotification(characteristic, false)`.
 
-`onCharacteristicChanged` is unsolicited. Copy bytes, tag epoch/characteristic instance/time/sequence, and `tryEmit`/`trySend` to a bounded stream. Define overflow: drop-oldest with metric for live telemetry, disconnect/fail for lossless protocols, or backpressure at application protocol—not callback-thread suspension.
+Repeat after every reconnect or service change, with newly discovered objects.
+
+Copy notification bytes and use `trySend` or `tryEmit` into a bounded stream. Never block the callback. Drop oldest suits live telemetry; a lossless protocol should fail and resynchronize.
 
 ## Reliable write
 
-The [callback documentation](https://developer.android.com/reference/android/bluetooth/BluetoothGattCallback#onCharacteristicWrite(android.bluetooth.BluetoothGatt,android.bluetooth.BluetoothGattCharacteristic,int)) calls for comparing the peer's prepare-write echo with the original bytes. There is no public callback value parameter, and [current AOSP `BluetoothGatt`](https://android.googlesource.com/platform/packages/modules/Bluetooth/+/refs/heads/main/framework/java/android/bluetooth/BluetoothGatt.java) receives the internal echo but does not publish it on the callback characteristic. Neither `GATT_SUCCESS` nor comparing the enqueued bytes against the original request verifies the echo. Expose this feature only on a stack verified to supply it; otherwise use a peer-supported staging/commit protocol or report the capability unsupported.
+A reliable write is only reliable if the app compares the peer's prepare-write echo with the original bytes, as the [callback documentation](https://developer.android.com/reference/android/bluetooth/BluetoothGattCallback#onCharacteristicWrite(android.bluetooth.BluetoothGatt,android.bluetooth.BluetoothGattCharacteristic,int)) asks. The public API does not expose that echo: [AOSP](https://android.googlesource.com/platform/packages/modules/Bluetooth/+/refs/heads/main/framework/java/android/bluetooth/BluetoothGatt.java) receives the bytes but passes only the status to the app. Neither `GATT_SUCCESS` nor comparing your own buffer with itself verifies anything.
 
-Where verified, own `beginReliableWrite` -> each write/callback/echo -> `executeReliableWrite` -> `onReliableWriteCompleted` exclusively. Abort on unavailable/mismatched echo, cancellation before execute, or status failure; retire the connection on timeout or uncertain terminal state.
-
-## Discovery/configuration
-
-Service discovery, optional MTU, characteristic lookup, and subscriptions form an explicit readiness workflow. Await real callbacks; fixed sleeps do not prove readiness. Service Changed terminates readiness and invalidates queued discovered objects.
+Prefer a staged write with an explicit commit in the peer's own protocol, or report the feature as unsupported. Where a stack is proven to expose the echo, hold the queue exclusively from `beginReliableWrite` to `onReliableWriteCompleted`, and abort on a mismatch, a failed write or cancellation before execute.

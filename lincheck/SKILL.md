@@ -10,23 +10,23 @@ metadata:
   sourceVersion: "Lincheck 4.0@0c6982dbd1fe1ae481992c57e188385e5c6dd5e0"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-30T15:18:42+02:00"
-  updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-22T19:03:24+01:00"
+  updatedBy: "github-copilot/claude-opus-5.6"
+  updatedAt: "2027-01-01T16:06:46+01:00"
 ---
 
 # Lincheck
 
 ## Purpose
 
-Explore arbitrary concurrent code or generated data-structure histories on the JVM. Check operations against a sequential specification, investigate races/deadlocks, or test a progress claim. Route coroutine lifecycle/Flow design to `kotlin-coroutines` and performance measurement to `kotlinx-benchmark`. Distributed consistency and production race detection without a Lincheck model are out of scope.
+Find concurrency bugs on the JVM by exploring thread interleavings of arbitrary code or generated operations on a data structure. Use `kotlin-coroutines` for coroutine and Flow design and `kotlinx-benchmark` for performance.
 
 ## Prerequisites
 
-Identify the current Lincheck API/version and owning JVM or Android host-test source set. Read the [Lincheck guide](https://kotlinlang.org/docs/lincheck-guide.html), relevant topic page, and [latest release](https://github.com/JetBrains/lincheck/releases/latest) before API/version changes.
+Lincheck 4.0 (`org.jetbrains.lincheck:lincheck:4.0`) as a test dependency in a JVM or Android host-test source set. Check the [guide](https://kotlinlang.org/docs/lincheck-guide.html) and [releases](https://github.com/JetBrains/lincheck/releases/latest) before you change the version.
 
 ## Limitations
 
-Only JVM executions are supported. A counterexample is evidence within the configured scenario, memory model, instrumentation, and bounds; passing runs are not formal proofs. A stress failure is not a deterministic model-checking trace.
+Lincheck runs only on the JVM. In KMP, put it in `jvmTest` or the Android host tests, never in `commonTest`. A pass means that no counterexample was found within the configured bounds and memory model; it is not a proof.
 
 ## Available Scripts
 
@@ -38,114 +38,53 @@ Run from the skill package; pass the target project as `--root`.
 | --- | --- | --- |
 | [inspect-project.py](scripts/inspect-project.py) | Locate declared dependencies, API generation, operation metadata, and strategy settings before migration or diagnosis. | `uv run --script scripts/inspect-project.py --root /path/to/target-project --json` |
 
-## Step 1: Define the concurrency property
+## Choose the API
 
-1. DEFINE arbitrary-code interleaving | concurrent data structure | deadlock/stall | linearizability | serializability | quiescent consistency | obstruction freedom | migration.
-2. IDENTIFY shared state, operations, threads/coroutines, initialization/post phase, expected sequential behavior, blocking operations, and progress guarantee.
-3. STATE the property and bounded exploration configuration.
+Both forms use `Lincheck.runConcurrentTest` in 4.0. Test the exact choreography of threads, such as lock order or check-then-act, with a lambda:
 
-Completion: shared state, operation boundaries, oracle/property, strategy, bounds, and platform are explicit.
+```kotlin
+@Test
+fun counter() = Lincheck.runConcurrentTest {
+    var counter = 0
+    val first = thread { counter++ }
+    val second = thread { counter++ }
+    first.join()
+    second.join()
+    assertEquals(2, counter)
+}
+```
 
-## Step 2: Inspect project and tests
+This test fails and shows the lost update. Create all state and threads inside the block and join the threads there. Do not add timeouts or sleeps for a deadlock; Lincheck reports the stall itself.
 
-Use the [inspector](#available-scripts) to locate current/legacy coordinates/imports, version/test scope, JVM test source set, arbitrary/declarative entry points, operations/parameters/validation, strategies/verifier/specification, scenario bounds, suspension/blocking flags, and progress checks. Treat source findings as candidates; inspect enclosing test classes before claims.
+Test a concurrent data structure with a class of `@Operation` functions; read [data structures](references/data-structures.md). Read [settings and migration](references/settings-migration.md) for options, defaults and moving from 2.x or 3.x. In a project pinned to an older version, keep its old API.
 
-Completion: dependency, API generation, test source set, and every Lincheck entry point are identified.
+## Choose the strategy and memory model
 
-## Step 3: Choose the testing API
+- **Model checking** controls the schedule. It gives a reproducible trace, so start with it.
+- **Stress** uses the real JVM scheduler. Its failures are random and have no trace.
+- **The default strategy depends on the overload.** A lambda without settings uses model checking. A test class, or any `LincheckSettings` that does not select a strategy, uses stress. Call `modelChecking()` explicitly when you need a trace.
+- Model checking is sequentially consistent by default and **misses memory-order bugs** such as unsafe publication or a missing `volatile`. In 4.0, select the relaxed model:
 
-- arbitrary threads/code/deadlock -> READ `references/arbitrary-code.md`.
-- operation-generated data-structure scenarios -> READ `references/data-structures.md`.
-- model checking versus stress and bounds -> READ `references/strategies.md`.
-- verifier, sequential specification, final-state validation, progress -> READ `references/verification-progress.md`.
-- JVM/KMP placement, traces, debugger, migration -> READ `references/setup-migration-debugging.md`.
+```kotlin
+Lincheck.runConcurrentTest(memoryModel = MemoryModel.RelaxedJava) { /* ... */ }
+```
 
-ON 4.0, use `Lincheck.runConcurrentTest` with a lambda for an explicit concurrent program, or pass the `@Operation` test class for generated scenarios and sequential verification. Both accept `LincheckSettings`; retain the old API when working on a pinned older project without migrating it.
+Before 4.0, use stress tests for these bugs. For important lock-free code, run both strategies.
 
-Completion: API style matches whether execution steps or operation semantics are the test input.
+## Fix a failure
 
-## Step 4: Build a minimal red test
-
-1. PLACE Lincheck only in JVM/JVM-host test scope.
-2. MINIMIZE shared state and operations while preserving the suspected race/deadlock.
-3. REMOVE sleeps, logging, network, wall-clock, and unrelated frameworks that distort schedules.
-4. RUN model checking first when supported to obtain a deterministic trace.
-5. REQUIRE the unfixed implementation to fail and capture the minimized scenario/interleaving.
-
-Completion: a bounded test deterministically exposes the reported concurrency violation or documents why only stress can reproduce it.
-
-## Step 5: Model arbitrary concurrent code
-
-1. WRAP the exact concurrent program in `Lincheck.runConcurrentTest`.
-2. CREATE/join all participating JVM threads inside the block and assert the required postcondition.
-3. KEEP each invocation isolated; reset mutable/global state before the block.
-4. SET invocation count only high enough to reproduce within acceptable test time; preserve the smallest reliable counterexample.
-5. For deadlocks, retain the lock/order conditions rather than replacing joins with time sleeps.
-
-Completion: failure trace maps directly to a violated assertion, exception, or stalled execution in the program.
-
-## Step 6: Model a concurrent data structure
-
-1. DECLARE every public concurrent action as an `@Operation` with observable return/exception semantics.
-2. CONSTRAIN arguments to collision-heavy, boundary-rich values; wide random domains can hide races.
-3. PROVIDE a simpler sequential specification when the concurrent structure's own sequential behavior is not an adequate oracle.
-4. ADD `@Validate` for final-state invariants not observable from operation results.
-5. MARK nonparallel/run-once/blocking/cancellable operation semantics only when they are true of the production contract.
-
-Completion: generated scenarios cover meaningful conflicts and the oracle accepts exactly valid histories.
-
-## Step 7: Configure strategies and bounds
-
-1. MODEL CHECK for reproducible schedules/traces; choose sequential consistency or 4.0's relaxed Java model according to the failure being tested.
-2. STRESS TEST for real JVM scheduling and effects beyond the configured simulation.
-3. START with defaults; tune threads, actors, iterations, invocations, custom scenarios, timeout, loop, and recursion bounds from the bug shape.
-4. KEEP failed-scenario minimization enabled for diagnosis; disable temporarily only to inspect hidden context.
-5. RUN both strategies for load-bearing algorithms when their different coverage matters.
-
-Completion: each option increases relevant exploration rather than merely test duration.
-
-## Step 8: Verify results and progress
-
-1. KEEP linearizability default unless the documented contract intentionally permits weaker ordering.
-2. USE serializability or quiescent consistency only with an explicit rationale and matching sequential specification.
-3. VALIDATE final state separately with argument-free `@Validate` functions.
-4. ENABLE obstruction-freedom checking only for a claimed nonblocking algorithm; mark truly blocking operations `blocking=true`.
-5. Remember Lincheck verifies obstruction freedom only; failures disprove stronger lock/wait freedom, passes do not prove them.
-
-Completion: verifier and progress model match the advertised data-structure contract.
-
-## Step 9: Fix and preserve the counterexample
-
-1. TRACE the minimized switch/read/write/lock path to the first invalid state transition.
-2. FIX synchronization/atomic protocol in production code, not test bounds or instrumentation exclusions.
-3. RE-RUN the exact red scenario, model checking, stress test, and ordinary functional tests.
-4. KEEP a compact custom scenario when random generation might stop reaching the regression.
-5. REVIEW guarantees/ignored library methods because overbroad atomic/ignore assumptions can erase switch points.
-
-Example: for a `jvm` target in `:collections`, isolate the owning test class:
+Run the test against the broken code first and keep the reported scenario. Follow the trace to the first wrong read or write, and fix the production code rather than bounds, guarantees or the verifier. Then run the same scenario again:
 
 ```bash
 ./gradlew :collections:jvmTest --tests 'example.ConcurrentMapTest'
 ```
 
-Capture the violating history before the fix and replay the same scenario with unchanged strategy and bounds after it.
-
-Completion: the fix addresses the violating transition; the original counterexample no longer reproduces, and broader configured scenarios pass.
-
-## Step 10: Verify and report
-
-1. RUN targeted Lincheck tests repeatedly, then owning JVM test task and CI-equivalent suite.
-2. CONFIRM no non-JVM task attempts to execute Lincheck in KMP.
-3. INSPECT pass/fail trace, scenario, verifier, bounds, JVM/toolchain, and duration.
-4. COPY `assets/lincheck-report.md`; fill property, subject/oracle, API style, strategy/options, red trace, fix, green proof, limitations, and unmodeled memory/platform behavior.
+Keep a custom scenario if random generation could stop finding the bug.
 
 ## Troubleshooting
 
-- Imports/artifact unresolved -> match the installed release's packages and coordinates; migrate v2 packages to `org.jetbrains.lincheck` consistently on 3.x/4.x.
-- Test passes before fix -> narrow values, add custom scenario, expose operation results/final invariant, increase relevant bounds, or use the complementary strategy.
-- Sequentially consistent checking misses a memory-order bug -> select `MemoryModel.RelaxedJava` on 4.0 and/or run stress with the real JVM.
-- False stalled execution -> inspect real blocking/spin/recursion, then adjust `blocking`, timeout, loop, or recursion bounds narrowly.
-- Suspend operation stalls forever -> model cancellation semantics with `cancellableOnSuspension` and prompt cancellation only when production promises them.
-- Trace disappears after adding logging -> remove timing/instrumentation disturbance and reproduce with Lincheck trace/debugger.
-- JVM reports dynamic-agent or field-offset instrumentation warnings -> verify Lincheck/JDK compatibility and whether relevant code lacked switch-point instrumentation before trusting coverage.
-- KMP non-JVM task fails -> move Lincheck dependency/tests to `jvmTest` or Android host-test source set; Lincheck is JVM-only.
+- Test passes although the code is broken: use fewer distinct argument values, return the real results from operations, add a custom scenario, or select the relaxed memory model.
+- False stall: check for real blocking or spinning, then adjust `blocking`, the loop bound or the timeout for that case only.
+- Suspended operation never finishes: set `cancellableOnSuspension` only if production code supports cancellation.
+- Bug disappears after adding logs: logs change the schedule. Use the trace or the Lincheck IntelliJ plugin.
+- Warnings about dynamic agents or field offsets: some code may not be instrumented, so check Lincheck and JDK compatibility before you trust a pass.

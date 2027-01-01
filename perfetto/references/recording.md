@@ -1,17 +1,15 @@
 # Record the evidence needed
 
-Sources: [system tracing](https://perfetto.dev/docs/getting-started/system-tracing), [Linux cookbook](https://perfetto.dev/docs/getting-started/linux-cookbook), [config](https://perfetto.dev/docs/concepts/config), [buffers/loss](https://perfetto.dev/docs/concepts/buffers), [v60.0 scheduler example](https://github.com/google/perfetto/blob/v60.0/test/configs/scheduling.cfg).
+Sources: [system tracing](https://perfetto.dev/docs/getting-started/system-tracing), [Linux cookbook](https://perfetto.dev/docs/getting-started/linux-cookbook), [config](https://perfetto.dev/docs/concepts/config), [buffers](https://perfetto.dev/docs/concepts/buffers).
 
-## 1. Choose sources and a bounded window
+## Buffers
 
-1. SELECT the reproduction/target and required signal. The bundled `assets/system-trace.pbtxt` captures five seconds of scheduling plus process/thread metadata with a 32 MiB central buffer. Copy it to the capture workspace before editing; kernel event availability varies by target.
-2. Use `linux.ftrace` scheduler events plus `linux.process_stats` for attribution. App annotations require ATrace config or SDK `track_event`; sampling, heaps, Android frames and logcat need separate sources. Existence of a trace file does not establish that a requested source started.
-3. Map sources to valid zero-based `target_buffer` indices. `DISCARD` preserves early data but drops new packets when full; `RING_BUFFER` retains the tail and overwrites earlier data. Separate high-rate ftrace from metadata buffers when loss would erase attribution. Size for observed event rate, not elapsed time alone.
-4. Long traces -> use bounded `write_into_file` streaming with explicit duration/file limits and a suitable write period. [TraceBufferV2 is the v60 service default](https://github.com/google/perfetto/releases/tag/v60.0), fixing late data loss after idle writers and duplicate packets on ring wrap; the analysis host version does not change the device service. Record that service's version and still check loss at the kernel, producer and central buffer boundaries.
+- `DISCARD` keeps the start and drops new data when full. `RING_BUFFER` keeps the end. Choose by where the problem appears.
+- Put high-rate ftrace and process metadata in separate buffers. Otherwise ftrace can push out the names needed for attribution.
+- For long traces, use `write_into_file` with duration and file size limits.
+- TraceBufferV2 is the service default from v60. It fixes late data loss after idle writers, and duplicate packets when the ring wraps. The **device's** service version decides this, not the host tool. Opt out per buffer with `buffer_type { v1 {} }`; V1 is due for removal in 27Q2.
 
-## 2. Android capture through the selected device
-
-Use existing authorized USB debugging. Select a connected serial explicitly; do not switch to a different device if recording fails. Inspect the on-device `perfetto --help` and `--query` capabilities. Modern Android ships the service; older targets can require upstream's helper/sideloading workflow.
+## Android
 
 ```bash
 adb devices -l
@@ -21,33 +19,26 @@ adb -s "$SERIAL" shell perfetto --txt -c - \
 adb -s "$SERIAL" pull /data/misc/perfetto-traces/skill-scheduling.pftrace ./scheduling.pftrace
 ```
 
-Choose a new output filename to avoid clobbering an existing capture. The foreground recording stops after the config duration; reproduce concurrently on the device. Text config needs `--txt`, otherwise `-c` expects serialized TraceConfig protobuf. Do not use `--txt-lossy` to hide unknown fields; the source may silently remain disabled.
+- Without `--txt`, `-c` expects a binary protobuf.
+- Do not use `--txt-lossy` to get past unknown fields. The source can stay off without an error.
+- To script app startup, use `--background-wait` (`-D`) if `--help` lists it. It returns only after the sources have started, and prints the PID to stop later. Killing it hard or unplugging can lose buffered data.
+- [record_android_trace](https://github.com/google/perfetto/blob/v60.0/tools/record_android_trace) captures, pulls and opens the UI. Its flags differ from the on-device `perfetto` flags.
 
-For scripted startup synchronization, inspect support for `--background-wait` (`-D`), which acknowledges source startup before returning. Preserve its printed owned PID and the duration limit; stop only that session gracefully if needed and wait for completed output before pulling. Disconnect/forced termination can lose buffered events. Prefer this bounded lifecycle over detached-mode keys or killing all tracing daemons.
-
-The official [record_android_trace helper](https://github.com/google/perfetto/blob/v60.0/tools/record_android_trace) can capture, pull, and open the UI; inspect its own `--help` for serial, config and `--no-open` options. Do not mix helper flags with on-device client flags. Enable ATrace categories and the specific app package only when its slices are needed.
-
-## 3. Linux or Chrome capture
-
-Linux: use the selected `tracebox` with the copied config:
+## Linux and Chrome
 
 ```bash
 ./tracebox --txt -c system-trace.pbtxt -o scheduling.pftrace
 ```
 
-ftrace/perf access may require an authorized privileged invocation. Do not recursively chown tracefs, lower `perf_event_paranoid`/`kptr_restrict`, or disable security policies as routine setup. Check kernel/config/source support and use an approved environment instead. In-process SDK events need neither ftrace nor root; they are not substitutes for scheduler evidence.
+ftrace and perf may need an approved privileged run. Do not change tracefs ownership or lower `perf_event_paranoid` or `kptr_restrict` as routine setup. Linux usually lacks Android's `blocked_function` data; the Linux cookbook has a recipe. For Chrome, use the UI's recording page.
 
-Chrome: follow [Chrome tracing](https://perfetto.dev/docs/getting-started/chrome-tracing) and the UI recording page; select the browser target/categories/duration, reproduce, stop and inspect the imported trace. OS-level Windows/macOS probes are not provided by Perfetto; analyze a supported external recording format when appropriate.
+## Profiling sources
 
-## 4. Select deeper profiling deliberately
-
-| Question | Required route | Evidence limit |
+| Question | Source | Limit |
 |---|---|---|
-| On-CPU functions | [CPU profiling](https://perfetto.dev/docs/getting-started/cpu-profiling), `linux.perf` and matching symbols | Samples are statistical, not every function call |
-| Native allocations | [heapprofd](https://perfetto.dev/docs/data-sources/native-heap-profiler) | Sampling/attach eligibility and overhead; allocation churn != live heap |
-| Managed retention | [ART heap graph](https://perfetto.dev/docs/data-sources/java-heap-profiler) | Object snapshot/retaining paths, not all historical allocations |
-| Frame deadlines | [FrameTimeline](https://perfetto.dev/docs/data-sources/frametimeline) plus app/system context | Requires supported Android/source data, not slice duration alone |
+| CPU functions | [`linux.perf`](https://perfetto.dev/docs/getting-started/cpu-profiling) plus matching symbols | Statistical samples, not every call |
+| Native allocations | [heapprofd](https://perfetto.dev/docs/data-sources/native-heap-profiler) | Sampled; the app must be profileable or debuggable on user builds |
+| Java objects | [ART heap graph](https://perfetto.dev/docs/data-sources/java-heap-profiler) | A snapshot that pauses the app; no allocation history |
+| Late frames | [FrameTimeline](https://perfetto.dev/docs/data-sources/frametimeline) | Needs a supported Android version |
 
-Use the source's supported app debuggable/profileable rules; do not promise rootless access to arbitrary production apps. Heap captures can pause workloads and contain highly sensitive data. Linux `blocked_function` is generally not supplied like Android's blocked-reason event; use the [Linux blockage recipe](https://perfetto.dev/docs/getting-started/linux-cookbook) when that attribution is required.
-
-DONE: import the finished trace, locate the scenario/target, check required event coverage and loss stats. Empty sources -> fix config/eligibility/startup first, not the query.
+A trace file on disk does not prove that each source started. Run `trace-health.sql` on it.

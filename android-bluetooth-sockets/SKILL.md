@@ -1,33 +1,33 @@
 ---
 name: android-bluetooth-sockets
 description: "Builds Android RFCOMM/SPP and LE L2CAP CoC clients and servers. Use for BluetoothSocketSettings, UUID/PSM, framing, blocking calls, cancellation by close or EOF. Don't use for GATT or SCO."
-compatibility: "Covers Android BluetoothSocket APIs through API 37.1: RFCOMM since API 5, public LE L2CAP CoC since API 29, BluetoothSocketException since API 34, and BluetoothSocketSettings/TYPE_LE since API 36. Target-37 RFCOMM streams return -1 at EOF. The API 36 settings docs contain stale data-path links absent from API 37.0/37.1 public SDK stubs; verify future SDKs before adopting them. Inspector requires Python 3.11+ and defusedxml 0.7.1."
+compatibility: "Android BluetoothSocket APIs through API 37.2: RFCOMM since API 5, LE L2CAP CoC since 29, BluetoothSocketException since 34, BluetoothSocketSettings since 36. The inspector needs Python 3.11+ and defusedxml 0.7.1."
 metadata:
   category: "bluetooth"
   author: "Philipp Grosswiler"
   tags: "bluetooth-transports"
   source: "https://developer.android.com/reference/android/bluetooth/BluetoothSocket"
-  sourceVersion: "Android API 37/37.1 documentation and public SDK stubs; pages updated 2026-08-03 through 2026-08-14"
+  sourceVersion: "Android API 37.2 socket reference and target-37 behavior changes, read 2027-01-01; settings members checked against 37.0 and 37.1 SDK stubs"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-31T08:45:01+02:00"
-  updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-22T19:03:24+01:00"
+  updatedBy: "github-copilot/claude-opus-5.6"
+  updatedAt: "2027-01-01T16:00:02+01:00"
 ---
 
 # Android Bluetooth Sockets
 
 ## Purpose
 
-Own Android `BluetoothSocket` and `BluetoothServerSocket` creation, blocking connect/accept/read/write, coroutine cancellation, framing, and process-lifetime behavior for RFCOMM/SPP and LE L2CAP CoC. Diagnose permission, pairing, rendezvous, timeout, and EOF failures at the socket boundary.
+Build and debug Android `BluetoothSocket` clients and servers for RFCOMM/SPP and LE L2CAP CoC: API pairing, blocking calls, cancellation, framing and end-of-stream.
 
 ## Prerequisites
 
-- Confirm peer transport, identity, matching UUID or live PSM, and security settings on both endpoints. Record min/compile/target SDK; public LE CoC starts at API 29, `BluetoothSocketException` at 34, and settings sockets at 36.
-- Use authorized physical peers for paired client/server tests; check permissions before touching the adapter. Use `uv` for the optional inspector, or Python 3.11+ with `defusedxml==0.7.1` installed.
+- Know both endpoints' transport, service UUID or PSM, and security mode, plus the app's min/compile/target SDK.
+- Real transport behavior needs two physical devices. The inspector needs `uv`, or Python 3.11+ with `defusedxml==0.7.1`.
 
 ## Limitations
 
-A socket is a byte stream, not a message boundary or proof of peer application liveness. It does not survive process death. The inspector scans source only; tests with fakes cannot prove pairing, peer interoperability, or target-37 RFCOMM EOF on devices.
+The inspector scans source only. Fakes can prove framing and ownership, but not pairing, interoperability or end-of-stream behavior on a device.
 
 ## Available Scripts
 
@@ -39,131 +39,58 @@ Run from the skill root; `--root` points to the consumer app. Omit `--json` for 
 | --- | --- | --- |
 | `scripts/inspect-project.py` | Find socket API pairs, permissions, blocking I/O, framing, and cleanup candidates. | `uv run --script scripts/inspect-project.py --root path/to/android-project --json` |
 
-## Step 1: Define the socket contract
+## Pair the APIs
 
-1. DEFINE RFCOMM/SPP client | RFCOMM server | LE L2CAP CoC client | LE CoC server | blocking-call hang | stream corruption | API 36 settings migration | target-37 EOF | background connection.
-2. IDENTIFY min/compile/target SDK, Android/device/OEM and peer matrix, transport, client/server roles, RFCOMM service UUID/name or LE PSM-disclosure mechanism, authentication/encryption requirements, adapter/permission state, connection deadline, message framing, payload bounds, one read owner, one write serializer, lifecycle/process owner, background mechanism, and retry semantics.
-3. READ the exact current [`BluetoothSocket`](https://developer.android.com/reference/android/bluetooth/BluetoothSocket), [`BluetoothServerSocket`](https://developer.android.com/reference/android/bluetooth/BluetoothServerSocket), and [`BluetoothSocketSettings`](https://developer.android.com/reference/android/bluetooth/BluetoothSocketSettings) pages for the selected SDK branch.
-4. READ `references/api-matrix.md`; inspect the compile SDK stubs before using settings symbols not listed there.
-5. ROUTE GATT to `android-ble`/`android-ble-gatt-queue`, logical LE CoC protocol design to `ble-protocol-stack`, throughput tuning to `ble-throughput`, and application cryptographic handshakes to `noise-protocol`.
+| Transport | Server | Client | Peers meet by | API |
+|---|---|---|---|---|
+| RFCOMM | `listenUsingRfcommWithServiceRecord(name, uuid)` | `createRfcommSocketToServiceRecord(uuid)` | same service UUID | 5 |
+| LE CoC | `listenUsingL2capChannel()` | `createL2capChannel(psm)` | server's `psm`, sent by the app | 29 |
+| Either, by settings | `listenUsingSocketSettings(s)` | `createUsingSocketSettings(s)` | UUID or PSM in the settings | 36 |
 
-Completion: transport, API branch, peer rendezvous, security, blocking-call owner, framing, cancellation, background, and observable failure states are explicit.
+RFCOMM (API 10) and LE CoC also have `Insecure` variants. Both ends must use the same security mode. With an insecure socket, authenticate the peer in your own protocol.
 
-## Step 2: Inspect the Android project
+`BluetoothSocketSettings` traps:
 
-Run the project inspector, then CONFIRM SDK/permissions/features, socket API pairing, settings fields, secure/insecure choice, discovery cancellation, blocking-call execution, accept/connect cancellation by close, stream EOF/partial reads, framing, serialized writes, bounded buffers, exceptions, server/connected socket cleanup, and process-lifetime mechanism.
+- Authentication and encryption both default to **false**. Set them explicitly.
+- Only `TYPE_RFCOMM` (UUID required) and `TYPE_LE` (client PSM 128–255) are accepted.
+- Code or older docs that mention `getDataPath`, `setDataPath` or `DATA_PATH_NO_OFFLOAD` refer to members that the public 37.0 and 37.1 SDKs do not contain.
 
-Completion: every warning is fixed or recorded with source-backed rationale and a device test.
+The LE PSM is assigned at run time and dies with the listening socket, Bluetooth off or app exit. Publish it again each time, for example in a GATT characteristic, over a channel the client can trust.
 
-## Step 3: Configure adapter, permissions, and ownership
+## Connect and accept
 
-READ `references/permissions-background.md`.
+- Call `cancelDiscovery()` before `connect()`; discovery slows or breaks connecting. At target 31+ it needs `BLUETOOTH_SCAN`, not just `BLUETOOTH_CONNECT`.
+- Create a new socket for every attempt.
+- `accept()` returns a connected socket; never call `connect()` on it. Closing the server socket stops accepting but leaves accepted sockets open.
+- RFCOMM allows one client per channel at a time.
+- `isConnected` is a snapshot. Only reads and writes show whether the link works.
+- On API 34+, catch `BluetoothSocketException` before `IOException` and log its `errorCode`.
 
-1. OBTAIN `BluetoothAdapter` through `BluetoothManager`; branch unsupported, off, turning, permission-denied, and ready states.
-2. FOR target API 31+, declare/request `BLUETOOTH_CONNECT` before listen/connect/stream ownership. Declare/request `BLUETOOTH_SCAN` when discovering devices or calling `cancelDiscovery`; add `BLUETOOTH_ADVERTISE` only for discoverability.
-3. KEEP legacy `BLUETOOTH`/`BLUETOOTH_ADMIN` declarations capped at API 30 and apply location requirements only to actual legacy discovery behavior.
-4. REQUEST adapter enablement through the system UI; ordinary target-33+ apps must not call deprecated programmatic `enable()`/`disable()`.
-5. OWN each listening socket and connected socket in a lifecycle service/repository, not an Activity/ViewModel task that can disappear while blocking I/O remains.
-6. MODEL process death as connection loss; persist protocol progress/peer identity, never socket/stream objects.
+## Cancel by closing
 
-Completion: manifest merge, runtime permission branches, adapter transitions, owner teardown, and process restart are exercised on every supported SDK branch.
+`accept`, `connect`, `read` and `write` block. Coroutine cancellation, `withTimeout` and `Dispatchers.IO` do not interrupt them. Close that exact socket from another thread, then join the worker. The resulting `IOException` is expected; keep the original timeout or cancellation as the reported cause. Make close safe to call twice.
 
-## Step 4: Select matching server/client APIs
+## Read and frame
 
-1. FOR RFCOMM before API 36, pair `listenUsingRfcommWithServiceRecord(name, uuid)` with `createRfcommSocketToServiceRecord(uuid)`; use the same stable service UUID on both peers.
-2. FOR LE CoC before API 36, pair `listenUsingL2capChannel()` with `createL2capChannel(psm)`; disclose the server’s dynamic `getPsm()` through an authenticated product channel.
-3. USE insecure variants only when the threat model accepts unauthenticated links and the application protocol authenticates the peer where required.
-4. FOR API 36+, use `BluetoothSocketSettings` only when one settings-based branch improves the product. Pair `listenUsingSocketSettings(settings)` with `createUsingSocketSettings(settings)` and configure RFCOMM UUID or client LE PSM explicitly.
-5. SET authentication and encryption explicitly in settings; both default to `false`. Restrict settings sockets to documented `TYPE_RFCOMM` or `TYPE_LE`.
-6. BRANCH settings code with `SDK_INT >= 36`; keep the legacy creation path for lower devices without reflection/string fallbacks.
+- `read()` returns any number of bytes, unrelated to the peer's writes. Put lengths or delimiters in the protocol, and cap the length before allocating.
+- Handle **both** `-1` and `IOException` as the end. Apps targeting API 37 get `-1` from RFCOMM on close or link loss, as LE CoC already does; lower targets may get an exception instead. Code that only catches the exception can spin forever after the target is raised.
+- `-1` in the middle of a frame is a truncated message, not a clean end.
+- Copy only the bytes read before passing the buffer on, because it is reused.
+- Use one reader and one writer. Concurrent writes can interleave frames. Bound the write queue.
+- `getMaxTransmitPacketSize()` is a throughput hint, not a message limit.
 
-Completion: server/client transport, RFCOMM UUID or LE PSM, and authentication/encryption match exactly across peers and SDK branches.
+## Lifetime
 
-## Step 5: Implement the listening server
+Sockets die with the process. Persist peer identity and transfer progress, then open new sockets. `android-ble` owns permissions, foreground services and companion wake-up; they are the same for sockets, except that RFCOMM needs the `android.hardware.bluetooth` feature.
 
-READ `references/client-server.md`.
+## Related skills
 
-1. CREATE one `BluetoothServerSocket` off the main thread after permission/adapter checks.
-2. CALL blocking `accept()` or `accept(timeout)` on a dedicated I/O worker. Treat timeout, deliberate close, adapter-off, permission loss, and transport failure as distinct terminal causes.
-3. ON success, transfer the already-connected `BluetoothSocket` to a connection owner; never call `connect()` on an accepted socket.
-4. CLOSE the listening socket when no more clients are wanted. Its closure aborts `accept()` but does not close accepted connected sockets.
-5. IF accepting repeatedly, enforce the transport’s channel/client limits, bound concurrent connection owners, and reject/close excess sockets deterministically.
-6. FOR LE CoC, expose the dynamic PSM only while the server socket owns it; republish after close, adapter off, or process restart.
+`android-ble-gatt-queue` covers GATT data, `ble-protocol-stack` L2CAP design, `ble-throughput` speed, and `noise-protocol` an encrypted application channel.
 
-Completion: accept success/timeout/cancel/retry, listener close, accepted socket independence, capacity, and PSM invalidation pass device tests.
+## Example
 
-## Step 6: Implement the outgoing client
+With a two-byte big-endian length, the reads `00 03 41` and `42 43` produce one frame, `41 42 43`. If `read()` returns `-1` between them, report a truncated frame and close; do not deliver `41`.
 
-1. CREATE a fresh socket for each attempt; never reuse a socket after failed/cancelled `connect()`.
-2. CALL `cancelDiscovery()` before `connect()` after obtaining `BLUETOOTH_SCAN`; device discovery is system-wide/heavyweight and slows connection establishment.
-3. RUN blocking `connect()` on a dedicated I/O worker. On product timeout/cancellation, close that socket from another thread/context to abort the call.
-4. TREAT a normal return as connected; inspect API 34+ `BluetoothSocketException.errorCode` before the broader `IOException` branch.
-5. VERIFY `connectionType`, peer, and negotiated transport assumptions after connect where relevant. Treat `isConnected` as a snapshot, not proof of peer application liveness.
-6. HAND the connected socket to exactly one connection owner; close it on every failed handoff.
+## Verify
 
-Completion: discovery-active, success, timeout, cancellation, permission revoke, adapter off, security failure, and retry each close exactly one attempt socket.
-
-## Step 7: Implement a framed byte-stream protocol
-
-READ `references/stream-framing.md`.
-
-1. GET input/output streams only from the connected socket and run blocking I/O outside the main thread.
-2. KEEP one read loop. For every nonempty buffer read, handle `-1` as EOF, accept partial reads, and copy only `0..<count` before asynchronous handoff.
-3. FEED bytes into a bounded incremental decoder; never equate one `read()` with one message or one Bluetooth packet.
-4. DEFINE a length/delimiter/fixed-size framing contract with maximum frame size, version/type, integrity/authentication as required, and malformed/truncated-frame behavior.
-5. SERIALIZE all writes through one writer/queue because message bytes from concurrent writers must not interleave. Bound queue depth/bytes and propagate backpressure.
-6. HANDLE partial application progress and blocking `write`; close on terminal I/O failure. Use max transmit/receive packet sizes only as buffer/throughput hints, not message boundaries.
-
-Completion: fragmented/coalesced frames, EOF, malformed length, oversized input, slow peer, concurrent writers, queue overflow, and mid-frame disconnect are deterministic.
-
-## Step 8: Bridge blocking sockets to coroutines safely
-
-READ `references/coroutines-lifecycle.md`.
-
-1. RUN `accept`, `connect`, `read`, and potentially blocking `write` on `Dispatchers.IO` or dedicated bounded executors.
-2. REGISTER cancellation cleanup before/with the blocking call so coroutine cancellation closes the exact server/connected socket; cancellation alone does not interrupt Java blocking I/O.
-3. MAKE closure idempotent and owner-scoped. Closing a socket from another thread immediately aborts ongoing operations with `IOException`/EOF.
-4. COPY read bytes before `send`/emit/callback; never expose a shared reusable read buffer.
-5. USE bounded channels for decoded frames and outbound writes. Cancel child reader/writer/parser jobs together on first terminal socket failure.
-6. PRESERVE the original terminal cause while suppressing expected close-induced I/O errors during deliberate cancellation.
-
-Completion: cancellation during accept/connect/read/write, simultaneous peer close, double close, and parent-scope failure terminate every child without leaked blockers or buffers.
-
-## Step 9: Preserve process priority only for required sessions
-
-1. FOR a user-visible long-running connection, use a `connectedDevice` foreground service started under current background-start rules; on API 34+, declare its type and `FOREGROUND_SERVICE_CONNECTED_DEVICE` permission and meet a runtime prerequisite.
-2. FOR associated companion workflows, evaluate Companion Device Manager/presence APIs before a permanent foreground service.
-3. STOP service and close sockets as soon as the session ends. A foreground service raises process importance; it does not make a socket survive process death or radio loss.
-4. RECONNECT from persisted protocol state after process restart through a fresh listener/client socket and fresh streams.
-5. KEEP UI launch/user notifications compliant with background activity restrictions; never auto-open an Activity from a socket event without a documented exception.
-
-Completion: foreground/background, screen-off, user stop, task removal, process kill, reboot, adapter toggle, and permission revoke match the chosen lifecycle mechanism.
-
-## Step 10: Verify and report
-
-READ `references/testing.md`.
-
-1. RUN deterministic framing/ownership/cancellation tests with byte-stream fakes, compile every API branch, then run server/client instrumentation on real devices.
-2. TEST matched/mismatched RFCOMM UUIDs, secure/insecure pairing, LE PSM publication/invalidation, settings validation, discovery contention, timeouts, partial reads, target-37 EOF, slow/full writers, and process/background boundaries.
-3. CAPTURE `BluetoothSocketException.errorCode`, `IOException`, adapter/bond state, HCI snoop/logcat, and protocol frame counters without MAC addresses or payload secrets.
-4. COPY `assets/android-bluetooth-sockets-report.md`; record API/device matrix, transport/security, ownership, framing, lifecycle, failures, evidence, and limitations.
-
-Completion: unit tests prove stream/owner invariants; real-device evidence proves Android/OEM/peer transport behavior and cleanup.
-
-## Examples
-
-- With a two-byte big-endian payload length and a configured maximum, reads `00 03 41` then `42 43` produce one frame, `41 42 43`. If `read()` returns `-1` between the two chunks, report a truncated frame and close; do not emit `41` as a message.
-
-## Troubleshooting
-
-- `accept()`/`connect()` freezes UI -> move the blocking call to owned I/O execution; close its socket to cancel.
-- Connect is slow/fails during discovery -> request `BLUETOOTH_SCAN`, call `cancelDiscovery()`, then connect with a fresh socket.
-- Accepted socket fails after `connect()` -> remove the call; `accept()` returns an already-connected socket.
-- RFCOMM peers never meet -> verify identical service UUIDs, server SDP lifetime, discoverability/pairing, security variant, and permissions.
-- LE CoC fails -> verify API 29/36 branch, secure/insecure parity, live dynamic PSM disclosure, PSM range, peer transport support, and exception code.
-- API 36 settings throw `IllegalArgumentException` -> provide RFCOMM UUID or valid client LE PSM, supported socket type, and explicit security fields.
-- Settings code references `getDataPath`/`DATA_PATH_NO_OFFLOAD` -> remove it for current public API 37/37.1; those stale reference links are absent from public SDK stubs.
-- Read loop spins/crashes at disconnect -> break on `read() == -1`, catch `IOException`, and never pass a negative count downstream.
-- Messages corrupt/merge -> add incremental framing and one serialized writer; packet/read boundaries are not messages.
-- Coroutine timeout returns but thread remains blocked -> close the exact socket/server socket in cancellation cleanup.
-- Connection dies in background -> use a justified connected-device lifecycle mechanism and persist protocol progress; sockets do not survive process death.
+With fake streams, test split and merged frames, an oversized length, end-of-stream inside a frame, and cancellation during each blocking call. On devices, test a wrong UUID, a stale PSM, connecting during discovery, a slow reader, and a peer disconnect with the app's real target SDK.

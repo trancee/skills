@@ -10,63 +10,56 @@ metadata:
   sourceVersion: "bendlang/bend v2.0.41@4196f030447ad669a56a6fefa061203d8d0c1d5b; pinned v2.0.40 guide and fixture evidence retained"
   createdBy: "github-copilot/gpt-6.1-sol"
   createdAt: "2026-11-17T20:59:14+01:00"
-  updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-22T19:03:24+01:00"
+  updatedBy: "github-copilot/claude-opus-5.6"
+  updatedAt: "2027-01-01T16:04:20+01:00"
 ---
 
 # Bend 2 development and proofs
 
 ## Purpose
 
-Implement Bend 2 modules, prove the intended laws with BendTT, or build and exercise the requested native, GPU, or JavaScript lane. Treat `LAWS.bend` as the contract and report separately what was proved and what ran.
+Write Bend 2 modules, prove their laws with BendTT, or build and run the native, GPU or JavaScript target. Say separately what was proved and what ran.
 
 ## Prerequisites
 
-- Use the project's Bend 2 pin and its matching Base and guide. For installation or a mismatched release, read [installation](references/install.md); verify the official checksum and keep `bin/bend`, `bend2/`, and `guide/` together. Resolve bundled resources from the skill root; run Bend from the consumer's project root.
-- To build the `--verdict` kernel, use exactly Lean 4.34.0 or supply a trusted matching `BENDTT` executable. The automated proof gate needs Python 3.9+ on a POSIX host.
-- For a native, GPU, or JS run, check the selected lane's compiler, device, and runtime prerequisites in [runtime and interop](references/runtime.md).
+- Use the project's Bend 2 pin with its matching Base and guide. Check it with `bend version`; there is no `--version`. See [installation](references/install.md).
+- The `--verdict` kernel needs exactly Lean 4.34.0, or a trusted matching executable in `BENDTT`. The proof script needs Python 3.9+ on a POSIX host.
+- Native and GPU targets need specific clang, CUDA or Metal versions. See [runtime](references/runtime.md).
 
-## Step 1: Establish the version, task, and trust boundary
+## Before writing code
 
-1. Inspect project instructions, imports, existing laws, and toolchain pins. Record `bend version` and `bend --help`; use the `version` subcommand, not `--version`. Preserve an existing pin unless migration is requested.
-2. Select installation, programming, proof, native/GPU execution, or host interop. Bend 1/HVM programs require an explicit migration, not syntax patches to this workflow.
-3. For proof work, identify the exact proposition, definitions, hypotheses, and human intent. Treat existing `LAWS.bend` as the contract: implement code and `PROOF.bend` against it. Draft laws only when requested, then make the proposed contract explicit before treating it as authoritative.
-4. Review executable code and imports before running them. `--check-only` prevents running `main`; it is not an OS sandbox or a guarantee of no network fetches. Keep untrusted projects away from secrets and privileged resources.
+Bend 2 is not Bend 1/HVM, and its Python-like look misleads. There is no ordinary `if`, loop, trait, tactic or mutual recursion. Do not guess the syntax or the library:
 
-Gate: exact Bend version, target lane, law ownership, and executable trust are known.
+```bash
+bend guide
+bend base --types
+bend base Nat
+```
 
-## Step 2: Establish a working environment
+- **Code, types, ownership, termination:** read [language](references/language.md).
+- **Laws and proofs:** read [proofs](references/proofs.md).
+- **Native, GPU, JS, effects, publication:** read [runtime](references/runtime.md). Also read `bend guide shaders` before parallel work and `bend guide effects` before a custom effect.
 
-1. Read `bend guide` before writing code. Query the actual library with `bend base --types` and `bend base Nat` (substitute the required type). Prefer existing Base definitions over guessed APIs.
-2. New disposable smoke project -> copy [math.bend](assets/math.bend), [main.bend](assets/main.bend), [LAWS.bend](assets/LAWS.bend), and [PROOF.bend](assets/PROOF.bend) into one fresh directory. Preserve the filenames and import aliases. Do not overwrite an existing project's laws with these fixtures.
-3. From that directory, check without executing the app, then run the proof gate:
-   ```bash
-   bend main.bend --check-only
-   bend PROOF.bend --verdict
-   ```
-   Require the completed `ALL PROOFS CHECK` verdict, not merely a parsed file or a checked subset. The fixture proves right identity for its own `Math.add` implementation.
-4. Runtime task -> run `bend main.bend`, then compile `bend main.bend -o app` and execute `./app`; the fixture must print `sum=42`. Use [runtime and interop](references/runtime.md) for explicit JavaScript output.
+## Rules that matter most
 
-Gate: the selected compiler checks real code; requested runtime/proof paths have observable results.
+- **`LAWS.bend` is the contract.** Change code and `PROOF.bend` to satisfy it. Do not weaken, narrow or shadow a law to make a proof pass. Draft laws only when asked.
+- **`@unsafe` is not a proof fix.** It and foreign effects remove proof coverage from everything that depends on them.
+- **`--check-only` also prints `ALL PROOFS CHECK`.** In 2.0.41 it adds `Use --verdict for mathematical validity.` Only `--verdict` runs the kernel, so record which command printed the line.
+- **Check every entry point.** A verdict on one file says nothing about modules or laws it does not import.
+- **`--check-only` is not a sandbox.** It does not run `main`, but hash and version imports can still download packages.
+- **A fallback is not GPU evidence.** `!` can silently run on the CPU, and JavaScript always runs sequentially.
+- **Do not publish unasked.** `--publish` uploads the source publicly and permanently.
 
-## Step 3: Implement the requested branch
+## Example: smoke project
 
-1. Programming/type/termination issue -> read [language rules](references/language.md). Design shrinking recursion, ownership, explicit annotations, and matches together; computed matches, ordinary Python `if`, freely reusable closures, and HVM constructs do not belong to this version.
-2. Laws or proof diagnostics -> read [proof development](references/proofs.md). Preserve the proposition, prove every branch, and recheck all imported laws. Keep foreign effects and `@unsafe` out of the verified dependency graph rather than weakening a law to admit them.
-3. Parallel/GPU work -> read [runtime and interop](references/runtime.md), then `bend guide shaders` before designing the algorithm. Use balanced independent recursive calls; benchmark native code rather than checker normalization or sequential JavaScript.
-4. Custom effects, JS imports, graphics, or deployment -> read [runtime and interop](references/runtime.md). Read `bend guide effects` before writing either host implementation; its internal ABI tracks the compiler version.
-5. Hub publication -> follow the publication branch in the runtime reference only when explicitly requested. Checking or building locally does not authorize uploading code, accepting terms, or logging in.
+Copy [math.bend](assets/math.bend), [main.bend](assets/main.bend), [LAWS.bend](assets/LAWS.bend) and [PROOF.bend](assets/PROOF.bend) into one new directory, keeping the names. Then run there:
 
-Gate: the implementation meets the unchanged requested contract in the selected execution lane.
-
-## Step 4: Verify and report the actual claim
-
-1. Check every changed entry point/import graph explicitly with `bend entry.bend --check-only`. An unrelated file's verdict does not cover omitted modules or laws.
-2. For a law-bearing project, run the proof entry after code changes. Use the bounded helper below for automation and the installed `bend` directly to debug diagnostics.
-3. For runtime changes, build and exercise the requested native/JS path with representative, boundary, and error inputs. Check effects separately.
-4. Copy the [validation report](assets/validation-report.md). Record the exact law statements and imports, checker/kernel output and exits, executed lane/input/output, and remaining assumptions.
-
-Gate: all requested laws close, relevant runtime cases pass, and the report distinguishes checked semantics from observed execution and unverified correspondence.
+```bash
+bend main.bend --check-only
+bend PROOF.bend --verdict     # must print ALL PROOFS CHECK
+bend main.bend                # sum=42
+bend main.bend -o app && ./app
+```
 
 ## Available Scripts
 
@@ -76,15 +69,13 @@ Finn code mode: if `run_script` lists `bash`, set `code` to `bash(command=...)` 
 | --- | --- | --- |
 | `scripts/check-proofs.py` | `python3 scripts/check-proofs.py /path/to/project/PROOF.bend --bend /path/to/bend --timeout 120` | Runs the verdict from the proof entry's directory without running `main`; requires exit 0 and exactly `ALL PROOFS CHECK`. The deadline includes first-time kernel builds. Use a reviewed project and a trusted executable. |
 
+## Diagnostics
+
+- **Used twice:** since 2.0.41 the CLI reports file, line and column. A context row marked `(shadowed)` is not the active binder. Add `+` only to Data values that need copying; move reusable behavior to a top-level `def` or a closed template.
+- **Termination or match error:** put the shrinking parameter first and match parameters in binder order. Move a computed scrutinee into a helper.
+- **Missing Base or guide:** the executable was moved away from its sibling `bend2/` and `guide/`.
+- **Kernel build failure:** this is an infrastructure failure, neither an accepted nor a rejected theorem.
+
 ## Limitations
 
-`--verdict` rechecks translated terms against the stated laws, not the parser, translation, or backend. Pure proofs do not certify IO, FFI, deployment, or performance. A check that omits an entry point or law says nothing about it. A non-executing check is not process or network isolation.
-
-## Troubleshooting
-
-- Missing Base/guide or wrong Bend -> check PATH and the complete release layout; use the installation reference before upgrading or moving just the executable.
-- Used-twice/type error -> start at the CLI file, line and column (reported in 2.0.41). A `(shadowed)` context row is not the active binder. Inspect quantities and kinds; add `+` only to Data values that really need copying. Move reusable behavior to a top-level def or closed template.
-- Termination/match error -> put the shrinking parameter first, preserve earlier recursive arguments, and match parameters in binder order. Split a computed scrutinee into a helper; keep `@unsafe` an explicit loss of proof coverage, not a proof fix.
-- Open/false law, `?TODO`, or failed verdict -> inspect the first goal and its dependency chain; follow the proof reference without changing the claim or hiding the failure.
-- Missing clang/CUDA/Metal or native sidecar -> follow the target prerequisites; a JS or CPU fallback is not evidence that the requested GPU path worked.
-- Compiler crash/checker disagreement -> retain a minimal source/import reproducer and exact version/output. Report the failed check and reachable results; do not call it a proven law or silently switch toolchains.
+`--verdict` rechecks translated terms. It does not check the parser, the translation or the backend. Proofs do not cover IO, FFI, GPU execution, F32 behavior or performance.

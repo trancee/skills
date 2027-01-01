@@ -1,41 +1,37 @@
 # iOS and iPadOS Power Profiler
 
-Primary sources: [Power Profiler](https://developer.apple.com/documentation/xcode/measuring-your-app-s-power-use-with-power-profiler), [WWDC25 session 226](https://developer.apple.com/videos/play/wwdc2025/226/), [Xcode 26 release notes](https://developer.apple.com/documentation/xcode-release-notes/xcode-26-release-notes), [Developer Mode](https://developer.apple.com/documentation/xcode/enabling-developer-mode-on-a-device).
+Sources: [Power Profiler](https://developer.apple.com/documentation/xcode/measuring-your-app-s-power-use-with-power-profiler), [WWDC25 session 226](https://developer.apple.com/videos/play/wwdc2025/226/), release notes for [Xcode 26](https://developer.apple.com/documentation/xcode-release-notes/xcode-26-release-notes), [26.4](https://developer.apple.com/documentation/xcode-release-notes/xcode-26_4-release-notes) and [27.3](https://developer.apple.com/documentation/xcode-release-notes/xcode-27_3-release-notes).
 
-## 1. Establish eligibility and observer effects
+## Version boundaries
 
-- Use a physical iPhone running iOS 26+ or iPad running iPadOS 26+. Power Profiler was introduced in Xcode 26; use a compatible Xcode/Instruments installation on a Mac. Xcode 26's release baseline requires macOS Sequoia 15.6+; verify the requirements of the selected newer Xcode instead of reusing that minimum.
-- Prepare the intended app/build and confirm profiling authorization. If needed, have the device owner pair the Mac and use Settings > Privacy & Security > Developer Mode on the intended device. Mac pairing exposes the setting; the owner completes the restart, on-device confirmation and passcode entry. Continue with the detached capture only after the owner confirms setup, or report that prerequisite as unmet.
-- Record app identity, installation route, selected device and process. Selecting All Processes records system power only, not the app's power-impact metrics.
-- Charging through cable or MagSafe invalidates the overall system battery-drain rate. Older Instruments reported **0%/hr**; [Xcode 27.3](https://developer.apple.com/documentation/xcode-release-notes/xcode-27_3-release-notes) shows **unavailable** instead. Omit the charging interval from system-rate reduction; record an unplugged on-device Performance Trace for battery drain rather than converting missing data to zero.
-- Xcode keeps Apple silicon awake while paired. Wireless connection removes charging bias, not the pairing observer effect. Use detached on-device recording to investigate sleep/wake or long-background behavior; keep pairing/connection conditions matched across A/B.
+- Power Profiler needs Xcode 26+ and iOS/iPadOS 26+. Xcode 26 needs macOS Sequoia 15.6+; newer Xcode versions may need a newer macOS.
+- Xcode 26.4: an on-device Power Profiler trace also shows CPU activity by core.
+- Xcode 27.3: battery drain reads as unavailable on external power. Earlier versions show 0%/hr.
 
-## 2. Capture a reproducible connected scenario
+## Connected recording
 
-1. Select the physical device as Xcode's run destination. Choose Product > Profile; this builds/installs the configured Profile build, so record its optimization and diagnostic settings.
-2. Choose Blank in Instruments' template window, add Power Profiler, and choose the target device and app/extension. Use Launch or Attach recording mode for process metrics, as required by the Xcode 26 release notes. Add an available CPU profiler or other diagnostic instrument only when needed; hold the instrument set constant for comparisons.
-3. Start recording, perform the planned scenario, then stop. Preserve the trace and exact ROI; include completion/background work relevant to the question, not just a visually convenient spike.
-4. Expand Power Profiler and the app track. Select the same scenario interval in each recording and inspect its summary alongside charging state, thermal state, display brightness and sleep/wake coverage.
-5. Verify the selected process and subsystem lanes have samples for app-impact analysis. Separately require an unplugged valid system-rate lane for battery-drain analysis; charging-zero or unavailable applies to that metric, not to the existence of other lanes.
+1. Choose Product > Profile, then the Blank template, and add Power Profiler. Product > Profile uses the scheme's Profile configuration, so note its optimization level.
+2. Pick the device and the app or extension, and record with **Launch** or **Attach**. All Processes gives system power only.
+3. Run the scenario, stop, and select the same interval in every recording. Check charging, thermal state, brightness and sleep/wake in that interval.
 
-## 3. Capture detached field or background behavior
+Add a CPU profiler only when needed, and keep the instrument set the same across compared runs.
 
-1. After the device owner confirms the setup in section 1, open Settings > Developer > Performance Trace on that device. For the approved capture, turn on Performance Trace, set Tracing Mode to Power Profiler, and select the target in Monitored Apps. Hand device security prompts to the owner.
-2. WWDC25 specifies monitored apps installed by Xcode, TestFlight or enterprise distribution. Verify the target actually appears; do not promise arbitrary App Store app monitoring. TestFlight installation itself does not generally need Developer Mode, but this tracing procedure does.
-3. Open Control Center; tap Add (+), Add a Control, then add Performance Trace. Use this current Apple procedure instead of the older Settings > Control Center route in the secondary article.
-4. Disconnect from Xcode/charging as required by the experiment. Tap Performance Trace to start, reproduce the real scenario, then tap it again to stop. Apple documents collection for up to 10 hours; choose a bounded session appropriate to the question.
-5. In Settings > Developer > Performance Trace, use the trace's Share button. Obtain authorization for the destination and sensitive contents before AirDrop/sharing.
-6. On the Mac, expand the received `.aar` file in Finder into `.atrc`, then open it in Instruments. These are Apple trace artifacts, not Perfetto protobuf files. On-device Time Profiler uses a lower sample rate to reduce observer effect; compare like collection modes and avoid treating missing short calls as proof they did not run.
+## Detached recording
 
-Recording can happen without a connected Mac; initial setup and later Instruments analysis are separate dependencies. The phrase "without Xcode" in the Medium article does not remove them.
+Use this for battery drain, sleep, background work and field conditions.
 
-## 4. Interpret, correlate, and verify
+1. The owner enables Developer Mode: Settings > Privacy & Security > Developer Mode. The setting appears after the device has been paired with a Mac, and it needs a restart and passcode.
+2. In Settings > Developer > Performance Trace, turn it on, set Tracing Mode to **Power Profiler**, and select the app under Monitored Apps. Only apps installed by Xcode, TestFlight or enterprise distribution are supported, not ordinary App Store installs.
+3. In Control Center, tap Add (+), then Add a Control, then Performance Trace. Older guides point to Settings > Control Center.
+4. Unplug, disconnect from Xcode, tap the control to start, run the scenario, and tap again to stop. The limit is 10 hours.
+5. Share the trace from Settings > Developer > Performance Trace. On the Mac, expand the `.aar` in Finder to get an `.atrc`, and open that in Instruments.
 
-- Overall system power is a fraction of total battery energy consumed per hour, displayed for example as `%/hr`; it is not directly app-only watts, nor a predicted percentage-point drop in arbitrary future usage.
-- CPU/GPU/display/network power-impact lanes are relative scores. Higher is greater impact. Apple permits comparing these lanes to prioritize investigation and comparing recordings on the same device; metrics differ across device models. Prefer the same physical device and exact metric for before/after work. Do not convert scores to watts or sum them into a claimed total battery cost.
-- CPU impact -> correlate the interval with the CPU profiler's Call Tree and Heaviest Stack Trace. The WWDC example diagnoses eager off-screen thumbnail creation and repeated invariant file decoding; lazy creation/caching are justified only when the workload evidence matches.
-- GPU impact -> investigate rendering with supported Metal tools; display impact -> inspect brightness/content and appearance; networking impact -> correlate Network Connections/HTTP Traffic with request frequency and transferred data. Preserve user-visible behavior and recheck other subsystems after a change.
-- Xcode Energy Gauges, XCTest performance metrics, Organizer, MetricKit and App Store Connect can supply complementary development/field context. They are not interchangeable measurements of this ROI's energy; do not invent a general-purpose XCTest power metric or infer watts from CPU metrics.
-- Recapture multiple matched trials after one justified change. Check the original scenario, functional/latency guardrails, all relevant impact lanes and system conditions. Report score changes as score changes, not universal battery-life improvements.
+On-device Time Profiler samples at a lower rate, so a missing short call does not prove it never ran. Compare detached runs only with detached runs.
 
-DONE: the real trace has required system/app lanes in the intended interval; build/device/connection state and units are known; the before/after conclusion stays within the captured evidence. Missing platform or device access -> provide the exact capture prerequisite and mark the workflow unexercised.
+## Interpret
+
+- System power is a share of total battery energy per hour (`%/hr`). It is not app power.
+- CPU, GPU, display and network impact are relative scores. Compare them on the same device; they differ between models. Do not convert them to watts or add them up.
+- Values in WWDC demos and blog posts (CPU impact 1 versus 21, 10.5%/hr) are examples, not budgets.
+- For a CPU lane, use Call Tree and Heaviest Stack Trace over the same interval. For network, use Network Connections and HTTP Traffic.
+- Energy Gauges, MetricKit, Organizer and XCTest metrics add context, but they do not measure this interval's energy. XCTest has no general power metric.

@@ -1,112 +1,63 @@
-# libacvp and ACVP file shapes
+# File shapes
 
-## Authority order
+If sources disagree, use the NIST base protocol and algorithm specification for the wire format, and the pinned libacvp source for what that version reads and writes. Based on [libacvp v2.3.3](https://github.com/cisco/libacvp/tree/v2.3.3).
 
-Use this order when sources disagree:
-
-1. Current NIST ACVP base protocol for common envelope/session semantics.
-2. Current exact NIST algorithm specification for registration, prompt, and response fields.
-3. Pinned libacvp handler/source for what that release actually accepts and emits.
-4. Pinned libacvp fixtures for regression and malformed-input behavior.
-
-Baseline producer: [libacvp v2.3.3](https://github.com/cisco/libacvp/tree/v2.3.3), protocol `1.0`. Use the artifact's producer/revision rather than inferring it from the envelope.
-
-## ACVP protocol envelope
-
-A common ACVP prompt/response representation is a top-level array:
+## Protocol message
 
 ```json
 [
   { "acvVersion": "1.0" },
-  {
-    "vsId": 123,
-    "algorithm": "ACVP-AES-CBC",
-    "revision": "1.0",
-    "testGroups": []
-  }
+  { "vsId": 123, "algorithm": "ACVP-AES-CBC", "revision": "1.0", "testGroups": [] }
 ]
 ```
 
-Treat the first object as a protocol header only when `acvVersion` is present with the expected JSON type. Do not model the entire array as homogeneous.
+The second object can also be a session, a registration, a response or a result. Check its fields before decoding.
 
-The second object can be a vector set, registration/session resource, response, or disposition depending on the endpoint and direction. Classify its required fields before typed decoding.
-
-## Vector hierarchy
-
-The stable hierarchy is:
+## Vector set
 
 ```text
-vector set: vsId, algorithm, [mode], [revision], testGroups[]
-  group:    tgId, group discriminators/parameters, tests[]
-    case:   tcId, operation-specific input/output fields
+vector set: vsId, algorithm, [mode], [revision], [isSample], testGroups[]
+  group:    tgId, testType, parameters, tests[]
+    case:   tcId, inputs or outputs
 ```
 
-- `vsId` identifies one vector set across the ACVP instance.
-- `tgId` identifies a group within the vector set.
-- `tcId` identifies a case throughout the vector set.
-- Group fields apply to all child cases unless the algorithm specification says otherwise.
-- Request and response shapes share IDs but not necessarily the same fields.
+`tgId` is unique in its vector set. `tcId` is unique in the **whole vector set**, not only in its group. NIST's published `prompt.json` files are bare vector sets without the `acvVersion` array.
 
-Preserve `testGroups` and `tests` array order. Reject duplicate IDs even if a map conversion would overwrite them.
-
-## libacvp request-only offline bundle
-
-libacvp's request-only writer creates a library-specific top-level array:
+## libacvp offline file
 
 ```json
 [
   {
-    "url": "/acvp/v1/testSessions/123",
     "jwt": "<secret>",
+    "url": "/acvp/v1/testSessions/123",
     "isSample": false,
     "vectorSetUrls": ["/acvp/v1/testSessions/123/vectorSets/456"]
   },
-  {
-    "vsId": 456,
-    "algorithm": "...",
-    "testGroups": []
-  }
+  { "vsId": 456, "algorithm": "...", "testGroups": [] }
 ]
 ```
 
-The first item is session metadata, not an `acvVersion` header and not a vector set. Remaining items are bare vector-set objects. A response bundle preserves the leading session object and appends response vector sets.
+The first object is session data with a **live token**. The rest are bare vector sets. The response file keeps the same first object, followed by the responses.
 
-Never print, snapshot, commit, or include the `jwt` value in diagnostics. Treat session files and offline bundles as secret-bearing even when vector data itself is public.
+**Keep responses in the order of `vectorSetUrls`.** When libacvp 2.3.3 uploads a response file, it sends the nth response to the nth URL and does not compare `vsId` with the URL ([source](https://github.com/cisco/libacvp/blob/v2.3.3/src/acvp.c)). A skipped, sorted or extra vector set is therefore sent to the wrong place. If you cannot answer one set, do not drop it from the middle of the file.
 
-## Session-resume file
-
-A session file is an array containing a session object with fields such as:
-
-- `url`
-- `jwt`
-- `isSample`
-- `vectorSetUrls`
-- optional registration/session metadata depending on workflow/version
-
-Do not reuse the vector-set model for this object. Keep credential-bearing session persistence outside ordinary parser fixtures.
-
-## Bare/generic vector set
-
-libacvp's tolerant offline path can accept a bare vector-set object and arrays containing vector sets. Its generic mode supports a single standard vector file from another producer.
-
-A bare object is a vector set only when it has valid `vsId`, `algorithm`, and `testGroups`. A JSON object with `algorithm` alone may instead be a registration capability.
+A session-resume file has the same kind of first object. Store both with restrictive permissions and delete them after use.
 
 ## Registration
 
-Registration JSON describes capabilities, not test execution. It commonly uses the protocol envelope and contains one or more algorithm capability objects with:
+```json
+[
+  { "acvVersion": "1.0" },
+  { "isSample": true, "algorithms": [ { "algorithm": "...", "revision": "...", "prereqVals": [] } ] }
+]
+```
 
-- `algorithm`
-- optional `mode`
-- `revision`
-- prerequisite algorithms
-- algorithm-specific capability domains/arrays
+An entry in `algorithms` describes a capability, not a test. An object with `algorithm` but without `vsId` and `testGroups` is not a vector set.
 
-Registration domains can be arrays of integers or objects such as `{ "min": ..., "max": ..., "increment": ... }`. Model them from the exact algorithm registration schema. Keep registration models separate from prompt groups even when field names match.
+Value domains mix two forms, sometimes in one array:
 
-## Repository fixtures
+```json
+[128, 192, { "min": 256, "max": 65536, "increment": 8 }]
+```
 
-Many `test/json/**` fixtures in libacvp use historical `acvVersion` values such as `0.5`; some intentionally exercise malformed or invalid structures. Use each fixture only with the test/source that defines its expectation. Never infer current wire requirements from filename count or one fixture.
-
-## Dispositions and service resources
-
-Server results, request status, vendors, persons, modules, operational environments, and validation resources are base-protocol/service objects, not vector sets. Give each endpoint a separate root type or retain it as `JsonObject` until a named parser exists.
+Model them as a sealed type with its own serializer.

@@ -1,21 +1,30 @@
 # Diagnose and maintain a runner
 
-## Match the symptom to the boundary
+## Symptoms
 
-| Symptom | Observe first | Act on the observed failure |
-| --- | --- | --- |
-| Job stays queued; runner shows Idle | Compare job `runs-on` with exact group and labels, repository visibility, and any workflow/ref restrictions. Check the job was actually dispatched and the runner was not busy at scheduling time. | Repair routing or access in the intended group. Do not broaden permissions or remove architecture filters as a diagnostic shortcut. GitHub requeues an assigned job if the runner does not pick it up within 60 seconds; an unmatched job can remain queued for up to 24 hours. |
-| Offline in GitHub | From the runner root as the runner account, check `./svc.sh status`; if `.service` exists read its plist path, then `plutil -lint` the plist and inspect the declared stdout/stderr paths. Compare the logged-in session with the intended user; read the newest `_diag/Runner_*.log`. | Check service startup, update, DNS/TLS and session errors separately. Stop the service before trying `./run.sh` as the runner account. If reachability remains suspect, have the operator run the [official connectivity check](https://docs.github.com/en/actions/how-tos/manage-runners/self-hosted-runners/monitor-and-troubleshoot#checking-self-hosted-runner-network-connectivity) with a suitable PAT in a private, unrecorded session. Keep TLS validation active; ask the administrator to repair the verified network or trust-store fault. |
-| Shell works; launchd job fails | Compare `id -un`, `command -v` for the missing tool, `xcode-select -p`, and `xcodebuild -version` in the actual job. Inspect `.path` locally and share only relevant redacted log excerpts. | Use a job-scoped `DEVELOPER_DIR` or explicit tool path. For a runner service PATH change, drain and stop the service, run `./env.sh` from the runner root under the runner account with the intended PATH, then start and smoke-test. `env.sh` rewrites `.path` and only adds missing selected entries to `.env`; it does not refresh existing values. Diagnose missing Xcode components, keychain access and macOS privacy prompts separately; route any approved changes to the host owner or signing administrator. |
-| `service`, job container, or Docker container action rejected | Confirm which workflow construct requires a Linux Docker runner; a JavaScript/composite action can still call a host tool with its own prerequisites. | Put container-dependent jobs on a Linux runner. Do not try to make a macOS launchd service equivalent to a GitHub-hosted image. |
+**Job queued while the runner is Idle.** Compare `runs-on` with the exact group and labels, then check repository visibility and workflow restrictions on the group. Do not widen access to test routing. GitHub requeues an assigned job that is not picked up within 60 seconds, and fails a job queued for more than 24 hours.
 
-Use the plist named by `.service`, not a reconstructed launchd label. Preserve only necessary redacted excerpts and timestamps. See [GitHub monitoring and troubleshooting](https://docs.github.com/en/actions/how-tos/manage-runners/self-hosted-runners/monitor-and-troubleshoot) and the pinned [`env.sh`](https://github.com/actions/runner/blob/v2.338.2/src/Misc/layoutroot/env.sh), [`runsvc.sh`](https://github.com/actions/runner/blob/v2.338.2/src/Misc/layoutbin/runsvc.sh), and [LaunchAgent template](https://github.com/actions/runner/blob/v2.338.2/src/Misc/layoutbin/actions.runner.plist.template).
+**Runner offline.** As the runner account, run `./svc.sh status`. Read the plist path from `.service` rather than guessing the launchd label, then follow the log paths in that plist and the newest `_diag/Runner_*.log`. Stop the service before trying `./run.sh`. For network faults, use the [connectivity check](https://docs.github.com/en/actions/how-tos/manage-runners/self-hosted-runners/monitor-and-troubleshoot#checking-self-hosted-runner-network-connectivity). Do not disable TLS validation.
 
-## Updates, maintenance, retirement
+**Works in a shell, fails in a job.** The service uses the `PATH` saved in `.path`, not your shell profile. Prefer an explicit tool path or `DEVELOPER_DIR` in the job. To change the service `PATH`:
 
-- If a JavaScript action breaks after a runner update, distinguish the runner's bundled action runtime from job-shell `node`. Starting with [v2.339.0](https://github.com/actions/runner/pull/4836), the runner bundles Node 24 only: manifests declaring `node12`, `node16`, or `node20` still load but execute on Node 24. The old runtime opt-out was removed. Upgrade or fix the affected action at its own pin; changing the job's shell `PATH` does not select the action runtime. Check the actual installed runner version because rollout is progressive.
+1. Drain and stop the service.
+2. Run `./env.sh` from the runner root with the intended `PATH`.
+3. Start the service and run the smoke job.
 
-- Leave runner auto-updates enabled by default; monitor `_diag/SelfUpdate*` and update macOS, Xcode, and other tools separately. If disabling auto-update for managed images, [meet GitHub's update deadline](https://docs.github.com/en/actions/reference/runners/self-hosted-runners#runner-software-updates-on-self-hosted-runners) (normally 30 days after a runner release; critical security updates can block earlier). Recheck the reviewed smoke workflow after updates to the Mac or toolchain.
-- Before maintenance, coordinate a scheduling pause or route jobs away, wait for current jobs to finish, then stop the listener (`./svc.sh stop` or stop the foreground process) and verify Offline. To resume, start the listener and verify the intended smoke job. Local work-directory cleanup does not restore trust after arbitrary code execution.
-- For approved retirement, keep scheduling paused and drain the runner. As the runner account, run `./svc.sh uninstall` for its bundled LaunchAgent or stop `./run.sh` if running in the foreground. If uninstall fails with an already-unloaded LaunchAgent, inspect `./svc.sh status` and have the host administrator review the installed service's recovery steps for that exact launchd job. Keep scheduling paused until the service is removed and the runner is retired. [The macOS runner refuses registration removal while its service is configured](https://github.com/actions/runner/blob/v2.338.2/src/Runner.Listener/Configuration/ConfigurationManager.cs).
-- At the registration scope, follow **Settings → Actions → Runners → runner → Remove** and the [official removal procedure](https://docs.github.com/en/actions/how-tos/manage-runners/self-hosted-runners/remove-runners). With the service removed, run `./config.sh remove` interactively and have the operator enter the short-lived removal token at the prompt. Verify the GitHub entry and local service are gone. If the Mac is unreachable, force removal in GitHub only after approval; it does not clear local files. Sanitize or rebuild the Mac before reuse across trust boundaries. After suspected compromise, isolate it and rotate credentials the runner account could reach before any reuse.
+`env.sh` rewrites `.path`, but only **adds** missing entries to `.env`. It does not refresh values already there.
+
+**JavaScript action breaks after a runner update.** From [2.339.0](https://github.com/actions/runner/pull/4836), the runner bundles only Node 24. Actions that declare `node12`, `node16` or `node20` still load, but run on Node 24, and the old opt-out is gone. Update the action. Changing `PATH` or the job's `node` has no effect. Check the installed runner version, because rollout is gradual.
+
+## Updates
+
+Leave automatic updates on; `_diag/SelfUpdate*` records them. If you turn them off, you normally have 30 days to install each release, and a critical security update can block jobs sooner ([policy](https://docs.github.com/en/actions/reference/runners/self-hosted-runners#runner-software-updates-on-self-hosted-runners)). macOS and Xcode are not updated by the runner. Run the smoke job after changing either.
+
+## Retire a runner
+
+1. Stop routing jobs to it and wait for the current job.
+2. Run `./svc.sh uninstall` as the runner account. [Registration removal is refused while the service is configured](https://github.com/actions/runner/blob/v2.338.2/src/Runner.Listener/Configuration/ConfigurationManager.cs). If uninstall fails because the LaunchAgent is already unloaded, check `./svc.sh status` and have the administrator remove that exact job.
+3. Run `./config.sh remove` and let the operator type the removal token.
+4. Check that the GitHub entry and the local service are gone.
+
+Forcing removal in GitHub leaves all files on the Mac. Deleting the work directory does not restore trust after arbitrary code has run; rebuild the Mac before moving it to another trust level. After a suspected compromise, isolate it and rotate every credential the account could reach.

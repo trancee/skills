@@ -10,64 +10,44 @@ metadata:
   sourceVersion: "filsv/iOSDeviceSupport@bae78cebf7d2453b77825d464ef2a015164aafd5; iGhibli/iOS-DeviceSupport@3dd2d899550ddc253db40e6eabe145600d4bd773; Apple Xcode 27.3 stable release notes and 26.6/27.x Device Support table"
   createdBy: "github-copilot/gpt-6.1-sol"
   createdAt: "2026-10-27T21:07:39+00:00"
-  updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-22T19:03:24+01:00"
+  updatedBy: "github-copilot/claude-opus-5.6"
+  updatedAt: "2027-01-01T16:01:35+01:00"
 ---
 
-# Find the right iPhone DeviceSupport candidate
+# iPhone DeviceSupport
 
 ## Purpose
 
-Identify why Xcode cannot prepare a connected iPhone and, when a legacy image is missing, rank actual DeviceSupport candidates for its exact iOS version and build.
+Find out why Xcode cannot prepare a connected iPhone. When a legacy support image really is missing, find candidates for the exact iOS version and build.
 
 ## Prerequisites
 
-Collect ProductVersion/BuildVersion from an already trusted USB device, a private saved property list, or explicit input. Lookup requires Python 3.9+; USB discovery additionally needs `libimobiledevice` and `usbmuxd`, and legacy inventory lookup needs HTTPS access to the public GitHub API. Repair and verification require macOS, the selected full Xcode installation, and the intended physical device.
+You need the phone's `ProductVersion` and `BuildVersion`, not its model name. The helper needs Python 3.9+ and, for a USB query, `libimobiledevice` with `usbmuxd`. A repair needs the Mac, its full Xcode and the phone.
 
 ## Limitations
 
-[filsv/iOSDeviceSupport](https://github.com/filsv/iOSDeviceSupport) and [iGhibli/iOS-DeviceSupport](https://github.com/iGhibli/iOS-DeviceSupport) are third-party legacy inventories, not compatibility authorities. iOS 17+ uses personalized images through supported Xcode/CoreDevice. A copied image cannot restore dropped Xcode protocol or OS support, and a filename match does not establish payload authenticity or device operation.
+The two archives the helper searches are third-party. A matching filename or hash does not prove that Apple made the image or that debugging will work. No repair was ever exercised on a physical device while writing this skill.
 
-## Step 1: Identify the device and the actual failure
+## Decide first
 
-1. Record the connected device's exact **ProductVersion and BuildVersion**, selected Xcode version/build and developer directory, macOS version, and first relevant prepare/install/debug error. A model name or iOS major alone cannot select a support image.
-2. Read `references/compatibility-installation.md` before proposing a repair. Compare Apple's **Device Support** range for that Xcode, not its SDK, deployment target or simulator range. If the device OS was genuinely dropped, prefer a supported older Xcode plus compatible macOS/host; copying a DDI cannot restore a removed protocol stack or official support.
-3. Distinguish trust/pairing/locked-device or USB failure from a missing legacy image, modern image personalization, or signing/build error. Hand Trust, pairing and Developer Mode prompts to the device owner; resume after the owner confirms setup or use the offline identity route for lookup only.
-4. Verify the intended Mac/account before a remote query or change. Identify the selected installation with the session's `DEVELOPER_DIR` or `xcode-select -p` and verify `xcodebuild -version` under that selection. Use the verified developer directory for this task and leave host-wide Xcode selection unchanged.
+1. **iOS 17 or later:** these phones use personalized images that Xcode and CoreDevice prepare. No archive contains a fix. Use a supported Xcode. Do not rename a 16.x image, and do not apply the old `DVTEnableCoreDevice` workaround.
+2. **iOS below the selected Xcode's device range:** use an older Xcode on a macOS version it supports. A copied image cannot restore support that Xcode dropped.
+3. **Trust, pairing, lock, Developer Mode or signing error:** fix that. The owner must confirm prompts on the phone.
+4. **Supported iOS 16 or earlier with a missing image:** look it up below, then follow [repair](references/repair.md).
 
-Gate: exact device OS/build and actual Xcode support-range/failure classification are known. Any missing Mac/device evidence remains explicit.
+Use Apple's **Device Support** column, not the SDK, deployment target or simulator range ([table](https://developer.apple.com/xcode/system-requirements/)):
 
-## Step 2: Look up the actual inventory
+| Xcode | Supported macOS | iOS on devices |
+| --- | --- | --- |
+| 15.4 | Sonoma 14.x | 12 or later |
+| 16.4 | Sequoia 15.3 to Tahoe 26.1.x | 15 or later |
+| 26.3 | Sequoia 15.6 to Tahoe 26.x | 15 or later |
+| 26.6 | Tahoe 26.2 to 26.x | 15 or later |
+| 27.3 | Tahoe 26.6 or later | 17 or later |
 
-1. Read `references/selection-and-verification.md` for connected-device discovery, offline identity, matching precedence, multiple sources and payload checks.
-2. Use [the lookup helper](#available-scripts). For multiple USB devices select `--udid` explicitly; the helper will not choose an arbitrary phone or pair it. Without local device access, select saved metadata from the correct host or supply the exact version/build.
-3. For iOS **17+**, follow the `modern-personalized-route` result and supported Xcode/CoreDevice preparation. These two repositories are not a source of modern personalized DDI support. Do not fabricate a `17.0.zip`, rename a 16.x image, or apply the historical private DVT defaults workaround as a general fix.
-4. For older iOS, require complete inventories of both repositories, immutable resolved commits, existing paths and ranked candidates. An exact build-labelled file outranks an unlabelled exact-version file. An Xcode build embedded in `FromXcode...` is not an iOS BuildVersion.
-5. Keep equal-ranked candidates visible across sources. Generic versions have unverified build compatibility; annotated sources, patch fallbacks and prerelease-looking generic matches require review. Exit 3 means no automatic selection, not success. Never substitute arbitrary nearest versions or treat renaming as compatibility proof.
+So an iOS 15 or 16 phone on Tahoe 26.6 needs Xcode 26.6, not images copied into 27.x. An iOS 13 phone needs Xcode 15.4 on Sonoma. If the project needs a newer SDK than that Xcode has, report the conflict.
 
-Gate: candidate identity and real pinned URLs are established, or a specific modern/review/no-match route is reported without an invented file.
-
-## Step 3: Verify source and package before changing Xcode
-
-1. Prefer the corresponding image from an authorized compatible Apple Xcode distribution when available. For third-party candidates, review the pinned source/provenance and download only the intended file(s) to owned staging; do not execute either repository's bulk installer or pipe a remote script into a shell.
-2. Compare reported sizes and Git blob identities, compute local SHA-256, list archive members and safely stage only the intended regular files. Require the paired nonempty `DeveloperDiskImage.dmg` and `.dmg.signature` from the same package; inspect actual contents rather than assuming the zip label guarantees the payload's build.
-3. Preserve version/build mismatches and competing source payloads in the record. A matching hash proves content identity relative to that repository, not Apple authenticity. A signature filename's presence is not signature validation.
-4. Reapply the compatibility gate: missing legacy files may justify a narrowly reviewed repair; a dropped OS range requires a supported toolchain/host path or an explicitly acknowledged unsupported experiment, never a guaranteed repair claim.
-
-Gate: staging/provenance/pair structure are checked and the exact proposed destination, permissions, backup and rollback scope are reviewed.
-
-## Step 4: Apply only an authorized repair and verify the phone
-
-1. Follow the compatibility reference's manual installation branch only after authorization to modify that specific Xcode installation. Preserve existing files; no bulk extraction, recursive ownership/permission changes, global Xcode selection change, or unrelated cache removal.
-2. Close Xcode, add only the reviewed missing version directory under the selected developer directory's `Platforms/iPhoneOS.platform/DeviceSupport`, then reconnect/reopen and let Xcode prepare the device. Existing contents or conflicting version directories require deliberate resolution, not silent overwrite.
-3. Require the intended development action to work on that physical phone: successful prepare plus the requested install/launch/debug operation. Archive inspection, device enumeration, a simulator run, or a successful build alone cannot establish device support.
-4. On failure, capture the exact error and remove only this operation's owned addition or restore its reviewed backup. Reassess protocol/toolchain/trust/personalization issues rather than repeatedly renaming images.
-
-Gate: actual device behavior is observed; otherwise label installation/debug compatibility unverified and identify the unavailable prerequisite.
-
-## Step 5: Report the evidence and limits
-
-Copy `assets/device-support-report.md`. Fill device version/build without private identifiers, selected Xcode/macOS, Apple support range, source revisions, ranked choice, payload checks, authorized changes, physical-device outcome and rollback. Distinguish **file found**, **package verified**, **Xcode support established**, and **device operation exercised**.
+Set `DEVELOPER_DIR` for command-line work instead of changing `xcode-select`. It does not affect an Xcode app that is already open. CoreDevice may not list old phones at all; `ideviceinfo -s -u UDID -x` can still read them once paired.
 
 ## Available Scripts
 
@@ -77,24 +57,16 @@ Run from the skill package. Keep saved device metadata and UDIDs private. Pin `-
 
 | Script | When to run | Command |
 | --- | --- | --- |
-| `scripts/find-support.py` | Look up one already paired USB device. Legacy lookups read the public inventories; the helper does not download images, pair, or install. | `python3 scripts/find-support.py` |
+| `scripts/find-support.py` | Look up one already paired USB device; add `--udid` if several are connected. Legacy lookups read the public inventories; the helper does not download images, pair, or install. | `python3 scripts/find-support.py` |
 | `scripts/find-support.py` | Read a saved device property list without a live USB query. | `python3 scripts/find-support.py --device-plist /path/to/private/device-info.xml` |
+| `scripts/find-support.py` | Look up a known version and build. | `python3 scripts/find-support.py --ios-version 10.1 --build-version 14B72` |
 
-## Examples
+| Exit | Meaning |
+| --- | --- |
+| 0 | Ranked candidates. An exact build label ranks above a version-only match, whose build is unverified. |
+| 3 | No automatic choice: iOS 17+, a prerelease build, a patch-level mismatch, a file labelled by Xcode source, or no match. Not a success. |
+| 2 | The lookup failed, for example through a GitHub rate limit. This is not "no match". |
 
-A phone reporting iOS 17.0, build `21A329`, can be classified locally without USB or GitHub access:
+Example: `--ios-version 17.0 --build-version 21A329` prints `"status": "modern-personalized-route"`, lists no candidates and exits 3, without network access.
 
-```bash
-python3 scripts/find-support.py --ios-version 17.0 --build-version 21A329
-```
-
-Expect JSON with `status: modern-personalized-route`, no candidate ZIPs, and exit 3. Continue with Xcode/CoreDevice, not legacy archive lookup.
-
-## Troubleshooting
-
-- No/multiple USB devices or query failure -> check cable, unlock, usbmuxd, permissions and existing trust on the correct host; choose an explicit UDID or use offline metadata. The helper does not pair devices.
-- Missing build/non-numeric version -> read the device's actual information; never use an Xcode build or guess a minor version.
-- GitHub error/rate limit/truncated tree/redirect outside `https://api.github.com` -> report lookup unavailable, not no match.
-- No exact build/version -> report review/no-match, available relevant candidates and unresolved compatibility; no README fallback or renaming guarantee.
-- Existing support pair but prepare still fails -> inspect the selected Xcode's support range and current device diagnostic; additional ZIP copies are not a substitute for diagnosis.
-- Modern personalized image or genuinely dropped OS -> supported Xcode/CoreDevice or compatible older Xcode/macOS/host, not a legacy DDI copy.
+In a label such as `16.4(FromXcode_14.3(14E222b))`, `14E222b` is an **Xcode** build, not the phone's iOS build.

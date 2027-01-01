@@ -1,10 +1,7 @@
-# Profiles, tasks, and reports
+# Profiles, tasks and reports
 
-Source: [configuration options](https://github.com/Kotlin/kotlinx-benchmark/blob/master/docs/configuration-options.md) and [task overview](https://github.com/Kotlin/kotlinx-benchmark/blob/master/docs/tasks-overview.md).
+Build-script values override annotations. `main` is the default profile.
 
-## Profiles
-
-`main` exists by default. Add a short diagnostic profile:
 ```kotlin
 benchmark {
     configurations {
@@ -13,7 +10,6 @@ benchmark {
             iterations = 10
             iterationTime = 1
             iterationTimeUnit = "s"
-            reportFormat = "json"
         }
         register("smoke") {
             include(".*CriticalBenchmark.*")
@@ -26,29 +22,33 @@ benchmark {
 }
 ```
 
-Options: `iterations` positive; `warmups` nonnegative; `iterationTime` positive; `iterationTimeUnit`; `outputTimeUnit`; `mode` (`thrpt`/Throughput or `avgt`/AverageTime); regex `include`/`exclude`; `param`; report `json` default, `csv`, `scsv`, or `text`.
+- `mode` is `thrpt` or `avgt`. `reportFormat` is `json` (default), `csv`, `scsv` or `text`.
+- `include` and `exclude` are regular expressions on the fully qualified benchmark name.
+- `param("size", "10", "1000")` sets a public mutable `@Param` property; values are strings.
+- `threads` (0.6.0+) has an effect only on JVM and Native.
 
-Time units accept ns/nanos, us/micros, ms/millis, s/sec, m/min and full names.
-
-## Generated tasks
+## Tasks
 
 For target `jvm` and profile `smoke`:
-- `benchmark`: main profile, all targets
-- `jvmBenchmark`: main profile, one target
-- `smokeBenchmark`: smoke profile, all targets
-- `jvmSmokeBenchmark`: smoke profile, one target
-- `jvmBenchmarkJar`: self-contained JVM/JMH JAR under `build/benchmarks/jvm/jars/`
 
-Use full module task paths in multi-project builds. List tasks after configuration; target/compilation names determine exact spelling.
+| Task | Runs |
+| --- | --- |
+| `benchmark` | `main` profile, all targets |
+| `jvmBenchmark` | `main` profile, one target |
+| `smokeBenchmark` | `smoke` profile, all targets |
+| `jvmSmokeBenchmark` | `smoke` profile, one target |
+| `jvmBenchmarkJar` | builds a self-contained JMH JAR in `build/benchmarks/jvm/jars/` |
 
-## JVM advanced options
+Use the JAR for JMH options and profilers: `java -jar <jar> -h`. Before 0.6.0, this task failed with the configuration cache enabled.
 
-- `advanced("jvmForks", n)`: default 1; 0 disables forks; `definedByJmh` uses `@Fork`/JMH default
-- `advanced("jmhIgnoreLock", true)`: sets JMH lock property
-- `JvmBenchmarkTarget.jmhVersion`: default 1.37 in 0.5.0; multiple JVM targets with different JMH versions are unsupported
+## Advanced options
 
-## Platform options
+| Option | Values and default |
+| --- | --- |
+| `advanced("jvmForks", n)` | default `1`; `0` runs in the same process; `"definedByJmh"` uses `@Fork`, or 5 forks without it |
+| `advanced("jmhIgnoreLock", true)` | sets the `jmh.ignoreLock` property |
+| `advanced("nativeFork", ...)` | `"perBenchmark"` (default) or `"perIteration"` |
+| `advanced("nativeGCAfterIteration", ...)` | default `false` |
+| `advanced("jsUseBridge", ...)` | default `true`; prevents inlining on JS and Wasm |
 
-Native: `nativeFork=perBenchmark|perIteration`, `nativeGCAfterIteration`; release build default. JS/Wasm: `jsUseBridge` default true for built-in executor.
-
-Treat result files as immutable raw evidence. Record task/profile/target/parameters alongside the report because filenames alone may not encode the full invocation.
+Source: [configuration options at 0.6.0](https://github.com/Kotlin/kotlinx-benchmark/blob/v0.6.0/docs/configuration-options.md).

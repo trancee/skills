@@ -7,109 +7,85 @@ metadata:
   author: "Philipp Grosswiler"
   tags: "test-design"
   source: "https://kotlinlang.org/docs/power-assert.html"
-  sourceVersion: "Kotlin 2.4.21@9180ce6a7a7d3627f88b424717583f28ddca052d (2026-10-08)"
+  sourceVersion: "Kotlin 2.5.0@9e595e8c8769c928d75875e38cf9daa27f10105e (2026-12-02)"
   createdBy: "github-copilot/gpt-5.6-sol"
   createdAt: "2026-08-30T17:43:53+02:00"
-  updatedBy: "github-copilot/gpt-6.2-sol"
-  updatedAt: "2026-12-22T19:03:24+01:00"
+  updatedBy: "github-copilot/claude-opus-5.6"
+  updatedAt: "2027-01-01T16:04:31+01:00"
 ---
 
 # Kotlin Power-assert
 
 ## Purpose
 
-Select transformed assertion calls, diagnose value diagrams, or publish Power-assert-aware APIs/renderers. Route build/toolchain work to `kotlin-gradle`, test behavior to `kotlin-development`, and target hierarchy to `kotlin-multiplatform`. Assertion-library choice without Power-assert, compiler-plugin development, and non-Kotlin assertions are out of scope.
+Choose which assertion calls are transformed, diagnose missing value diagrams, or publish assertion APIs that support Power-assert. Use `kotlin-gradle` for build alignment and `kotlin-multiplatform` for target hierarchy.
 
 ## Prerequisites
 
-Identify the Kotlin version owner, modules and compilations that compile the call sites, assertion overloads, runtime dependencies, and any library consumers. Before adoption or upgrade, read the [Power-assert guide](https://kotlinlang.org/docs/power-assert.html), [stability status](https://kotlinlang.org/docs/components-stability.html), and release notes. Obtain explicit acceptance before relying on Experimental APIs in production/library code.
+Know the exact Kotlin version and which module and compilation compile each call site. The plugin and its runtime are Experimental; get acceptance before exposing them from a library.
 
 ## Limitations
 
-Selection is by callable name, not overload signature; verify each used overload. Precomputed Booleans hide inner values, and transformation does not enable assertions at runtime. Published assertions must still behave intentionally for consumers without call-site transformation.
+Functions are selected by name, not by overload. The plugin does not enable JVM assertions. Callers without the plugin get no explanation.
 
-## Step 1: Define the diagnostic contract
+## Version differences
 
-State which calls should transform and the expected failure type, message, and diagram. Preserve the test framework, assertion semantics, source-set hierarchy, and version owner unless the request changes them.
+| Kotlin | Selection of compilations | Runtime library and `@PowerAssert` |
+| --- | --- | --- |
+| before 2.4.0 | `includedSourceSets` (source-set names) | not available |
+| 2.4.0 to 2.4.10 | `includedSourceSets` | available; added automatically to transformed compilations |
+| 2.4.20 and later (checked through 2.5.0) | `compilationFilter` (compilation names); `includedSourceSets` is deprecated | available |
 
-## Step 2: Inspect current integration
+A nonempty `includedSourceSets` overrides `compilationFilter` without a message. Remove it when you move to the filter.
 
-Use the [inspector](#scripts) to locate Gradle/Maven application, plugin versions, compile selectors, runtime dependencies, annotated APIs, and explanation consumers. Confirm whether each call site is compiled with the plugin, including production sources only when intended.
+## Gradle setup
 
-Completion: static configuration and every relevant call site are mapped to the compilation that compiles it.
+Apply the plugin in the module that compiles the calls, with the same version as Kotlin:
 
-## Step 3: Apply the compiler plugin
+```kotlin
+plugins {
+    kotlin("jvm") version "2.5.0"
+    kotlin("plugin.power-assert") version "2.5.0"
+}
 
-READ `references/setup-gradle-maven.md`.
+@OptIn(org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi::class)
+powerAssert {
+    functions = listOf("kotlin.assert", "kotlin.test.assertTrue", "kotlin.test.assertEquals")
+}
+```
 
-1. APPLY `kotlin("plugin.power-assert")` or `org.jetbrains.kotlin.plugin.power-assert` to each module compiling transformed call sites.
-2. ALIGN its version exactly with the module's Kotlin compiler/plugin version; keep one version owner.
-3. KEEP the default selection of all test source sets for test-only diagnostics.
-4. ENABLE main/custom source sets only when their assertion diagnostics are required and runtime/deployment impact is accepted.
-5. USE the Maven compiler plugin plus `kotlin-maven-power-assert` dependency for Maven builds.
+- Setting `functions` replaces the default `kotlin.assert`, so list it again if you need it. Use fully qualified names without parentheses. Member functions include the class name, such as `com.example.AssertScope.assert`.
+- A function qualifies only if an overload accepts a `String` or `() -> String` as its last parameter. Functions annotated with `@PowerAssert` need no entry.
+- `addRuntimeDependency.set(false)` stops adding `kotlin-power-assert-runtime`; the build must then provide the matching version.
+- For Maven, read [Maven setup](references/maven.md).
 
-Completion: the plugin artifact loads on each intended compilation with one aligned Kotlin version.
+## Select compilations
 
-## Step 4: Select functions and compilations
+The default `PowerAssertCompilationFilter.TESTS` matches only compilations named exactly `test`. It misses Android test variants such as `debugUnitTest` (KT-68534) and custom test compilations. `ALL` also transforms production code and adds the runtime there.
 
-READ `references/configuration.md`.
+```kotlin
+compilationFilter.set(PowerAssertCompilationFilter { it.name == "test" || it.name.endsWith("UnitTest") })
+```
 
-1. KEEP `kotlin.assert` as the default unless another assertion function is used.
-2. ADD exact fully-qualified callable names through `functions`; configuration is a set, not an overload signature matcher.
-3. OMIT `@PowerAssert`-annotated functions from `functions`; the annotation makes calls discoverable when the caller's compilation has the plugin.
-4. ON Kotlin 2.4.21, use `compilationFilter` (`PowerAssertCompilationFilter.TESTS`/`ALL` or a predicate over `KotlinCompilation`). Remove deprecated nonempty `includedSourceSets`: it overrides the filter; empty/default sets leave the filter effective.
-5. CONFIRM every configured function has a supported Boolean condition plus final `String`/message-lambda shape before relying on transformation.
+Compilation names are `main`, `test` and Android or custom names. The guide's example filters on `commonMain` and `jvmMain`; those are source-set names, and the JVM, JS and Native compilations do not have them.
 
-Completion: each intended call is selected once and each unintended compilation remains untransformed.
+## Write assertions
 
-## Step 5: Write diagnostic assertions
-
-1. KEEP the causal expression inside the transformed call; precomputed Boolean variables hide their subexpressions.
-2. USE stable values and side-effect-free predicates so captured intermediate values explain one evaluation clearly.
-3. RETAIN meaningful custom messages; Power-assert appends expression context rather than replacing domain intent.
-4. USE `require`/`check` when a precondition or invariant must be enforced unconditionally, rather than relying on `kotlin.assert`.
-5. VERIFY null, short-circuit, property getter, collection, string, and multiline rendering cases relevant to the assertion.
-
-Example: temporarily put this in a test compiled with `kotlin.test.assertTrue` selected:
+Put the whole expression inside the call. A Boolean computed earlier shows only its final value.
 
 ```kotlin
 val items = listOf("red", "blue")
 kotlin.test.assertTrue(items.size == 3, "Expected three items")
 ```
 
-Expect an assertion failure retaining the custom message and showing `items.size` as `2`. A failure with only the message does not demonstrate call-site transformation.
+The failure must show the custom message and `items.size` as `2`. The message alone means the call was not transformed.
 
-Completion: a deliberate failure shows the failing expression and the values needed to identify its cause without changing assertion semantics.
+- JVM `assert` throws only with `-ea`. Use `require` or `check` when the condition must always be enforced.
+- Operands skipped by `&&` or `||` have no value in the diagram.
+- Diagrams print values, including secrets. Do not put secrets in assertions.
+- Do not compare complete diagrams in tests; check for the important fragments.
 
-## Step 6: Author Power-assert-capable APIs
-
-READ `references/library-integration.md`.
-
-1. APPLY the compiler plugin to the library module and retain/add its runtime dependency.
-2. OPT IN narrowly to `ExperimentalPowerAssert`, MARK the assertion function with `@PowerAssert`, and mark message/builders or sensitive/noisy parameters/types with `@PowerAssert.Ignore`.
-3. ACCESS `PowerAssert.explanation` only inside an annotated function.
-4. HANDLE a nullable explanation and preserve the library's existing failure type, contracts, soft-collection behavior, and message policy.
-5. TEST both a plugin-enabled consumer and the documented non-transformed fallback path.
-
-Completion: published annotation/runtime metadata lets enabled consumers transform calls while library behavior remains intentional without call transformation.
-
-## Step 7: Implement soft assertions or custom rendering
-
-1. COLLECT failures instead of throwing inside the soft scope, then throw one aggregate failure after the block.
-2. READ `CallExplanation.arguments` in parameter order; handle `null` for implicit/default/ignored arguments.
-3. SLICE source with `startOffset` inclusive and `endOffset` exclusive.
-4. USE `toDefaultMessage()` unless a stable custom renderer is required; custom renderers must tolerate new expression shapes across Experimental upgrades.
-5. REGISTER unannotated collector functions or annotate owned ones, then verify multiple failures appear in deterministic order.
-
-Completion: all expected failures and expression diagrams appear once in one aggregate result.
-
-## Step 8: Verify and report
-
-1. COMPILE every transformed target/compilation.
-2. RUN one deliberate failing assertion using the owning test task (for example `./gradlew :library:test --tests 'example.DiagnosticTest'` for JVM, or `./mvnw -Dtest=DiagnosticTest test` with Maven Surefire). Capture exception type, custom message, source expression, and intermediate values.
-3. RUN normal tests after removing/reversing the deliberate failure.
-4. VERIFY plugin-disabled/fallback behavior for published assertion APIs.
-5. COPY `assets/power-assert-report.md`; fill versions, configuration, functions, compilations, failure evidence, runtime API, and Experimental limitations.
+To publish your own assertion functions or soft assertions, read [library integration](references/library-integration.md).
 
 ## Scripts
 
@@ -123,13 +99,9 @@ Run from the skill package; `--root` points to the target repository.
 
 ## Troubleshooting
 
-Read `references/troubleshooting.md`. Reproduce with one failing assertion in the caller's owning compilation, not just the assertion library. Fix the first configuration/runtime failure rather than reconstructing diagrams by hand; re-run the failure, then restore and run the affected tests.
+- No diagram: check the plugin in the caller's module, the compilation name, the function name, and the last-parameter rule, in that order.
+- `NotImplementedError: Intrinsic property! Make sure the Power-Assert compiler plugin is applied to your build.`: the module that contains the annotated function was compiled without the plugin, or `PowerAssert.explanation` is read outside an annotated function.
+- Maven transforms nothing: both the `<plugin>power-assert</plugin>` entry and the `kotlin-maven-power-assert` dependency are required.
+- Kotlin 2.5.0 fixes compiler crashes for `assert()` around a context-parameter call (KT-88179). Three chained `?:` operators in one assertion still crashed the JVM backend until 2.5.20-Beta1 (KT-90478); split the expression.
 
-- Plugin ID unresolved -> align repositories/plugin management and use the Kotlin plugin's exact version.
-- No value diagram -> inspect caller module, source-set/compilation selection, exact fully-qualified function name, supported shape, and expression structure.
-- `NotImplementedError` from `PowerAssert.explanation` -> apply/align the plugin where the annotated function is compiled and verify the runtime dependency; never call the intrinsic from an unannotated function.
-- Gradle Experimental warning -> add the narrow documented `ExperimentalKotlinGradlePluginApi` opt-in around the DSL after accepting stability; do not suppress all compiler warnings.
-- Gradle selector unresolved -> use the version's `compilationFilter` API; match compilation names (`main`/`test`), not source-set names. Remove nonempty deprecated `includedSourceSets` overrides; verify every intended target.
-- JVM `assert` does not fail -> enable assertions for that runtime/test task or use `require`/`check` when enforcement must be unconditional.
-- Maven transforms nothing -> configure both `<compilerPlugins><plugin>power-assert</plugin>` and the matching `kotlin-maven-power-assert` plugin dependency.
-- Library consumer fails at runtime -> test plugin-enabled and fallback consumers; align `kotlin-power-assert-runtime` with the compiler plugin.
+Sources: [guide](https://kotlinlang.org/docs/power-assert.html), [2.5.0 Gradle extension](https://github.com/JetBrains/kotlin/blob/v2.5.0/libraries/tools/kotlin-power-assert/src/common/kotlin/org/jetbrains/kotlin/powerassert/gradle/PowerAssertGradleExtension.kt).

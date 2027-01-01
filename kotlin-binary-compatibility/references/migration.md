@@ -1,33 +1,24 @@
-# Legacy validator to built-in KGP migration
+# Migrate from binary-compatibility-validator to KGP
 
-The external plugin is in maintenance mode; built-in KGP ABI validation is experimental. Migration changes plugin ownership, task names, configuration scope, and dump format. Treat it as a reviewed tool migration, not a version bump.
-
-## Mapping
-
-| Legacy | Built-in KGP |
-|---|---|
-| root plugin `org.jetbrains.kotlinx.binary-compatibility-validator` | `kotlin { abiValidation { ... } }` in every intended module |
+| Legacy | Built-in (KGP 2.4.0+) |
+| --- | --- |
+| Plugin in the root project | `kotlin { abiValidation() }` in every published module |
 | `apiCheck` | `checkKotlinAbi` |
 | `apiDump` | `updateKotlinAbi` |
-| `ignoredProjects` | omit/disable validation in those modules |
-| `ignoredPackages` / `ignoredClasses` | `filters.excluded.byNames` |
-| `nonPublicMarkers` | `filters.excluded.annotatedWith` |
-| `validationDisabled` | explicit built-in `enabled`/module policy; keep CI fail-closed |
+| `ignoredProjects` | do not call `abiValidation` in those modules |
+| `ignoredPackages`, `ignoredClasses` | `filters { exclude { byNames } }`; a package needs a `**` suffix |
+| `nonPublicMarkers` | `filters { exclude { annotatedWith } }` |
+| `validationDisabled` | do not call `abiValidation`; before 2.4.0, `enabled.set(false)` |
 | `apiDumpDirectory` | `referenceDumpDir` |
-| KLib `strictValidation` | inverse policy via `keepLocallyUnsupportedTargets` |
-| `apiBuild.inputJar` | `binariesSource`, usually `MAVEN_PUBLICATIONS` when supported |
+| `strictValidation = true` | `keepLocallyUnsupportedTargets.set(false)` |
+| `apiBuild.inputJar` | `binariesSource`, usually `MAVEN_PUBLICATIONS`; not with Android |
 
-Do not assume text dumps are identical. Built-in API also exposes legacy dump task providers for transition in some KGP versions; those APIs are experimental/deprecated across versions, so verify the exact KGP API before use.
+For KGP 2.2.0 through 2.3.21, use the older names in the [version table](../SKILL.md#built-in-validation-by-kgp-version). Before 2.3.20, also connect the check task to `check`.
 
-## Cutover proof
+1. Run `apiCheck` on unchanged source.
+2. Enable built-in validation with a separate `referenceDumpDir`. Both validators use `api/` by default, so the update task would overwrite the legacy baseline.
+3. Compare the two dumps per module and target. Explain every difference.
+4. Remove one public member and confirm that both validators fail.
+5. Switch CI, then remove the old plugin, its configuration and its dumps in one change.
 
-1. Freeze source and run legacy `apiCheck`.
-2. Add built-in validation alongside legacy without changing filters.
-3. Generate both current representations.
-4. Compare declaration sets per module/target, explaining format-only changes.
-5. Seed a removal, descriptor change, compatible addition, filtered declaration, and unsupported-host case; require expected behavior from both.
-6. Port publication input and CI task paths.
-7. Remove external plugin/config and obsolete dump set together.
-8. Run `check`, built-in ABI check, and a second update with no diff.
-
-If built-in experimental behavior cannot reproduce a required legacy contract, keep the legacy plugin and document the blocker instead of narrowing coverage.
+If the built-in validator cannot reproduce a required check, keep the plugin and report the reason.

@@ -1,6 +1,6 @@
-# SKIE Swift interop
+# Swift API changes by feature
 
-Read live selected feature page; generated Swift interface wins.
+The generated Swift interface is authoritative.
 
 ## Enums
 

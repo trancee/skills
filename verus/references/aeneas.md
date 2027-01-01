@@ -1,7 +1,22 @@
-# Aeneas: Rust to a functional proof model
+# Aeneas: Rust to a functional model
 
-1. Use [Charon/Aeneas](https://aeneasverif.github.io/projects/) when keeping ordinary safe sequential Rust as the source and proving properties of its functional translation. Charon processes rustc MIR, reconstructs LLBC and exports it; Aeneas consumes the LLBC and emits a model for Lean, F*, Coq/Rocq or HOL4. Eurydice (Rust to C) and Scylla (C to Rust) are separate translators, not verification backends. Check the [target subset](https://github.com/AeneasVerif/aeneas/blob/ab0f2177190919e93e9ad19ede397c239ab229eb/README.md#targeted-subset-and-current-limitations); unsafe/concurrent code and some nested control flow and mutable-reference generics are outside the baseline.
-2. Pin Aeneas, Charon (`charon-pin` in the Aeneas checkout), and the backend library/toolchain together. Use the pinned [installation procedure](https://github.com/AeneasVerif/aeneas/blob/ab0f2177190919e93e9ad19ede397c239ab229eb/README.md#installation--build): OCaml 5/OPAM, `opam install src --deps-only --with-test`, `make setup-charon`, `make` from Aeneas root, or its pinned Nix outputs. Do not generate LLBC with an unrelated Charon version. For Lean match `backends/lean/lean-toolchain` and the `backends/lean` Lake dependency at the same Aeneas revision.
-3. From inside the Rust crate, run `charon cargo --preset=aeneas` using the pinned Charon executable. Record the emitted `.llbc` path and crate features. Run the pinned `bin/aeneas -backend lean path/to/crate.llbc` (resolve both paths from the current directory; `--help` for output/splitting options). Build the generated modules in the Lean package. Start theorem writing with the [Lean tutorial](https://github.com/AeneasVerif/aeneas/tree/ab0f2177190919e93e9ad19ede397c239ab229eb/tests/lean/Tutorial), including monadic result and termination reasoning when relevant.
-4. Keep handwritten proofs/models separate from regenerated code. If translation needs external definitions, use `-split-files`, inspect generated templates, and implement models in the separate external modules; audit their correspondence and assumptions. Require current source -> LLBC -> model lineage and kernel-checked theorems over that model with reviewed axioms and external models, not merely successful extraction or Lean import. Verify partiality/termination and error cases to the extent claimed.
-5. Comparing with Vermilion -> match Rust body, feature/config selection, preconditions, result representation and semantic claim. The [curve25519 case study](https://github.com/ilyasergey/vermilion/tree/7c83bbca96940538eb282a67ca923893e5aa0e06/case-studies/aeneas/curve25519) uses a theorem bridging different specifications for limb multiplication; do not generalize it to equivalent toolchains or whole-crate verification.
+Charon turns rustc MIR into LLBC; Aeneas turns LLBC into a model for Lean, F*, Rocq or HOL4. Eurydice (Rust to C) and Scylla (C to Rust) are translators, not verification backends.
+
+Links pin Aeneas `ab0f2177190919e93e9ad19ede397c239ab229eb`, whose Lean library uses Lean 4.36.0.
+
+- **Scope.** Unsafe and concurrent code are out. So are some nested control flow, such as `return` inside nested loops, and some generics over mutable references. Check the [current limits](https://github.com/AeneasVerif/aeneas/blob/ab0f2177190919e93e9ad19ede397c239ab229eb/README.md#targeted-subset-and-current-limitations) first.
+- **Pins move together.** Use the Charon commit in `charon-pin`, and the Lean toolchain and library from `backends/lean` of the same Aeneas revision. LLBC from another Charon version is not valid input.
+- **Library model bug at this pin.** `Vec::insert` fails with `maximumSizeExceeded` when the index equals the length, although Rust accepts that index. The Lean model is fixed in [AeneasVerif/aeneas#1613](https://github.com/AeneasVerif/aeneas/pull/1613); its author expects the Rocq and F* models to need the same fix.
+
+Build with the [pinned instructions](https://github.com/AeneasVerif/aeneas/blob/ab0f2177190919e93e9ad19ede397c239ab229eb/README.md#installation--build) (OCaml 5 with opam, then `make setup-charon` and `make`, or Nix). Then, with both tools from that checkout:
+
+```bash
+charon cargo --preset=aeneas                    # in the Rust crate; writes a .llbc file
+bin/aeneas -backend lean path/to/crate.llbc     # in the Aeneas checkout
+```
+
+Learn the proof style from the [Lean tutorial](https://github.com/AeneasVerif/aeneas/tree/ab0f2177190919e93e9ad19ede397c239ab229eb/tests/lean/Tutorial).
+
+- Keep handwritten proofs outside generated files. For external definitions, use `-split-files` and write the models in the separate external modules. Those models are trusted, so audit them.
+- Successful extraction or a Lean import is not a proof. Require theorems over a model generated from the current source, with reviewed axioms.
+- To compare with Vermilion, match the function body, features, preconditions and claim. The [curve25519 case study](https://github.com/ilyasergey/vermilion/tree/7c83bbca96940538eb282a67ca923893e5aa0e06/case-studies/aeneas/curve25519) bridges two different specifications of limb multiplication. It does not show that the toolchains are equivalent.

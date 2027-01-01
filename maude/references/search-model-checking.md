@@ -1,93 +1,70 @@
-# Reachability, invariants, and LTL
+# Reachability, invariants and LTL
 
-## Establish analysis preconditions
+Exhaustive search and model checking terminate only if the reachable state space is finite. A finite datatype is not enough evidence on its own: unbounded collections, IO or data growth in rules can still create infinitely many states. The built-in model checker also needs purely equational rule conditions.
 
-Choose one top-level state sort/kind and initial term. Preserve equations/axioms that identify states, admissible rule conditions, and frozen positions. Equation normalization must be ground Church-Rosser/terminating modulo axioms; rules must be ground coherent with equations. Maude assumes these conditions rather than checking them. Purely equational rule conditions are required by the manual's built-in model-checking setup.
+Sources: [coherence §5.3](https://maude.cs.illinois.edu/manual/maude-manualch5.html#x40-670005.3), [invariants Ch. 11](https://maude.cs.illinois.edu/manual/maude-manualch11.html), [Kripke structures §12.2](https://maude.cs.illinois.edu/manual/maude-manualch12.html#x84-18100012.2).
 
-Finite reachable state space is the termination precondition for exhaustive ground exploration/model checking. Bounded natural-number syntax, a finite state datatype, or a quotient is not enough by itself: check that rules, unbounded collections, IO/environment components, and data growth cannot create infinitely many states. Record proof obligations instead of inferring finiteness from a short trace.
+## Search
 
-Sources: [admissibility/coherence §5.3](https://maude.cs.illinois.edu/manual/maude-manualch5.html#x40-670005.3), [invariant analysis Ch. 11](https://maude.cs.illinois.edu/manual/maude-manualch11.html), [Kripke structures §12.2](https://maude.cs.illinois.edu/manual/maude-manualch12.html#x84-18100012.2).
-
-## Search and witness paths
-
-| Arrow | Reachability target |
+| Arrow | Target |
 | --- | --- |
-| `=>1` | exactly one rule-rewrite step |
-| `=>+` | one or more rule steps |
-| `=>*` | zero or more; includes the initial state |
-| `=>!` | canonical state with no enabled further rule transition |
-| `=>#` | state with multiple distinct successors |
+| `=>1` | Exactly one rule step |
+| `=>+` | One or more |
+| `=>*` | Zero or more, including the initial state |
+| `=>!` | States with no further rule step (deadlocks) |
+| `=>#` | States with several distinct successors |
 
-Use `search [n, m] in MODULE : initial =>* pattern such that condition .`: n caps solutions, m caps depth; `[, m]` sets depth only. Search is breadth-first. Equational simplification is not counted as a rule step, so bounds do not stop an equation loop. Matrix-like enumeration of rewrite paths is not what search returns: canonical states and matching substitutions can merge paths.
-
-Concrete fixture commands, after loading `assets/finite-state.maude`:
+`search [n, m] in MODULE : initial =>* pattern such that condition .` caps solutions at n and depth at m; `[, m]` caps depth only. After loading `assets/finite-state.maude`:
 
 ```maude
 search [1, 5] in FINITE-COUNTER : q0 =>* q2 .
 show path 2 .
 show path labels 2 .
-show path states 2 .
 show search graph .
 ```
 
-The fixture's q2 solution is state 2 with advance-0/advance-1 labels. For another model, use the **state number printed in its solution**, not the solution ordinal or this example's number. Issue path/graph commands before another search replaces the context. `continue 1 .` can resume compatible stored exploration; record the cumulative bounds/results.
+`show path` takes the **state number printed in the solution**, not the solution's position. Here the state is 2, with labels `advance-0` and `advance-1`. Run it before another search replaces the graph.
 
-A sample `rewrite`/`frewrite` result is one run. Position/rule fairness of an execution command is not an assumption that automatically removes unfair paths from exhaustive search or LTL.
+Source: [search §5.4.3](https://maude.cs.illinois.edu/manual/maude-manualch5.html#x40-710005.4.3).
 
-Sources: [search §5.4.3](https://maude.cs.illinois.edu/manual/maude-manualch5.html#x40-710005.4.3), [Appendix A search/continue](https://maude.cs.illinois.edu/manual/maude-manualap1.html).
+## Invariants
 
-## Invariants as negative reachability
-
-Search for any reachable violation, using `=>*` so an initially false invariant is detected. Predicates must reduce correctly for all relevant states. For the finite fixture, a bad-state query is:
+Search for a violation with `=>*`, so that a bad initial state is caught:
 
 ```maude
 search in FINITE-COUNTER : q0 =>* bad .
 ```
 
-This terminates with No solution because all three reachable constructors q0/q1/q2 were explored; bad is declared but unreachable. Adding q1 => bad changes this result and invalidates the safety claim. Search for deadlocks with `=>!` and a variable matching the entire state sort/kind; use an explicit inline variable such as `S:CounterState` for this fixture.
+It prints `No solution.` because all three reachable states were explored. For deadlocks, use `=>!` with a variable of the whole state sort, such as `S:CounterState`.
 
-Classify the outcome precisely:
+- **Witness found:** a real violation in the model. Replay its path.
+- **No solution, search exhausted:** supports the invariant for these initial states, given the executability assumptions. This holds even with `search [1]`, because zero matches never reach the solution cap.
+- **No solution at a depth bound, or interrupted:** only a bounded observation.
 
-- Found witness -> a concrete reachable violation under the model semantics; retrieve/replay its path.
-- Completed exhaustive search, no witness, finite reachable graph and executability assumptions -> supports the invariant for the specified initial states/model.
-- Depth bound, interruption, resource limit, or incomplete symbolic algorithm -> only a bounded/no-witness observation, not unbounded safety.
-- A solution cap alone need not invalidate a negative result: `search [1]` that finds **zero** matches and fully exhausts the graph has not hit its solution cap. If a result cap is reached, enumeration is incomplete.
-- Infinite-state unbounded search may not terminate. Don't turn silence or stopped computation into No solution/proof.
+## LTL
 
-## LTL predicates and concrete verdicts
-
-Load `model-checker.maude` with `load`/`in`, then import its modules inside a system wrapper. `SATISFACTION` supplies State, Prop and `_|=_`. The predicate wrapper puts the chosen state sort below State and supplies equations reducing every relevant state/proposition to Bool. Use `ceq ... if ... .` for conditional equations; `eq ... if ...` is invalid.
-
-The packaged fixture contains complete, executable COUNTER-PROPS and COUNTER-CHECK modules. Its safe predicate is false at bad and true elsewhere; at-q2 is true only at q2. Inspect the equations and evaluate them on both positive/negative states before analyzing temporal properties.
+Load `model-checker.maude`. A wrapper imports `SATISFACTION`, puts the state sort below `State`, and defines `_|=_` so that it reduces to a Bool for every relevant state. See `COUNTER-PROPS` and `COUNTER-CHECK` in the fixture. Evaluate each predicate on a positive and a negative state first:
 
 ```maude
-reduce in COUNTER-PROPS : bad |= safe .
-reduce in COUNTER-PROPS : q0 |= at-q2 .
-reduce in COUNTER-CHECK : modelCheck(q0, [] safe) .
-reduce in COUNTER-CHECK : modelCheck(q0, <> at-q2) .
+reduce in COUNTER-PROPS : bad |= safe .                  *** false
+reduce in COUNTER-PROPS : q0 |= at-q2 .                  *** false
+reduce in COUNTER-CHECK : modelCheck(q0, [] safe) .      *** true
+reduce in COUNTER-CHECK : modelCheck(q0, <> at-q2) .     *** counterexample
 ```
 
-Expected: false, false, true, then counterexample. The final formula fails because q0 -> q1 -> q0 can repeat forever without visiting q2. Merely showing that q2 is reachable does not establish that every path eventually reaches it.
+The last one fails because q0 -> q1 -> q0 can repeat forever. Reaching q2 in some run does not mean that every run reaches it.
 
-| Formula | Path interpretation |
-| --- | --- |
-| `[] p` | always p |
-| `<> p` | eventually p |
-| `O p` | p in the next state |
-| `p U q` | p until q, with q eventually reached |
-| `~ p`, `p /\ q`, `p \/ q`, `p -> q` | negation, conjunction, disjunction, implication |
+Operators: `[] p` always, `<> p` eventually, `O p` next, `p U q` until (q must happen), plus `~`, `/\`, `\/` and `->`.
 
-The built-in modelCheck quantifies over **all** paths of the Kripke structure. Deadlocks receive self-loops to totalize the relation; a deadlocked state is not a finite path that can be ignored. Fairness requirements must be modeled/expressed explicitly, not assumed from the simulation scheduler.
-
-`true` supports the property only for the exact model/initial state and assumptions. A counterexample is `counterexample(Prefix, Loop)`: a finite prefix followed by an infinitely repeated cycle. Each `{State, RuleName}` records a state and outgoing transition; rule labels are quoted identifiers, `nil` is an empty prefix, and deadlock/unlabeled transitions have special names. Replay the listed states/rules/predicates. `show path N` is a **search graph** command, not a direct modelCheck-lasso printer; construct a corresponding search/replay when needed.
+- `modelCheck` covers **all** paths. Fairness is not assumed; write it into the formula or the model. The fairness of `frewrite` does not carry over.
+- A deadlocked state gets a self-loop, so it counts as an infinite path.
+- `counterexample(Prefix, Loop)` is a finite prefix and a cycle that repeats forever. Each `{State, RuleName}` is a state and its outgoing rule; `nil` is an empty prefix. `show path` does not print it.
 
 Sources: [LTL §12.1](https://maude.cs.illinois.edu/manual/maude-manualch12.html#x84-18000012.1), [modelCheck §12.3](https://maude.cs.illinois.edu/manual/maude-manualch12.html#x84-18200012.3).
 
-## LTL+ existential witnesses in 3.5.1
+## Existential witnesses (LTL+)
 
-MODEL-CHECKER+ includes LTL+ with explicit A_/E_ outer path quantifiers. A returns true or a counterexample; E returns a witness lasso or false, via negation of the corresponding universal check. This is not arbitrary nested CTL/CTL* quantification.
-
-After loading the finite fixture:
+`MODEL-CHECKER+` adds an outer `A` or `E`. `E` returns a witness lasso or false. It is not nested CTL.
 
 ```maude
 mod COUNTER-WITNESS is
@@ -98,14 +75,12 @@ reduce in COUNTER-WITNESS : modelCheck+(q0, E (<> at-q2)) .
 reduce in COUNTER-WITNESS : modelCheck+(q0, A ([] safe)) .
 ```
 
-Observed: witness lasso through q2, then true. Parenthesize the inner formula: released 3.5.1 does not parse the unparenthesized `E <> p` / `A [] p` forms. An existential witness demonstrates one path, not universal liveness.
+**Parenthesize the inner formula.** Released 3.5.1 does not parse `E <> p` or `A [] p`.
 
-Sources: [LTL+ §12.6](https://maude.cs.illinois.edu/manual/maude-manualch12.html#x84-18500012.6), [released implementation](https://github.com/maude-lang/Maude/tree/7269fc720072a2cd8b7222736721ba26dd3752b2).
+Source: [LTL+ §12.6](https://maude.cs.illinois.edu/manual/maude-manualch12.html#x84-18500012.6).
 
-## Infinite-state abstraction obligations
+## Abstraction of infinite-state systems
 
-A finite equational quotient can support an infinite-state safety claim only with justified abstraction soundness. Added equations must preserve the relevant predicates, protect Bool, normalize consistently, and retain rule coherence. Adding equations just to reduce state count is not a soundness argument.
-
-Under the manual's invariant-preserving quotient obligations, a proved safety invariant on the abstraction transfers to the concrete model; an abstract counterexample may be spurious and must be concretized/refined. This safety transfer does not automatically preserve arbitrary LTL/fairness/next properties. Keep external termination/confluence/sufficient-completeness checker assumptions and tool versions explicit; these tools are not implied by installing Core Maude.
+Adding equations to shrink the state space is sound only if they preserve the predicates, protect Bool, normalize consistently and keep the rules coherent. A safety invariant then transfers to the concrete model, but an abstract counterexample can be spurious. Liveness, fairness and next-step properties do not transfer automatically. Core Maude does not include the termination, confluence or sufficient-completeness checkers.
 
 Source: [abstractions §11.4](https://maude.cs.illinois.edu/manual/maude-manualch11.html#x81-17800011.4).
