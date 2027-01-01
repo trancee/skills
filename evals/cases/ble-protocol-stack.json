@@ -1,0 +1,67 @@
+{
+  "skill": "ble-protocol-stack",
+  "cases": [
+    {
+      "id": "dev",
+      "prompt": "We ship a BLE peripheral with firmware OTA. Version 2.0 inserts a new service in the middle of our GATT table. Phones that never bonded work fine after the update, but bonded phones keep using the old layout: writes land on the wrong characteristic until the user deletes the bond. Another vendor's central instead gets ATT error 0x12 on its first request after the update.\n\nOur GATT service currently has Database Hash and Client Supported Features; we left out the rest since \"nothing changes at runtime\", and we were considering shuffling the GATT service's own handles in 2.1.\n\nWhy does bonding make the difference, what should the peripheral implement so bonded centrals recover on their own, and what is a central supposed to do about 0x12?",
+      "criteria": [
+        {
+          "id": "bonded-cache",
+          "text": "Explains that bonded clients may keep their attribute cache across connections while unbonded clients rediscover on each connection, so only bonded phones use stale handles.",
+          "source": "https://www.bluetooth.com/wp-content/uploads/Files/Specification/HTML/Core-54/out/en/host/generic-attribute-profile--gatt-.html"
+        },
+        {
+          "id": "service-changed",
+          "text": "Says the peripheral must include the Service Changed characteristic and, when a bonded client reconnects after the update, send it a Service Changed indication.",
+          "source": "https://www.bluetooth.com/wp-content/uploads/Files/Specification/HTML/Core-54/out/en/host/generic-attribute-profile--gatt-.html"
+        },
+        {
+          "id": "indications-enabled",
+          "text": "States that Service Changed only reaches clients that have enabled indications through its CCCD; otherwise the indication is lost.",
+          "source": "https://www.bluetooth.com/wp-content/uploads/Files/Specification/HTML/Core-54/out/en/host/generic-attribute-profile--gatt-.html"
+        },
+        {
+          "id": "stable-handle",
+          "text": "States that the Service Changed characteristic's own attribute handle must not change between firmware versions while bonds exist.",
+          "source": "https://www.bluetooth.com/wp-content/uploads/Files/Specification/HTML/Core-54/out/en/host/generic-attribute-profile--gatt-.html"
+        },
+        {
+          "id": "out-of-sync",
+          "text": "Identifies 0x12 as Database Out Of Sync and says the central should re-read the Database Hash and/or rediscover services before continuing with cached handles.",
+          "source": "https://www.bluetooth.com/wp-content/uploads/Files/Specification/HTML/Core-54/out/en/host/generic-attribute-profile--gatt-.html"
+        }
+      ]
+    },
+    {
+      "id": "holdout",
+      "prompt": "I'm specifying the protocol between a BLE data logger and third-party centrals on phones and embedded boards. Draft:\n\n- Command \"erase\" is a Write Request; the logger answers it once the flash is erased, which takes up to 45 s on the big model.\n- To save time, the central sends the next Read Requests without waiting for earlier responses.\n- If a request fails to get an answer, the central just sends it again on the same connection.\n\nOn the bench the big model becomes completely unresponsive after an erase, although the radio link stays up. One reviewer says \"use EATT and all of this goes away\".\n\nWhich of these rules are allowed, what happens during the erase, and how should the spec be changed? Is the reviewer right?",
+      "criteria": [
+        {
+          "id": "thirty-seconds",
+          "text": "States that an ATT transaction not completed within 30 seconds times out, which the 45-second erase exceeds.",
+          "source": "https://www.bluetooth.com/wp-content/uploads/Files/Specification/HTML/Core-54/out/en/host/attribute-protocol--att-.html"
+        },
+        {
+          "id": "bearer-dead",
+          "text": "States that after such a timeout no further ATT PDUs may be sent on that bearer, so retrying on it is not allowed and a new bearer (in practice a reconnect when EATT is not used) is needed.",
+          "source": "https://www.bluetooth.com/wp-content/uploads/Files/Specification/HTML/Core-54/out/en/host/attribute-protocol--att-.html"
+        },
+        {
+          "id": "one-outstanding",
+          "text": "States that a client may have only one outstanding request per ATT bearer and must wait for its response before sending the next one.",
+          "source": "https://www.bluetooth.com/wp-content/uploads/Files/Specification/HTML/Core-54/out/en/host/attribute-protocol--att-.html"
+        },
+        {
+          "id": "async-completion",
+          "text": "Recommends answering the erase Write Request promptly and reporting completion separately, for example with a notification, an indication or a readable status characteristic.",
+          "source": "https://www.bluetooth.com/wp-content/uploads/Files/Specification/HTML/Core-54/out/en/host/attribute-protocol--att-.html"
+        },
+        {
+          "id": "eatt-limits",
+          "text": "States that EATT does not remove these rules, because they still apply to each bearer, and that EATT support is optional so a design for arbitrary centrals cannot depend on it.",
+          "source": "https://www.bluetooth.com/wp-content/uploads/Files/Specification/HTML/Core-54/out/en/host/generic-attribute-profile--gatt-.html"
+        }
+      ]
+    }
+  ]
+}

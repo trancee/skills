@@ -1,0 +1,62 @@
+{
+  "skill": "detekt",
+  "cases": [
+    {
+      "id": "dev",
+      "prompt": "We're moving from detekt 1.23.8 to 2.0 and I need the new version of this setup, plus anything that will bite us.\n\n```kotlin\nplugins { id(\"io.gitlab.arturbosch.detekt\") version \"1.23.8\" }\ndependencies {\n  detektPlugins(\"io.gitlab.arturbosch.detekt:detekt-formatting:1.23.8\")\n}\ndetekt { baseline = file(\"detekt-baseline.xml\") }\ntasks.withType<Detekt>().configureEach {\n  reports { xml.required.set(true); txt.required.set(true) }\n}\n```\n\n```yaml\nbuild:\n  maxIssues: 0\nformatting:\n  MaximumLineLength:\n    active: true\n```\n\nThe baseline has around 400 entries. Our CI dashboard reads the XML report, and a small script greps the txt one. Gradle and the JDK are already new enough.",
+      "criteria": [
+        {
+          "id": "plugin-id",
+          "text": "Changes the Gradle plugin ID to `dev.detekt`.",
+          "source": "https://raw.githubusercontent.com/detekt/detekt/main/website/src/components/MigrationGuide.mdx"
+        },
+        {
+          "id": "ktlint-wrapper",
+          "text": "Replaces the formatting dependency with `dev.detekt:detekt-rules-ktlint-wrapper` and renames the `formatting` rule set in the YAML to `ktlint`.",
+          "source": "https://raw.githubusercontent.com/detekt/detekt/main/website/src/components/MigrationGuide.mdx"
+        },
+        {
+          "id": "fail-on-severity",
+          "text": "Replaces `maxIssues` with the `failOnSeverity` setting.",
+          "source": "https://raw.githubusercontent.com/detekt/detekt/main/website/src/components/MigrationGuide.mdx"
+        },
+        {
+          "id": "reports",
+          "text": "States that the `xml` report is now called `checkstyle` and that the `txt` report no longer exists, so the script needs another source.",
+          "source": "https://raw.githubusercontent.com/detekt/detekt/main/website/src/components/MigrationGuide.mdx"
+        },
+        {
+          "id": "regenerate-baseline",
+          "text": "States that the 1.x baseline entries will not match in 2.0 and that the baseline must be regenerated.",
+          "source": "https://raw.githubusercontent.com/detekt/detekt/main/website/src/components/MigrationGuide.mdx"
+        }
+      ]
+    },
+    {
+      "id": "holdout",
+      "prompt": "We have a Kotlin Multiplatform library with `commonMain`, `jvmMain` and `iosMain`, using the detekt 2.0 Gradle plugin. I turned on `UnnecessarySafeCall` and planted an obvious violation in both `jvmMain` and `iosMain`:\n\n```yaml\npotential-bugs:\n  UnnecessarySafeCall:\n    active: true\n```\n\nCI runs `./gradlew check`. The detekt task shows as executed, the build is green, and neither violation is reported. Other rules such as `MagicNumber` do report from the same files. Is my config wrong? What do I need to run in CI to catch both of these, and how can I confirm what's going on?",
+      "criteria": [
+        {
+          "id": "needs-types",
+          "text": "States that `UnnecessarySafeCall` only works with type resolution, and that the detekt task run by `check` runs without it.",
+          "source": "https://raw.githubusercontent.com/detekt/detekt/main/website/docs/gettingstarted/type-resolution.mdx"
+        },
+        {
+          "id": "not-run-not-failed",
+          "text": "States that a rule needing type resolution is simply not run when type resolution is missing, so a green build does not show that the rule passed.",
+          "source": "https://raw.githubusercontent.com/detekt/detekt/main/website/docs/gettingstarted/type-resolution.mdx"
+        },
+        {
+          "id": "jvm-task",
+          "text": "Tells the user to run the JVM compilation task, such as `detektMainJvm`, to check the JVM code with type resolution.",
+          "source": "https://raw.githubusercontent.com/detekt/detekt/main/website/docs/gettingstarted/type-resolution.mdx"
+        },
+        {
+          "id": "ios-unsupported",
+          "text": "States that detekt provides no type-resolution task for iOS/Native targets, so the violation in `iosMain` will not be caught by this rule there.",
+          "source": "https://raw.githubusercontent.com/detekt/detekt/main/website/docs/gettingstarted/type-resolution.mdx"
+        }
+      ]
+    }
+  ]
+}

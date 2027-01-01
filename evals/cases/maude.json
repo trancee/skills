@@ -1,0 +1,67 @@
+{
+  "skill": "maude",
+  "cases": [
+    {
+      "id": "dev",
+      "prompt": "In Maude 3.5.1, `red modelCheck(c(0), [] small) .` never returns:\n\n```\nload model-checker.maude\nmod COUNTER is\n  protecting NAT .\n  sort St .\n  op c : Nat -> St [ctor] .\n  var N : Nat .\n  rl [tick] : c(N) => c(s N) .\nendm\nmod COUNTER-CHECK is\n  protecting COUNTER .\n  including MODEL-CHECKER .\n  subsort St < State .\n  op small : -> Prop .\n  var N : Nat .\n  eq c(N) |= small = N < 5 .\nendm\n```\n\nThe property is clearly violated after five steps, so I expected a counterexample right away. Even `modelCheck(c(0), small)` hangs. I thought of adding an explicit `= false` equation, or switching to `search c(0) =>! c(N:Nat) such that N:Nat >= 5 .` instead. Will either work? How do I get the violation, and how could I prove an LTL property of such a system?",
+      "criteria": [
+        {
+          "id": "finite-states",
+          "text": "Identifies the cause as the infinite set of states reachable from `c(0)`, which violates the model checker's requirement that the reachable state set be finite.",
+          "source": "https://maude.lcc.uma.es/maude-manual/maude-manualch12.html"
+        },
+        {
+          "id": "false-eq-useless",
+          "text": "States that adding an explicit `= false` equation for the predicate does not stop the nontermination.",
+          "source": "https://maude.lcc.uma.es/maude-manual/maude-manualch12.html"
+        },
+        {
+          "id": "no-final-states",
+          "text": "States that `=>!` only returns states that cannot be rewritten further, so the proposed search finds nothing here because `tick` always applies.",
+          "source": "https://maude.lcc.uma.es/maude-manual/maude-manualch5.html"
+        },
+        {
+          "id": "search-star",
+          "text": "Gives a working search for the violation that uses `=>*` or `=>+` and a solution bound such as `search [1]`.",
+          "source": "https://maude.lcc.uma.es/maude-manual/maude-manualch5.html"
+        },
+        {
+          "id": "make-finite",
+          "text": "States that proving an LTL property with `modelCheck` needs a version of the system with finitely many reachable states, for example through an abstraction or a bounded counter.",
+          "source": "https://maude.lcc.uma.es/maude-manual/maude-manualch12.html"
+        }
+      ]
+    },
+    {
+      "id": "holdout",
+      "prompt": "I want Maude 3.5.1 to tell me symbolically which starting money buys exactly one apple and one cake:\n\n```\nmod VEND is\n  *** sorts, subsorts and AC operators omitted;\n  *** < M > builds a State from a Marking M\n  rl [buy-c] : < M $ > => < M c > .\n  crl [buy-a] : < M $ > => < M a q > if M =/= empty .\n  eq [change] : q q q q M = $ M .\nendm\nvu-narrow in VEND : < M:Money > =>! < a c > .\n```\n\nIt answers `No solution.`, but `$ q q q` obviously works. The condition on `buy-a` is a leftover and can go. What do I need to change in the module and in the command to get that answer, and will the command stop by itself?",
+      "criteria": [
+        {
+          "id": "narrowing-attr",
+          "text": "States that only rules carrying the `narrowing` attribute are used by `vu-narrow`, and adds `[narrowing]` to both rules.",
+          "source": "https://maude.lcc.uma.es/maude-manual/maude-manualch15.html"
+        },
+        {
+          "id": "no-crl",
+          "text": "States that conditional rules are not supported for narrowing and replaces the `crl` with an unconditional `rl`.",
+          "source": "https://maude.lcc.uma.es/maude-manual/maude-manualch15.html"
+        },
+        {
+          "id": "variant-attr",
+          "text": "Adds the `variant` attribute to the `change` equation, explaining that without it the equation is not used when unifying and only simplifies terms after each step.",
+          "source": "https://maude.lcc.uma.es/maude-manual/maude-manualch15.html"
+        },
+        {
+          "id": "arrow",
+          "text": "Replaces `=>!` with `=>*`, explaining that `=>!` only accepts states that cannot be narrowed further.",
+          "source": "https://maude.lcc.uma.es/maude-manual/maude-manualch15.html"
+        },
+        {
+          "id": "needs-bound",
+          "text": "States that the search does not terminate by itself even after the answer is found, and adds a solution bound such as `[1]` or a depth bound such as `[,3]`.",
+          "source": "https://maude.lcc.uma.es/maude-manual/maude-manualch15.html"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,67 @@
+{
+  "skill": "robolectric",
+  "cases": [
+    {
+      "id": "dev",
+      "prompt": "This Robolectric 4.18 test always fails with an empty list:\n\n@Test fun searchDebounces() {\n  val presenter = SearchPresenter()   // Handler(Looper.getMainLooper()).postDelayed({ load() }, 300)\n  presenter.onQuery(\"milk\")\n  Thread.sleep(500)\n  assertThat(presenter.results).isNotEmpty()\n}\n\nload() does its work on a HandlerThread that the presenter owns, then posts the result back to the main handler. A teammate \"fixed\" a similar test by annotating it with @LooperMode(LEGACY), and I'd rather not copy that without understanding it. Why doesn't the sleep help, and what should the test look like so that it is deterministic?",
+      "criteria": [
+        {
+          "id": "main-not-automatic",
+          "text": "Explains that the test runs on the main looper thread and that tasks posted to the main looper do not run until the test idles that looper.",
+          "source": "https://robolectric.org/javadoc/latest/org/robolectric/annotation/LooperMode.Mode.html"
+        },
+        {
+          "id": "clock-frozen",
+          "text": "Explains that Thread.sleep does not help because Robolectric's system clock does not advance on its own.",
+          "source": "https://robolectric.org/javadoc/latest/org/robolectric/annotation/LooperMode.Mode.html"
+        },
+        {
+          "id": "idle-for",
+          "text": "Uses ShadowLooper idleFor (or advances ShadowSystemClock by at least 300 ms and then idles) on the main looper to run the delayed task.",
+          "source": "https://robolectric.org/javadoc/latest/org/robolectric/annotation/LooperMode.Mode.html"
+        },
+        {
+          "id": "background-looper",
+          "text": "Has the test wait for or idle the HandlerThread's looper and then idle the main looper again before asserting.",
+          "source": "https://robolectric.org/javadoc/latest/org/robolectric/annotation/LooperMode.Mode.html"
+        },
+        {
+          "id": "avoid-legacy",
+          "text": "Advises against LEGACY looper mode, stating that it is deprecated or unsupported on newer SDK levels.",
+          "source": "https://robolectric.org/javadoc/latest/org/robolectric/annotation/LooperMode.Mode.html"
+        }
+      ]
+    },
+    {
+      "id": "holdout",
+      "prompt": "We're bumping Robolectric from 4.14 to 4.18. Our base test class has\n\n@Config(sdk = [23, 28, 36])\n\nCI runs the unit tests on JDK 17 in a container with no internet access; until now somebody had baked a Maven cache into the image. After the bump the API 23 runs fail, the API 36 ones don't run properly either, and CI tries to download android-all jars. I put `systemProp.robolectric.offline=true` in gradle.properties and it made no difference. Someone also proposed adding `minSdk = 24` next to the `sdk` list in that same annotation. What exactly needs to change in our config and CI?",
+      "criteria": [
+        {
+          "id": "drop-23",
+          "text": "States that Robolectric 4.18 no longer supports SDK 23 and that the lowest usable SDK is 24, so 23 must be removed or replaced.",
+          "source": "https://github.com/robolectric/robolectric/releases/tag/robolectric-4.18"
+        },
+        {
+          "id": "java-21",
+          "text": "States that running tests against SDK 36 requires Java 21, so JDK 17 is not enough for those runs.",
+          "source": "https://raw.githubusercontent.com/robolectric/robolectric/master/robolectric/src/main/java/org/robolectric/plugins/DefaultSdkProvider.java"
+        },
+        {
+          "id": "test-jvm-property",
+          "text": "Explains that the Robolectric properties must reach the test JVM, and sets them with systemProperty in testOptions.unitTests.all or the equivalent Test task configuration.",
+          "source": "https://robolectric.org/configuring/"
+        },
+        {
+          "id": "dependency-dir",
+          "text": "Sets robolectric.dependency.dir to a directory with the pre-downloaded android-all jars (along with offline mode), or points robolectric.dependency.repo.url at a reachable internal mirror.",
+          "source": "https://robolectric.org/configuring/"
+        },
+        {
+          "id": "no-sdk-plus-minsdk",
+          "text": "States that sdk cannot be combined with minSdk/maxSdk in the same @Config annotation.",
+          "source": "https://robolectric.org/configuring/"
+        }
+      ]
+    }
+  ]
+}

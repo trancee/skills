@@ -1,0 +1,67 @@
+{
+  "skill": "android-ble-gatt-queue",
+  "cases": [
+    {
+      "id": "dev",
+      "prompt": "I wrapped our BluetoothGatt calls in a coroutine Mutex but operations still fail. Roughly, in onServicesDiscovered:\n\n```kotlin\nscope.launch {\n  mutex.withLock { gatt.requestMtu(247) }\n  mutex.withLock { gatt.setCharacteristicNotification(status, true) }\n  mutex.withLock {\n    val rc = gatt.writeCharacteristic(cmd, hello, WRITE_TYPE_NO_RESPONSE)\n    Log.d(TAG, \"rc=$rc\")\n  }\n  mutex.withLock { gatt.writeCharacteristic(cmd, config, WRITE_TYPE_NO_RESPONSE) }\n}\n```\n\nThe first write logs rc=0, the second returns 201, and onCharacteristicChanged never fires for `status`, even though setCharacteristicNotification returned true. Sometimes the MTU callback arrives after the first write has gone out. This is API 34, one peripheral.\n\nWhat does 201 mean, why doesn't the mutex help, and what does each step actually have to wait for?",
+      "criteria": [
+        {
+          "id": "busy-201",
+          "text": "Identifies 201 as ERROR_GATT_WRITE_REQUEST_BUSY: another GATT operation on this connection has not finished yet.",
+          "source": "https://android.googlesource.com/platform/packages/modules/Bluetooth/+/refs/heads/main/framework/java/android/bluetooth/BluetoothStatusCodes.java"
+        },
+        {
+          "id": "hold-until-callback",
+          "text": "Explains that the calls only start asynchronous work, so the lock or queue slot must be held until the matching BluetoothGattCallback method arrives rather than released when the call returns.",
+          "source": "https://android.googlesource.com/platform/packages/modules/Bluetooth/+/refs/heads/main/framework/java/android/bluetooth/BluetoothGatt.java"
+        },
+        {
+          "id": "no-response-waits",
+          "text": "States that a WRITE_TYPE_NO_RESPONSE write must also wait for onCharacteristicWrite before the next operation is started.",
+          "source": "https://android.googlesource.com/platform/packages/modules/Bluetooth/+/refs/heads/main/framework/java/android/bluetooth/BluetoothGatt.java"
+        },
+        {
+          "id": "cccd-write",
+          "text": "States that setCharacteristicNotification alone does not enable notifications on the peripheral, and that the CCCD descriptor must also be written with writeDescriptor as its own queued operation awaiting onDescriptorWrite.",
+          "source": "https://developer.android.com/develop/connectivity/bluetooth/ble/transfer-ble-data"
+        },
+        {
+          "id": "mtu-in-queue",
+          "text": "States that requestMtu must also occupy the queue until onMtuChanged before the writes are issued.",
+          "source": "https://android.googlesource.com/platform/packages/modules/Bluetooth/+/refs/heads/main/framework/java/android/bluetooth/BluetoothGatt.java"
+        }
+      ]
+    },
+    {
+      "id": "holdout",
+      "prompt": "Our Android GATT client runs each operation like this:\n\n```kotlin\nsuspend fun read(c: BluetoothGattCharacteristic) = withTimeout(5_000) {\n  suspendCancellableCoroutine { cont ->\n    pending = cont\n    gatt.readCharacteristic(c)\n  }\n}\n```\n\nOne callback object is reused for every connection. Two field bugs: after one TimeoutCancellationException, later reads on that connection fail at once because readCharacteristic() returns false. And after a quick reconnect, a read sometimes resumes with the previous session's value, or we get \"Already resumed\". If the peripheral drops mid-read, callers also sit there until the timeout.\n\nShould I just raise the timeout and retry? What should happen on timeout, on cancellation and on disconnect to make this reliable?",
+      "criteria": [
+        {
+          "id": "cancel-not-stack",
+          "text": "Explains that the coroutine timeout or cancellation does not cancel the underlying GATT operation, so the platform still considers it in flight and refuses the following reads.",
+          "source": "https://android.googlesource.com/platform/packages/modules/Bluetooth/+/refs/heads/main/framework/java/android/bluetooth/BluetoothGatt.java"
+        },
+        {
+          "id": "teardown-on-timeout",
+          "text": "Says that after an operation times out the next operation must not be sent straight away: either the connection is disconnected/closed and re-established, or the slot stays occupied until the real callback arrives.",
+          "source": "https://android.googlesource.com/platform/packages/modules/Bluetooth/+/refs/heads/main/framework/java/android/bluetooth/BluetoothGatt.java"
+        },
+        {
+          "id": "att-30s",
+          "text": "States that the ATT protocol's own transaction timeout is 30 seconds, so a 5-second timeout can fire while a valid response is still on its way.",
+          "source": "https://www.bluetooth.com/wp-content/uploads/Files/Specification/HTML/Core-54/out/en/host/attribute-protocol--att-.html"
+        },
+        {
+          "id": "stale-callback-guard",
+          "text": "Says callbacks must be matched to the current connection, for example by comparing the BluetoothGatt instance or a session token or by using a new callback per connection, and late ones ignored.",
+          "source": "https://android.googlesource.com/platform/packages/modules/Bluetooth/+/refs/heads/main/framework/java/android/bluetooth/BluetoothGatt.java"
+        },
+        {
+          "id": "disconnect-fails-pending",
+          "text": "Says that on STATE_DISCONNECTED the pending operation and any queued ones must be completed with an error immediately.",
+          "source": "https://android.googlesource.com/platform/packages/modules/Bluetooth/+/refs/heads/main/framework/java/android/bluetooth/BluetoothGatt.java"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,67 @@
+{
+  "skill": "verus",
+  "cases": [
+    {
+      "id": "dev",
+      "prompt": "Verus (release 0.2026.12.27) rejects this function in several places:\n\n```rust\nfn find(v: &Vec<u64>, hi: usize, x: u64, h: u64) -> (r: Option<usize>)\n    requires hi <= v.len(), h < 256,\n    ensures r matches Some(i) ==> i < hi && v[i as int] == x,\n{\n    assert(h >> 4 < 16);\n    let mut i: usize = 0;\n    let mut found = false;\n    while i < hi\n        invariant i <= hi, !found,\n        decreases hi - i,\n    {\n        if v[i] == x { found = true; break; }\n        i += 1;\n    }\n    if found { Some(i) } else { None }\n}\n```\n\nThe `assert` fails, the index `v[i]` is reported as possibly out of bounds although `hi <= v.len()` is a precondition, the invariant fails at the `break`, and the postcondition isn't proved. Adding `by(bit_vector)` to the assert didn't fix it. Can you explain each failure and give me a corrected version?",
+      "criteria": [
+        {
+          "id": "loop-isolation",
+          "text": "Explains that a loop is verified separately and does not inherit the function's preconditions, so `hi <= v.len()` must be added to the loop invariant (or loop isolation disabled).",
+          "source": "https://verus-lang.github.io/verus/guide/while.html"
+        },
+        {
+          "id": "invariant-except-break",
+          "text": "Moves `!found` to `invariant_except_break` because it does not hold when the loop exits through `break`.",
+          "source": "https://verus-lang.github.io/verus/guide/break.html"
+        },
+        {
+          "id": "loop-ensures",
+          "text": "Adds an `ensures` clause to the loop stating what holds after exit, including that `found` implies `i < hi && v[i as int] == x`.",
+          "source": "https://verus-lang.github.io/verus/guide/break.html"
+        },
+        {
+          "id": "bitvector-mode",
+          "text": "Explains that bitwise operators such as `>>` are uninterpreted in the default solver mode, so the assertion needs `by(bit_vector)`.",
+          "source": "https://github.com/verus-lang/verus/blob/main/source/docs/guide/src/bitvec.md"
+        },
+        {
+          "id": "bitvector-context",
+          "text": "Explains that `by(bit_vector)` does not see `h < 256` from the function and supplies it with `requires h < 256` on the assertion.",
+          "source": "https://github.com/verus-lang/verus/blob/main/source/docs/guide/src/bitvec.md"
+        }
+      ]
+    },
+    {
+      "id": "holdout",
+      "prompt": "We have a Cargo workspace with crates `core_types`, `parser` and `api` (`api` depends on the other two), all written with `verus!` blocks. `api/Cargo.toml` has:\n\n```toml\n[package.metadata.verus]\nverify = true\n```\n\nCI runs `cargo verus focus -p api` and is green. Yesterday someone found an obviously false `ensures` in `parser` that CI never complained about. `parser` has `vstd` as a dependency but nothing else Verus-specific in its manifest.\n\nI also want to iterate on one module locally, but `cargo verus verify --release -p api -- --verify-module routes` fails: first about the arguments, and after I shuffled them, about the module not existing in another crate.\n\nFinally, the release job runs `cargo verus verify` and then can't find a binary. What should we change in the manifests, CI and these commands?",
+      "criteria": [
+        {
+          "id": "opt-in-each",
+          "text": "States that each workspace member must opt in with its own `[package.metadata.verus] verify = true`, and that `parser` without it is compiled but never verified.",
+          "source": "https://github.com/verus-lang/verus/blob/main/source/docs/guide/src/cargo_verus.md"
+        },
+        {
+          "id": "focus-skips-deps",
+          "text": "States that `focus` does not check the proofs of dependencies, so CI must use `cargo verus verify` instead.",
+          "source": "https://github.com/verus-lang/verus/blob/main/source/docs/guide/src/cargo_verus.md"
+        },
+        {
+          "id": "arg-order",
+          "text": "States that Verus-relevant Cargo options such as `-p` must come before generic flags such as `--release`.",
+          "source": "https://github.com/verus-lang/verus/blob/main/source/docs/guide/src/cargo_verus.md"
+        },
+        {
+          "id": "forward-roots",
+          "text": "Explains that arguments after `--` go to every verified crate by default with `verify`, and limits `--verify-module` to the selected crate with `--fwd-verus-args-to roots` (or by using `focus` locally).",
+          "source": "https://github.com/verus-lang/verus/blob/main/source/docs/guide/src/cargo_verus.md"
+        },
+        {
+          "id": "build-for-binary",
+          "text": "States that `cargo verus verify` produces no binary and that the release job needs `cargo verus build` (or a normal `cargo build`).",
+          "source": "https://github.com/verus-lang/verus/blob/main/source/docs/guide/src/cargo_verus.md"
+        }
+      ]
+    }
+  ]
+}

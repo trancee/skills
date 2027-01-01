@@ -1,0 +1,67 @@
+{
+  "skill": "macos-runner",
+  "cases": [
+    {
+      "id": "dev",
+      "prompt": "I'm setting up a headless Mac mini as a self-hosted GitHub Actions runner (v2.339.1). The user is `ci`. `config.sh` went fine, then:\n\n```\n$ sudo ./svc.sh install\nMust not run with sudo\n```\n\nOn our Linux runners that command needs sudo. I ran it without sudo and the runner came online. But after a power cut the runner stayed offline until I logged in as `ci` through Screen Sharing. I then moved the folder, ran `./svc.sh install` again and got `Failed: error: exists /Users/ci/Library/LaunchAgents/actions.runner.acme.mini1.plist`.\n\nWhy does the runner only start after a login, and how do I get it to survive reboots unattended? If I write my own launchd job, what should it execute? How do I clear the install error, and where are the service logs?",
+      "criteria": [
+        {
+          "id": "no-sudo",
+          "text": "States that on macOS `svc.sh` must be run without sudo, as the user that owns the runner.",
+          "source": "https://github.com/actions/runner/blob/main/src/Misc/layoutbin/darwin.svc.sh.template"
+        },
+        {
+          "id": "launchagent-login",
+          "text": "Explains that `svc.sh` installs a per-user LaunchAgent, which runs only while that user is logged in, so an unattended reboot needs the user session to start, for example through automatic login.",
+          "source": "https://developer.apple.com/library/archive/documentation/MacOSX/Conceptual/BPSystemStartup/Chapters/CreatingLaunchdJobs.html"
+        },
+        {
+          "id": "runsvc-entry",
+          "text": "States that a custom launchd job must start the runner through `runsvc.sh`, not `run.sh` or the listener binary.",
+          "source": "https://docs.github.com/en/actions/how-tos/manage-runners/self-hosted-runners/configure-the-application"
+        },
+        {
+          "id": "stale-plist",
+          "text": "Clears the install error by running `./svc.sh uninstall` or by unloading and deleting the existing plist before installing again.",
+          "source": "https://github.com/actions/runner/blob/main/src/Misc/layoutbin/darwin.svc.sh.template"
+        },
+        {
+          "id": "log-path",
+          "text": "Gives the service log location under `~/Library/Logs/` in the directory named after the service.",
+          "source": "https://github.com/actions/runner/blob/main/src/Misc/layoutbin/darwin.svc.sh.template"
+        }
+      ]
+    },
+    {
+      "id": "holdout",
+      "prompt": "Jobs for our iOS app sit in \"Queued\" and are eventually marked failed, although the Mac runner shows as Idle:\n\n```yaml\nruns-on:\n  group: ios-builders\n  labels: [self-hosted, macOS, ARM64, xcode-27]\n```\n\nFacts:\n\n- Runner `mini1` is in group `ios-builders` with labels `self-hosted, macOS, ARM64`.\n- Runner `mini2` has the additional label `xcode-27` but is in the `Default` group.\n- Both were installed in spring with `--disableupdate`, and nobody has touched them for about four months.\n- The repository was made public last week.\n\nI assumed the group and the labels were alternatives. Which of these facts can keep the job from being picked up, what should I fix, how long does a job wait before GitHub gives up, and is there any problem with the repo being public?",
+      "criteria": [
+        {
+          "id": "group-and-labels",
+          "text": "States that a runner must match both the group and the labels, so neither `mini1` nor `mini2` is eligible.",
+          "source": "https://docs.github.com/en/actions/how-tos/manage-runners/self-hosted-runners/use-in-a-workflow"
+        },
+        {
+          "id": "labels-cumulative",
+          "text": "States that a runner needs every listed label, and fixes the routing by giving `mini1` the `xcode-27` label or moving `mini2` into `ios-builders`.",
+          "source": "https://docs.github.com/en/actions/how-tos/manage-runners/self-hosted-runners/use-in-a-workflow"
+        },
+        {
+          "id": "disableupdate-63-days",
+          "text": "States that with automatic updates disabled a runner gets no jobs unless it is updated within 63 days of a new release, so both runners must be updated.",
+          "source": "https://docs.github.com/en/actions/reference/runners/self-hosted-runners"
+        },
+        {
+          "id": "queue-24h",
+          "text": "States that a job that stays queued for more than 24 hours fails.",
+          "source": "https://docs.github.com/en/actions/reference/runners/self-hosted-runners"
+        },
+        {
+          "id": "public-repo",
+          "text": "Warns that runner groups do not allow public repositories by default, and that allowing it lets pull requests from forks run untrusted code on the Mac.",
+          "source": "https://docs.github.com/en/actions/how-tos/manage-runners/self-hosted-runners/manage-access"
+        }
+      ]
+    }
+  ]
+}

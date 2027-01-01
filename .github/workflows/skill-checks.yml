@@ -9,6 +9,13 @@ on:
 permissions:
   contents: read
 jobs:
+  eval-cases:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 evals/run.py validate
   skills:
     uses: NVIDIA/SkillEvaluator/.github/workflows/evaluate-skills.yml@f6b4357ef8d2f0fa13642cccf7db324cb0d4a7d2
     with:

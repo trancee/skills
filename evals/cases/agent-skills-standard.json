@@ -1,0 +1,67 @@
+{
+  "skill": "agent-skills-standard",
+  "cases": [
+    {
+      "id": "dev",
+      "prompt": "One of our agents loads this skill, another silently ignores it, and our release gate rejects it. The file is `skills/pdf-tools/SKILL.md`:\n\n```yaml\n---\nname: PDF_Tools\ndescription: Use this skill when: the user wants to fill or merge PDFs\nversion: 2.1\nallowed-tools:\n  - Read\n  - Bash(qpdf:*)\n---\n```\n\nThe gate runs `skills-ref validate` and then checks the body's token count with tiktoken's `cl100k_base`, because we budget for GPT-5.6. Please go through everything that is wrong here and give me corrected frontmatter. Is the token check measuring the right thing?",
+      "criteria": [
+        {
+          "id": "name-directory",
+          "text": "States that the name must become `pdf-tools`: uppercase letters and underscores are not allowed, and the name must match the parent directory.",
+          "source": "https://agentskills.io/specification.md"
+        },
+        {
+          "id": "yaml-colon",
+          "text": "States that the unquoted colon inside the description makes the YAML invalid, and fixes it by quoting the value, using a block scalar or rewording it.",
+          "source": "https://agentskills.io/client-implementation/adding-skills-support.md"
+        },
+        {
+          "id": "version-metadata",
+          "text": "States that `version` is not an allowed top-level frontmatter field and moves it under `metadata`.",
+          "source": "https://raw.githubusercontent.com/agentskills/agentskills/main/skills-ref/src/skills_ref/validator.py"
+        },
+        {
+          "id": "allowed-tools-string",
+          "text": "States that `allowed-tools` must be a single space-separated string, such as `Read Bash(qpdf:*)`, not a YAML list.",
+          "source": "https://agentskills.io/specification.md"
+        },
+        {
+          "id": "tokenizer",
+          "text": "States that GPT-5.6 token counts should use `o200k_base`, not `cl100k_base`.",
+          "source": "https://raw.githubusercontent.com/openai/tiktoken/main/tiktoken/model.py"
+        }
+      ]
+    },
+    {
+      "id": "holdout",
+      "prompt": "I'm adding Agent Skills support to our coding agent. Current design: at startup we scan `~/.agents/skills` and `<repo>/.agents/skills`, and put each name and description in the system prompt. An `activate_skill(name)` tool returns the SKILL.md body followed by the full text of every file under `references/` and `scripts/`, so the model has everything.\n\nProblems seen in testing: a user's personal `code-review` skill and a repo's `code-review` skill both show up; one skill with a big `references/` folder uses 60k tokens; in long sessions the agent stops following an activated skill after we summarise old messages, and sometimes it activates the same one four times. We also open freshly cloned third-party repos a lot. What should I change?",
+      "criteria": [
+        {
+          "id": "project-precedence",
+          "text": "States that on a name collision the project-level skill should override the user-level one, leaving one entry rather than both.",
+          "source": "https://agentskills.io/client-implementation/adding-skills-support.md"
+        },
+        {
+          "id": "resources-on-demand",
+          "text": "States that activation should list bundled resource files without reading them in, leaving the model to load individual files when needed.",
+          "source": "https://agentskills.io/client-implementation/adding-skills-support.md"
+        },
+        {
+          "id": "protect-compaction",
+          "text": "States that activated skill content should be exempted from, or preserved through, context summarisation or pruning.",
+          "source": "https://agentskills.io/client-implementation/adding-skills-support.md"
+        },
+        {
+          "id": "trust-gate",
+          "text": "States that skills from a repository should load only after the user has marked that project as trusted.",
+          "source": "https://agentskills.io/client-implementation/adding-skills-support.md"
+        },
+        {
+          "id": "dedupe-activation",
+          "text": "States that the client should track activated skills and skip re-injecting one that is already in context.",
+          "source": "https://agentskills.io/client-implementation/adding-skills-support.md"
+        }
+      ]
+    }
+  ]
+}

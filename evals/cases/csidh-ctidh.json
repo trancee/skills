@@ -1,0 +1,67 @@
+{
+  "skill": "csidh-ctidh",
+  "cases": [
+    {
+      "id": "dev",
+      "prompt": "I'm adding a post-quantum static key exchange to an internal messaging tool using the `highctidh` C library, 512-bit size. Receiver side:\n\n```c\npublic_key peer, shared;\nmemcpy(&peer, wire, sizeof(public_key));\naction(&shared, &peer, &my_static_sk);\nunsigned char key[32];\nmemcpy(key, &shared, 32);\naead_open(key, nonce, ct, ctlen, pt);\n```\n\nRound trips work between two x86-64 laptops, but fail when one side is an s390x mainframe. A reviewer also asked what happens if a stranger sends garbage in `wire`, and I suggested swapping in `csidh()` without checking anything else, since it \"handles that\". What needs fixing before this goes to a pilot, and is this library ready for production traffic?",
+      "criteria": [
+        {
+          "id": "action-no-validation",
+          "text": "States that `action()` does not validate the peer's public key, so untrusted keys must go through `csidh()` or `validate()` first.",
+          "source": "https://codeberg.org/vula/highctidh/raw/branch/main/src/csidh.h"
+        },
+        {
+          "id": "check-return",
+          "text": "States that the boolean result of `csidh()` must be checked and the exchange aborted on false, because the output is then filled with random bytes.",
+          "source": "https://codeberg.org/vula/highctidh/raw/branch/main/src/csidh.h"
+        },
+        {
+          "id": "byte-conversion",
+          "text": "States that keys must be converted with `public_key_from_bytes` and `public_key_to_bytes`, because the in-memory limbs are in host byte order.",
+          "source": "https://codeberg.org/vula/highctidh/raw/branch/main/src/csidh.h"
+        },
+        {
+          "id": "kdf",
+          "text": "States that the shared field element must go through a KDF or hash, such as HKDF with its extract step, rather than having its raw bytes used as the AEAD key.",
+          "source": "https://www.rfc-editor.org/rfc/rfc5869.txt"
+        },
+        {
+          "id": "experimental",
+          "text": "States that highctidh describes itself as highly experimental and not reviewed for security, so it is not ready for production traffic.",
+          "source": "https://codeberg.org/vula/highctidh/raw/branch/main/src/README.md"
+        }
+      ]
+    },
+    {
+      "id": "holdout",
+      "prompt": "We run a research service with static CSIDH-512 keys. The current constant-time code samples each of the 74 exponents from [-5, 5] and uses dummy isogenies. We want to move to CTIDH-512 for speed. Questions from the team:\n\n1. Can migrated nodes still talk to nodes on the old code, and can we import the existing static private keys into the CTIDH code?\n2. Could a CTIDH-512 node talk to a CTIDH-1024 node?\n3. Our timing test flags public-key validation: invalid keys return much faster than valid ones. Is that a leak we must fix?\n4. Someone says all of this was broken in 2022 along with SIDH/SIKE. True?\n5. Can we document this as 128-bit post-quantum security?",
+      "criteria": [
+        {
+          "id": "same-action",
+          "text": "States that CTIDH-512 evaluates the same CSIDH-512 group action, so public keys and shared secrets can interoperate with the old code given matching encodings.",
+          "source": "https://ctidh.isogeny.org/ctidh-20210526.pdf"
+        },
+        {
+          "id": "private-keys",
+          "text": "States that existing private keys cannot simply be imported because CTIDH uses a different, batch-based key space, so new private keys are needed.",
+          "source": "https://ctidh.isogeny.org/ctidh-20210526.pdf"
+        },
+        {
+          "id": "validation-timing",
+          "text": "States that variable-time public-key validation is acceptable because it works only on public data.",
+          "source": "https://csidh.isogeny.org/csidh-20181118.pdf"
+        },
+        {
+          "id": "sidh-attack",
+          "text": "States that the SIDH attack relies on torsion-point images that CSIDH public keys do not contain, so it does not carry over.",
+          "source": "https://csidh.isogeny.org/csidh-20181118.pdf"
+        },
+        {
+          "id": "quantum-level",
+          "text": "Advises against claiming 128-bit post-quantum security for the 512-bit size, because published analyses put it much lower, around 2^60 qubit operations.",
+          "source": "https://ctidh.isogeny.org/ctidh-20210526.pdf"
+        }
+      ]
+    }
+  ]
+}

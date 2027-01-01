@@ -1,0 +1,67 @@
+{
+  "skill": "diataxis",
+  "cases": [
+    {
+      "id": "dev",
+      "prompt": "We've decided to move our CLI's docs (about 80 pages, grown over five years) to Diátaxis. My proposal to the team: freeze doc changes for a quarter, create Tutorials / How-to / Reference / Explanation sections with placeholder pages so everyone sees the target structure, sort all 80 pages into them in a spreadsheet, then publish the new site in one go. I'd also split by level, with beginner material in Tutorials and advanced material in How-to. Our current \"Getting started\" page covers Homebrew, apt, Docker and building from source, explains our plugin architecture, and ends with a list of commands to try. Please critique the plan and tell me what you'd do with that page first.",
+      "criteria": [
+        {
+          "id": "no-empty-sections",
+          "text": "Advises against creating empty or placeholder sections for the four types up front.",
+          "source": "https://diataxis.fr/how-to-use-diataxis/"
+        },
+        {
+          "id": "incremental",
+          "text": "Advises against the freeze and single big release, and recommends small improvements that are each published as soon as they are done.",
+          "source": "https://diataxis.fr/how-to-use-diataxis/"
+        },
+        {
+          "id": "not-by-level",
+          "text": "Corrects the beginner/advanced split by stating that tutorials serve learning and how-to guides serve getting work done, regardless of difficulty.",
+          "source": "https://diataxis.fr/tutorials-how-to/"
+        },
+        {
+          "id": "single-path",
+          "text": "Says the getting-started tutorial should follow one installation path and move the alternative install methods elsewhere.",
+          "source": "https://diataxis.fr/tutorials/"
+        },
+        {
+          "id": "visible-results",
+          "text": "Says the getting-started tutorial should lead the learner through steps that produce visible results or show the expected output, not end in a list of commands to try.",
+          "source": "https://diataxis.fr/tutorials/"
+        }
+      ]
+    },
+    {
+      "id": "holdout",
+      "prompt": "Our \"Webhooks\" page is one long scroll and I have to break it up. It contains:\nA) \"Rotate your signing secret without dropping events\": numbered steps, with a detour if you run more than one consumer.\nB) a table of retry headers, each followed by a paragraph arguing why we picked exponential backoff.\nC) \"Build your first webhook receiver\": starts from an empty folder; halfway through it offers Flask, Express or Go, then spends three paragraphs on at-least-once delivery theory.\nD) one sample payload per event type.\nA colleague says A is a tutorial because it has numbered steps, and that D should leave the reference because reference docs shouldn't contain examples. Using Diátaxis, where does each part go and what has to change inside it?",
+      "criteria": [
+        {
+          "id": "a-is-howto",
+          "text": "Classifies A as a how-to guide and rejects the numbered-steps argument because the reader is completing a real task and not learning.",
+          "source": "https://diataxis.fr/tutorials-how-to/"
+        },
+        {
+          "id": "b-split",
+          "text": "Keeps the header table in reference and moves the backoff rationale into explanation.",
+          "source": "https://diataxis.fr/explanation/"
+        },
+        {
+          "id": "c-one-path",
+          "text": "Classifies C as a tutorial and says to commit to a single language/framework and not offer a choice partway through.",
+          "source": "https://diataxis.fr/tutorials/"
+        },
+        {
+          "id": "c-theory-out",
+          "text": "Says to remove the delivery theory from C, leaving at most a brief remark and a link to an explanation page.",
+          "source": "https://diataxis.fr/tutorials/"
+        },
+        {
+          "id": "d-examples-ok",
+          "text": "Keeps the sample payloads in reference, stating that examples are appropriate in reference documentation.",
+          "source": "https://diataxis.fr/reference/"
+        }
+      ]
+    }
+  ]
+}

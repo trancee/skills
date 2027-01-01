@@ -1,0 +1,67 @@
+{
+  "skill": "nist-cavp",
+  "cases": [
+    {
+      "id": "dev",
+      "prompt": "I wrote one generic parser for the NIST CAVP `.rsp` files and use it to test our C crypto library. Each blank-line-separated block becomes a dict that starts as a copy of the previous one. Results:\n\n- `SHA256ShortMsg.rsp`: the very first case (`Len = 0`, `Msg = 00`) fails. We produce `6e340b9c...`, the file says `e3b0c442...`. All the others pass.\n- `gcmDecrypt128.rsp`: about half the cases fail. For `Count = 1` the file has no `PT` line, only a bare `FAIL`, so we compare against the PT from `Count = 0`.\n- `SHA256Monte.rsp`: we hash `Seed` once and compare with `COUNT = 0`; it never matches.\n\nIs our library broken, or is the harness? Tell me how each case should be handled.",
+      "criteria": [
+        {
+          "id": "empty-message",
+          "text": "States that `Len = 0` means an empty message, so the `00` in `Msg` is a placeholder that must not be hashed.",
+          "source": "https://csrc.nist.gov/CSRC/media/Projects/Cryptographic-Algorithm-Validation-Program/documents/shs/shabytetestvectors.zip"
+        },
+        {
+          "id": "fail-means-reject",
+          "text": "States that a bare `FAIL` marks a case where authenticated decryption must be rejected, so the test passes only if the library reports an authentication failure.",
+          "source": "https://csrc.nist.gov/CSRC/media/Projects/Cryptographic-Algorithm-Validation-Program/documents/mac/gcmvs.pdf"
+        },
+        {
+          "id": "no-carry-over",
+          "text": "States that per-case values such as `PT` must not carry over from the previous block, while bracketed section parameters such as `[Keylen = 128]` do apply to the following cases.",
+          "source": "https://csrc.nist.gov/CSRC/media/Projects/Cryptographic-Algorithm-Validation-Program/documents/mac/gcmtestvectors.zip"
+        },
+        {
+          "id": "monte-inner-loop",
+          "text": "States that each Monte Carlo checkpoint is the result of 1,000 chained hashes, where each input is the concatenation of the previous three digests.",
+          "source": "https://csrc.nist.gov/CSRC/media/Projects/Cryptographic-Algorithm-Validation-Program/documents/shs/SHAVS.pdf"
+        },
+        {
+          "id": "monte-reseed",
+          "text": "States that the three starting digests are all set to the seed and that each checkpoint's digest becomes the seed for the next `COUNT`.",
+          "source": "https://csrc.nist.gov/CSRC/media/Projects/Cryptographic-Algorithm-Validation-Program/documents/shs/SHAVS.pdf"
+        }
+      ]
+    },
+    {
+      "id": "holdout",
+      "prompt": "We're replacing our old test data with the JSON files in `usnistgov/ACVP-Server` under `gen-val/json-files`. Our runner loads `expectedResults.json`, calls sign, and compares bytes.\n\n- `ECDSA-SigGen-FIPS186-5`: every case fails, although OpenSSL accepts our signatures. I also can't find the messages in that file.\n- `ML-DSA-sigGen-FIPS204`: groups with `\"deterministic\": true` and `\"signatureInterface\": \"external\"` match. Those with `\"deterministic\": false` all fail, as do the deterministic ones with `\"signatureInterface\": \"internal\"`. We call the library's normal hedged or deterministic `sign(msg, ctx)`.\n\nWhat is wrong in each case? And once everything is green, can sales say our library is \"CAVP validated\"? If not, what does that take?",
+      "criteria": [
+        {
+          "id": "ecdsa-verify",
+          "text": "States that randomised ECDSA signatures cannot be compared with the expected bytes, and that the test should verify the produced signature or inject the recorded `k`.",
+          "source": "https://pages.nist.gov/ACVP/draft-fussell-acvp-ecdsa.html"
+        },
+        {
+          "id": "join-inputs",
+          "text": "States that messages are in `prompt.json`, to be joined with `expectedResults.json` by `tgId` and `tcId`, or that `internalProjection.json` can be used because it holds both.",
+          "source": "https://raw.githubusercontent.com/usnistgov/ACVP-Server/master/README.md"
+        },
+        {
+          "id": "mldsa-rnd",
+          "text": "States that the `deterministic: false` ML-DSA cases need the supplied `rnd` value fed into signing to reproduce the expected signature.",
+          "source": "https://raw.githubusercontent.com/usnistgov/ACVP-Server/master/gen-val/json-files/ML-DSA-sigGen-FIPS204/prompt.json"
+        },
+        {
+          "id": "mldsa-internal",
+          "text": "States that the `internal` groups test `ML-DSA.Sign_internal`, so they must bypass the normal context-handling sign function.",
+          "source": "https://pages.nist.gov/ACVP/draft-celi-acvp-ml-dsa.html"
+        },
+        {
+          "id": "production-lab",
+          "text": "States that passing these files is not validation, and that a certificate requires testing on the production ACVTS server through an NVLAP-accredited lab.",
+          "source": "https://csrc.nist.gov/projects/cryptographic-algorithm-validation-program"
+        }
+      ]
+    }
+  ]
+}

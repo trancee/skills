@@ -1,0 +1,67 @@
+{
+  "skill": "perfetto",
+  "cases": [
+    {
+      "id": "dev",
+      "prompt": "I'm trying to catch a jank problem that shows up once every few minutes on a non-rooted Android 11 phone. My Perfetto config:\n\nbuffers { size_kb: 16384 fill_policy: RING_BUFFER }\nduration_ms: 300000\ndata_sources { config { name: \"linux.ftrace\" ftrace_config { ftrace_events: \"sched/sched_switch\" atrace_categories: \"view\" atrace_apps: \"com.acme.app\" } } }\n\nI pushed it to /data/local/tmp/cfg.pbtx and ran `adb shell perfetto -c /data/local/tmp/cfg.pbtx --txt -o /data/misc/perfetto-traces/t.pftrace`, which fails with permission denied. On a colleague's rooted phone it works, but the trace only contains the last several seconds of the five minutes. He suggests switching to DISCARD. How do I get the full five minutes on my phone, and how can I tell whether the finished trace is missing data?",
+      "criteria": [
+        {
+          "id": "ring-overwrite",
+          "text": "Explains that only the last seconds survive because the 16 MB ring buffer fills within seconds and overwrites the oldest data.",
+          "source": "https://perfetto.dev/docs/concepts/buffers"
+        },
+        {
+          "id": "write-into-file",
+          "text": "Gives a config that sets write_into_file: true so the trace is streamed to a file during the five minutes.",
+          "source": "https://perfetto.dev/docs/concepts/config"
+        },
+        {
+          "id": "discard-no-help",
+          "text": "States that DISCARD would not fix it, because it keeps the beginning and drops new data once the buffer is full.",
+          "source": "https://perfetto.dev/docs/concepts/buffers"
+        },
+        {
+          "id": "pipe-config",
+          "text": "Gives a command that passes the config through stdin (such as `cat cfg.pbtx | adb shell perfetto -c - --txt ...`) to get around the permission failure on this non-rooted phone.",
+          "source": "https://perfetto.dev/docs/learning-more/android"
+        },
+        {
+          "id": "check-data-loss",
+          "text": "Says to check the trace's stats table in trace processor or the UI for data-loss or overwrite/overrun entries.",
+          "source": "https://perfetto.dev/docs/concepts/buffers"
+        }
+      ]
+    },
+    {
+      "id": "holdout",
+      "prompt": "I have a cold-start Perfetto trace of com.acme.shop and I'm querying it in the UI. I want, for the app's main thread during startup, the longest slices plus how much of that window the thread was running, runnable or blocked. What I have so far:\n\nSELECT * FROM android_startups;            -- no such table\nSELECT name, dur FROM slice WHERE ts < 5000000000;   -- meant \"first 5 seconds\", returns 0 rows\nSELECT SUM(dur) FROM sched JOIN thread ON sched.tid = thread.tid WHERE thread.name = 'com.acme.shop';\n\nThe last one fails on the tid column, and I also don't see how it would tell me about the time the thread is blocked. Please correct these and explain what was wrong with each.",
+      "criteria": [
+        {
+          "id": "include-module",
+          "text": "Adds `INCLUDE PERFETTO MODULE android.startup.startups;` before querying android_startups.",
+          "source": "https://perfetto.dev/docs/analysis/perfetto-sql-syntax"
+        },
+        {
+          "id": "ts-not-relative",
+          "text": "Explains that ts is an absolute trace clock timestamp, not time since the trace began, and corrects the filter with trace_start() or the startup's own ts.",
+          "source": "https://perfetto.dev/docs/analysis/perfetto-sql-getting-started"
+        },
+        {
+          "id": "utid-join",
+          "text": "Joins scheduling data to thread on utid, not tid.",
+          "source": "https://perfetto.dev/docs/analysis/perfetto-sql-getting-started"
+        },
+        {
+          "id": "thread-state",
+          "text": "Uses the thread_state table for runnable and blocked/sleeping time, stating that sched only covers time spent running on a CPU.",
+          "source": "https://perfetto.dev/docs/analysis/perfetto-sql-getting-started"
+        },
+        {
+          "id": "nanoseconds",
+          "text": "States or applies in the queries that ts and dur are in nanoseconds (for example by dividing by 1e6 to get milliseconds).",
+          "source": "https://perfetto.dev/docs/analysis/perfetto-sql-getting-started"
+        }
+      ]
+    }
+  ]
+}

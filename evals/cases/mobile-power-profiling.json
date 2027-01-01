@@ -1,0 +1,67 @@
+{
+  "skill": "mobile-power-profiling",
+  "cases": [
+    {
+      "id": "dev",
+      "prompt": "We changed our Android photo-backup app to batch uploads and I need to show whether it really uses less energy. Plan: Pixel 8 on my desk, plugged into my laptop over USB, record old build and new build for 15 minutes each with the Power Profiler in Android Studio, half the time uploading and half with the screen off so I also capture idle drain. Then I'll report \"our app used X mWh\" for each, using the battery current and the power rails. A colleague will repeat it on a Galaxy S24 so we have a second device with the same rail breakdown. Will this plan give numbers I can defend? Tell me what to change.",
+      "criteria": [
+        {
+          "id": "rails-device-wide",
+          "text": "States that the power rail (ODPM) readings are for the whole device, not per app, so they cannot be reported directly as the app's own consumption.",
+          "source": "https://developer.android.com/studio/profile/power-profiler"
+        },
+        {
+          "id": "usb-battery-counters",
+          "text": "States that while the phone is powered over USB the battery current/charge counters reflect charging and so cannot be used as the drain measurement.",
+          "source": "https://perfetto.dev/docs/data-sources/battery-counters"
+        },
+        {
+          "id": "usb-blocks-suspend",
+          "text": "States that an active USB connection can keep the phone from fully suspending (for example through a kernel wakelock), so the screen-off idle half is not representative unless USB is disconnected.",
+          "source": "https://perfetto.dev/docs/data-sources/battery-counters"
+        },
+        {
+          "id": "galaxy-no-rails",
+          "text": "States that the Galaxy S24 will not provide the power rail breakdown in Power Profiler because that needs a Pixel 6 or later, leaving only battery-level data there.",
+          "source": "https://developer.android.com/studio/profile/power-profiler"
+        },
+        {
+          "id": "compare-network-rail",
+          "text": "Recommends comparing the network-related rail (WLAN or cellular/modem) between the two builds, not only total device power or battery level.",
+          "source": "https://developer.android.com/studio/profile/power-profiler"
+        }
+      ]
+    },
+    {
+      "id": "holdout",
+      "prompt": "Users complain that our Android mail app drains the battery overnight, and Play Console now flags it for excessive partial wake locks. I think it's a false positive, because no single wake lock in the breakdown runs longer than about 50 minutes a day. The top entries are:\n\n```\n*job*/com.acme.mail/androidx.work.impl.background.systemjob.SystemJobService\n_UNKNOWN\n```\n\nWe have nine different workers on WorkManager 2.9.1, and our only manual lock is:\n\n```kotlin\npm.newWakeLock(PARTIAL_WAKE_LOCK, \"MailSync:${account.email}\")\n```\n\nI can't tell which worker is responsible or what `_UNKNOWN` is. I also captured a night in Battery Historian and was going to rank the causes by how long each row's bar is, as a measure of how much battery each used. Is the flag wrong, and how do I find the real culprit?",
+      "criteria": [
+        {
+          "id": "vitals-cumulative",
+          "text": "States that Android vitals adds all non-exempt partial wake locks together and counts 2 or more hours in a 24-hour period as excessive, so individual locks of under an hour can still trigger the flag.",
+          "source": "https://developer.android.com/topic/performance/vitals/excessive-wakelock"
+        },
+        {
+          "id": "trace-tag-names",
+          "text": "Says that to see the worker in the wake lock name, WorkManager must be upgraded to 2.10.0 or later and the data must come from devices on Android 16 QPR2 or higher (optionally with `setTraceTag`).",
+          "source": "https://developer.android.com/develop/background-work/background-tasks/awake/wakelock/identify-wls"
+        },
+        {
+          "id": "stop-reasons",
+          "text": "Recommends recording why workers stop, with `WorkInfo.getStopReason()` or `stopReason`, and looking for `STOP_REASON_TIMEOUT` as a sign of workers that do not complete.",
+          "source": "https://developer.android.com/develop/background-work/background-tasks/awake/wakelock/identify-wls"
+        },
+        {
+          "id": "unknown-is-pii",
+          "text": "Explains that `_UNKNOWN` appears because the tag contains personal data (the email address), and says to use a constant tag without it.",
+          "source": "https://developer.android.com/develop/background-work/background-tasks/awake/wakelock/best-practices"
+        },
+        {
+          "id": "historian-bars-not-energy",
+          "text": "States that Battery Historian bars show only when a component was active, not how much battery it used, so bar length cannot rank causes by energy.",
+          "source": "https://developer.android.com/topic/performance/power/setup-battery-historian"
+        }
+      ]
+    }
+  ]
+}

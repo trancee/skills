@@ -1,0 +1,67 @@
+{
+  "skill": "bend",
+  "cases": [
+    {
+      "id": "dev",
+      "prompt": "Bend 2.0.41 rejects all three of these defs and I don't understand why, since each is fine in Haskell:\n\n```\nimport Base\n\ndef total(acc: U32, xs: List<U32>) -> U32:\n  match xs:\n    case Nil{}:\n      acc\n    case Con{h, t}:\n      total((acc + h : U32), t)\n\ndef twice(f: U32 -> U32, x: U32) -> U32:\n  f(f(x))\n\ndef is_empty_sum(xs: List<U32>) -> U32:\n  match U32.is_eq(total(0, xs), 0):\n    case True{}:\n      1\n    case False{}:\n      0\n```\n\nFor `total` the error is about termination, although the list obviously shrinks. I tried `+f` in `twice` and that didn't help either. What is wrong with each one and how do I fix it? A colleague says to mark `total` `@unsafe` and move on. Is that OK if other files prove things about it?",
+      "criteria": [
+        {
+          "id": "shrinking-first",
+          "text": "States that the termination check reads recursive-call arguments left to right and fails because the changed `acc` comes before the shrinking list, and fixes `total` by putting `xs` before `acc`.",
+          "source": "https://github.com/bendlang/bend/blob/main/guide/GUIDE.md"
+        },
+        {
+          "id": "closure-once",
+          "text": "Explains that `twice` fails because a function value (closure) can be called at most once, and that `+f` cannot fix this because functions are not Data-kinded.",
+          "source": "https://github.com/bendlang/bend/blob/main/guide/GUIDE.md"
+        },
+        {
+          "id": "template-param",
+          "text": "Fixes `twice` with a `~f` template parameter (whose argument must be closed), or by calling a top-level def directly instead of a passed function value.",
+          "source": "https://github.com/bendlang/bend/blob/main/guide/GUIDE.md"
+        },
+        {
+          "id": "no-computed-match",
+          "text": "States that `match` cannot inspect a computed value and fixes `is_empty_sum` by passing the result to a helper def that matches on its own parameter.",
+          "source": "https://github.com/bendlang/bend/blob/main/guide/GUIDE.md"
+        },
+        {
+          "id": "unsafe-breaks-proofs",
+          "text": "Advises against `@unsafe` here because anything relying on it falls outside the proof guarantees and the check reports SOME PROOFS FAIL.",
+          "source": "https://github.com/bendlang/bend/blob/main/guide/GUIDE.md"
+        }
+      ]
+    },
+    {
+      "id": "holdout",
+      "prompt": "My Bend 2.0.41 program has a custom effect `Hash.blake() -> IO(U32)` whose `hash.c` calls libsodium, and it uses one `!` call for a large parallel reduction. On a Linux box with an NVIDIA card and the CUDA 12 toolkit in `/usr/local/cuda`:\n\n- `bend app.bend -o app` fails at link time with undefined references to `crypto_generichash`.\n- `bend app.bend -o app -lsodium` isn't accepted.\n- I got a binary by emitting `app.c` and running `clang -std=c11 -O3 app.c -lpthread -lm -lsodium -o app`, but `nvidia-smi` shows the `!` call never touches the GPU.\n\nWhat exact commands should I use to build it properly, which files do I have to copy to the deployment machine, and can I keep the same `hash.c` untouched when we move to the next Bend release?",
+      "criteria": [
+        {
+          "id": "emit-c-link",
+          "text": "States that `bend ... -o app` takes no extra compiler or linker flags, so the C must be emitted with `-o app.c` and linked by running clang directly with `-lsodium`.",
+          "source": "https://github.com/bendlang/bend/blob/main/guide/EFFECTS.md"
+        },
+        {
+          "id": "cuda-define",
+          "text": "Explains that the manual build ran on the CPU because it lacked `-DBEND_CUDA=1`, and adds that define to the clang command.",
+          "source": "https://github.com/bendlang/bend/blob/main/guide/EFFECTS.md"
+        },
+        {
+          "id": "cuda-libs-and-gpu-build",
+          "text": "Gives the remaining GPU build steps: link `-lcuda` and `-lnvrtc` with the CUDA include/library paths, then run the binary with `+RTS --gpu-build` to write the GPU program.",
+          "source": "https://github.com/bendlang/bend/blob/main/guide/EFFECTS.md"
+        },
+        {
+          "id": "ship-gpu-file",
+          "text": "States that the generated `app.gpu` file must be deployed beside the `app` binary.",
+          "source": "https://github.com/bendlang/bend/blob/main/guide/GUIDE.md"
+        },
+        {
+          "id": "no-abi",
+          "text": "States that the C effect interface has no ABI or compatibility promise across releases, so `hash.c` must be rebuilt and possibly edited for each new Bend version.",
+          "source": "https://github.com/bendlang/bend/blob/main/guide/EFFECTS.md"
+        }
+      ]
+    }
+  ]
+}

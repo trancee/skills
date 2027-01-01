@@ -1,0 +1,67 @@
+{
+  "skill": "kotlinx-serialization",
+  "cases": [
+    {
+      "id": "dev",
+      "prompt": "We send events between two Kotlin services with kotlinx.serialization 1.13.0:\n\n```kotlin\npackage com.acme.events\n@Serializable sealed class Event\n@Serializable data class Created(val id: String, val source: String = \"web\") : Event()\n@Serializable data class Deleted(val id: String) : Event()\n\nval e = Created(\"42\")\nqueue.send(Json.encodeToString(e))          // producer\nval ev = Json.decodeFromString<Event>(msg)  // consumer\n```\n\nThe consumer fails on every message because there is no class discriminator. A non-Kotlin consumer also complains that `source` is missing from the JSON. Next month we plan to rename the package, and after that the producer will deploy new event types before the consumer knows them. What should we change now so that none of this breaks?",
+      "criteria": [
+        {
+          "id": "static-type",
+          "text": "Explains that the discriminator is missing because the static type at the encode call is `Created`, not `Event`.",
+          "source": "https://kotlinlang.org/docs/serialization-polymorphism.html"
+        },
+        {
+          "id": "encode-as-base",
+          "text": "Fixes the producer by encoding as the base type, for example `Json.encodeToString<Event>(e)`, declaring `val e: Event`, or passing `Event.serializer()`.",
+          "source": "https://kotlinlang.org/docs/serialization-polymorphism.html"
+        },
+        {
+          "id": "serial-name",
+          "text": "Adds `@SerialName` to the event subclasses before the package rename, because the default discriminator value is the fully qualified class name.",
+          "source": "https://kotlinlang.org/docs/serialization-polymorphism.html"
+        },
+        {
+          "id": "encode-defaults",
+          "text": "Explains that properties equal to their default are not encoded by default, and fixes `source` with `encodeDefaults = true` or `@EncodeDefault`.",
+          "source": "https://github.com/Kotlin/kotlinx.serialization/blob/v1.13.0/formats/json/commonMain/src/kotlinx/serialization/json/Json.kt"
+        },
+        {
+          "id": "unknown-subtype",
+          "text": "Handles unknown event types on the consumer with a default deserializer registered in a `SerializersModule`; `ignoreUnknownKeys` alone does not pass.",
+          "source": "https://kotlinlang.org/docs/serialization-polymorphism.html"
+        }
+      ]
+    },
+    {
+      "id": "holdout",
+      "prompt": "Decoding responses from a partner API fails (kotlinx.serialization 1.13.0):\n\n```kotlin\nenum class Status { OPEN, CLOSED }\n@Serializable data class Order(\n    @SerialName(\"orderID\") val orderId: String,\n    val status: Status,\n    val customerNote: String?,\n)\nval json = Json {\n    ignoreUnknownKeys = true\n    coerceInputValues = true\n    namingStrategy = JsonNamingStrategy.SnakeCase\n}\njson.decodeFromString<Order>(\"\"\"{\"orderID\":\"A1\",\"status\":\"ON_HOLD\"}\"\"\")\n```\n\nEvery other field in the API really is snake_case; only `orderID` is odd. They also add new statuses without notice and leave out empty fields. I expected these three settings to cover it all. Our security team additionally noticed customer data from the payloads in our error logs, coming from the exception messages. How do I fix all of this?",
+      "criteria": [
+        {
+          "id": "serialname-transformed",
+          "text": "Explains that the naming strategy also transforms names given with `@SerialName`, so the decoder looks for `order_id` and not `orderID`.",
+          "source": "https://github.com/Kotlin/kotlinx.serialization/blob/v1.13.0/formats/json/commonMain/src/kotlinx/serialization/json/JsonNamingStrategy.kt"
+        },
+        {
+          "id": "jsonnames-fix",
+          "text": "Accepts the odd key with `@JsonNames(\"orderID\")` (or drops the global strategy, or uses a custom strategy that exempts it).",
+          "source": "https://github.com/Kotlin/kotlinx.serialization/blob/v1.13.0/formats/json/commonMain/src/kotlinx/serialization/json/JsonNamingStrategy.kt"
+        },
+        {
+          "id": "coerce-needs-default",
+          "text": "Explains that `coerceInputValues` only handles an unknown enum value if the property has a default value, or is nullable with `explicitNulls = false`, and changes `status` accordingly.",
+          "source": "https://github.com/Kotlin/kotlinx.serialization/blob/v1.13.0/formats/json/commonMain/src/kotlinx/serialization/json/Json.kt"
+        },
+        {
+          "id": "missing-nullable",
+          "text": "Explains that a nullable property without a default is still required, and fixes `customerNote` with `= null` or `explicitNulls = false`.",
+          "source": "https://github.com/Kotlin/kotlinx.serialization/blob/v1.13.0/formats/json/commonMain/src/kotlinx/serialization/json/Json.kt"
+        },
+        {
+          "id": "debug-info",
+          "text": "Sets `exceptionsWithDebugInfo = false` so that exception messages no longer include the JSON input, noting that it is currently on by default.",
+          "source": "https://github.com/Kotlin/kotlinx.serialization/blob/v1.13.0/formats/json/commonMain/src/kotlinx/serialization/json/Json.kt"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,67 @@
+{
+  "skill": "gobley",
+  "cases": [
+    {
+      "id": "dev",
+      "prompt": "Our KMP repo (Android + desktop JVM) uses Gobley 0.3.7 with two Rust crates, each in its own Gradle module. Crate `geo` defines `#[derive(uniffi::Record)] struct Point`, and crate `routing` depends on `geo` and takes `Point` in its exported functions. Both Cargo.toml files have `uniffi = \"0.30\"`. Three problems: bindings generation complains about metadata/contract versions; the packaged app ships both libgeo and librouting although only librouting should be needed; and on my Apple Silicon laptop a plain desktop build also tries to compile the Linux and Windows targets and dies on a missing linker. I only want my own machine's library for local desktop builds. Which files do I change, and to what?",
+      "criteria": [
+        {
+          "id": "uniffi-pin",
+          "text": "States that Gobley 0.3.7 targets UniFFI 0.29.4 and that the crates' `uniffi` dependency must be changed to that version (0.30 does not match).",
+          "source": "https://github.com/gobley/gobley/blob/main/docs/docs/docs/3-bindgen.md"
+        },
+        {
+          "id": "disable-embed-geo",
+          "text": "Sets `embedRustLibrary = false` in the `geo` module's Gradle `cargo` block for both the Android and the JVM builds, not in `routing`.",
+          "source": "https://github.com/gobley/gobley/blob/main/docs/docs/docs/2-gradle-plugins/1-cargo-plugin.md"
+        },
+        {
+          "id": "cdylib-name",
+          "text": "Sets `cdylib_name` in `geo`'s `uniffi.toml` to the `routing` library name so geo's bindings load the library that is actually shipped.",
+          "source": "https://github.com/gobley/gobley/blob/main/docs/docs/docs/2-gradle-plugins/1-cargo-plugin.md"
+        },
+        {
+          "id": "static-link-reason",
+          "text": "Explains that removing libgeo is safe because Rust statically links the `geo` crate into the `routing` library.",
+          "source": "https://github.com/gobley/gobley/blob/main/docs/docs/docs/2-gradle-plugins/1-cargo-plugin.md"
+        },
+        {
+          "id": "host-only-jvm",
+          "text": "Limits local JVM builds to the host by making `embedRustLibrary` conditional on the Rust target equalling `GobleyHost.current.rustTarget` (or an equivalent per-target condition on `embedRustLibrary`).",
+          "source": "https://github.com/gobley/gobley/blob/main/docs/docs/docs/2-gradle-plugins/1-cargo-plugin.md"
+        }
+      ]
+    },
+    {
+      "id": "holdout",
+      "prompt": "We publish a Rust-backed KMP library, `com.acme:codec`, built with Gobley 0.3.7 to our internal Maven repo from a CI script (`./gradlew publish`, no Xcode involved). Targets are Android, JVM and iOS. Feedback from consumers: (1) a desktop app on an M-series Mac that depends on `com.acme:codec-jvm:1.2.0` compiles but throws UnsatisfiedLinkError at the first call; (2) the same error occurs in an Android app's local unit tests, though it works on a device; (3) the iOS klibs are huge and slow, as if they were unoptimised. Separately, our own desktop application module, which uses the Cargo plugin directly, benchmarks about 10x slower than the Rust crate alone, even in the installer we ship. What is going on in each case and what should we change?",
+      "criteria": [
+        {
+          "id": "classifier-jar",
+          "text": "Says the JVM native library is published in separate per-platform JARs, so the desktop consumer must add a `runtimeOnly` dependency on `codec-jvm` with the platform classifier (`darwin-aarch64` for this Mac).",
+          "source": "https://github.com/gobley/gobley/blob/main/docs/docs/docs/2-gradle-plugins/1-cargo-plugin.md"
+        },
+        {
+          "id": "unit-test-host-lib",
+          "text": "Explains that Android local unit tests run on the host machine's JVM, so they need the host-platform JVM classifier JAR as a runtime dependency; the Android .so files do not help.",
+          "source": "https://github.com/gobley/gobley/blob/main/docs/docs/docs/2-gradle-plugins/1-cargo-plugin.md"
+        },
+        {
+          "id": "unit-test-jna",
+          "text": "Adds the plain `net.java.dev.jna:jna` artifact as a runtime dependency of the Android local unit tests in addition to the native library JAR.",
+          "source": "https://github.com/gobley/gobley/blob/main/docs/docs/docs/2-gradle-plugins/1-cargo-plugin.md"
+        },
+        {
+          "id": "native-variant",
+          "text": "Identifies that `nativeVariant` defaults to Debug when Gradle is not invoked from Xcode, and sets it to Release for publishing the iOS artifacts.",
+          "source": "https://github.com/gobley/gobley/blob/main/docs/docs/docs/2-gradle-plugins/1-cargo-plugin.md"
+        },
+        {
+          "id": "jvm-variant",
+          "text": "Identifies that `jvmVariant` defaults to Debug and is what an application project uses, and sets `jvmVariant` to Release for the shipped desktop app (changing only `jvmPublishingVariant` does not pass).",
+          "source": "https://github.com/gobley/gobley/blob/main/docs/docs/docs/2-gradle-plugins/1-cargo-plugin.md"
+        }
+      ]
+    }
+  ]
+}

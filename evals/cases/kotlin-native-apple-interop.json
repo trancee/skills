@@ -1,0 +1,67 @@
+{
+  "skill": "kotlin-native-apple-interop",
+  "cases": [
+    {
+      "id": "dev",
+      "prompt": "We want to switch our iOS app from the Objective-C framework to Swift export with Kotlin 2.5.0. The shared module currently uses the `kotlin(\"native.cocoapods\")` plugin and a framework with `export(project(\":models\"))`. We also use SKIE, and a few Swift files call `onEnum(of:)`. An earlier spike left a `swiftExport { flattenPackage = \"com.acme.shared\" }` block in the build file, and I planned to add the new `export { swift { } }` block next to it. The app's deployment target is iOS 16 and our widget extension would keep using the old framework for now. Is this plan workable? What order should we do things in and what has to change in Gradle?",
+      "criteria": [
+        {
+          "id": "min-ios-18",
+          "text": "Says Swift export requires a deployment target of iOS 18 or later, so with iOS 16 they must raise it or postpone the migration.",
+          "source": "https://kotlinlang.org/docs/native-swift-export-migration-guide.html"
+        },
+        {
+          "id": "cocoapods-first",
+          "text": "Says Swift export does not support CocoaPods and that the project must first move to another integration (local Swift package or direct integration) as a separate step before migrating.",
+          "source": "https://kotlinlang.org/docs/native-swift-export-migration-guide.html"
+        },
+        {
+          "id": "no-both-dsl",
+          "text": "Says the old `swiftExport {}` block cannot be combined with `export { swift {} }` and must be removed, with `flattenPackage` becoming `rootPackage`.",
+          "source": "https://kotlinlang.org/docs/native-swift-export-migration-guide.html"
+        },
+        {
+          "id": "api-instead-of-export",
+          "text": "Replaces `export(project(\":models\"))` with an `api` dependency on `:models`, because the framework `export()` list has no effect on Swift export.",
+          "source": "https://kotlinlang.org/docs/native-swift-export-migration-guide.html"
+        },
+        {
+          "id": "remove-skie",
+          "text": "Removes SKIE and replaces `onEnum(of:)` with the native Swift export support for sealed hierarchies (`sealedType()`).",
+          "source": "https://kotlinlang.org/docs/native-swift-export-migration-guide.html"
+        }
+      ]
+    },
+    {
+      "id": "holdout",
+      "prompt": "We ship a Kotlin/Native framework (Objective-C interop, no extra plugins) to an iOS app. Three issues:\n\n1. `do { try await sdk.refresh() } catch { ... }` is fine when offline is simulated by cancelling, but a real `HttpException` thrown in Kotlin kills the app. `refresh` is a plain `suspend fun`. The non-suspend `fun parse(s: String): Config` kills it too when it throws.\n2. A view controller sets itself as `sdk.listener = self`, and Kotlin holds the listener in a property. The controller also holds `sdk` strongly. After dismissing the screen neither is ever freed, although I was told Kotlin has a tracing GC that handles cycles.\n3. Another Swift object passed to Kotlin from a background queue touches UIKit in `deinit` and occasionally crashes.\n\nWhat is the cause and the correct fix for each?",
+      "criteria": [
+        {
+          "id": "suspend-throws",
+          "text": "Explains that a `suspend` function without `@Throws` propagates only `CancellationException` and any other exception terminates the program, and adds `@Throws` listing `HttpException` (or a superclass).",
+          "source": "https://kotlinlang.org/docs/native-objc-interop.html"
+        },
+        {
+          "id": "nonsuspend-throws",
+          "text": "Adds `@Throws` with the expected exception classes to `parse`, explaining that non-suspend functions without it propagate no Kotlin exceptions to Swift.",
+          "source": "https://kotlinlang.org/docs/native-objc-interop.html"
+        },
+        {
+          "id": "mixed-cycle",
+          "text": "Explains that a retain cycle that includes Swift/Objective-C objects cannot be reclaimed by the Kotlin GC.",
+          "source": "https://kotlinlang.org/docs/native-arc-integration.html"
+        },
+        {
+          "id": "break-cycle",
+          "text": "Breaks the cycle explicitly, with a weak or unowned reference on the Swift side (for example a weak proxy listener) or by clearing the listener on dismissal.",
+          "source": "https://kotlinlang.org/docs/native-arc-integration.html"
+        },
+        {
+          "id": "deinit-thread",
+          "text": "Explains that the `deinit` of a Swift object held by Kotlin can run on a GC thread rather than the main thread, and dispatches the UIKit work to the main thread.",
+          "source": "https://kotlinlang.org/docs/native-arc-integration.html"
+        }
+      ]
+    }
+  ]
+}

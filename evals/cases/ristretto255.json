@@ -1,0 +1,67 @@
+{
+  "skill": "ristretto255",
+  "cases": [
+    {
+      "id": "dev",
+      "prompt": "My Rust service uses `curve25519-dalek` 4 for an OPRF-style protocol, and a TypeScript client has to produce the same points. Rust side:\n\n```rust\nlet p = RistrettoPoint::hash_from_bytes::<Sha512>(input);\n\nfn read_point(b: &[u8]) -> RistrettoPoint {\n    CompressedRistretto::from_slice(b).unwrap().decompress().unwrap()\n}\n```\n\nThe TypeScript library offers `hashToCurve(msg, { DST })`, described as RFC 9380 for ristretto255, and the outputs never match whatever DST I try. Fuzzing also crashes `read_point`, even with exactly 32 bytes. Separately, a tester sent 32 zero bytes as the blinded element; we accepted it and returned 32 zero bytes. I had assumed decoding would reject that. How do I make the hashes match, and what should `read_point` do?",
+      "criteria": [
+        {
+          "id": "not-rfc9380",
+          "text": "States that `hash_from_bytes::<Sha512>` is a plain SHA-512 followed by the map, not RFC 9380 hash-to-group, and takes no DST, so no DST choice can make them match.",
+          "source": "https://raw.githubusercontent.com/dalek-cryptography/curve25519-dalek/main/curve25519-dalek/src/ristretto.rs"
+        },
+        {
+          "id": "matching-construction",
+          "text": "Gives a matching Rust construction: `expand_message_xmd` with SHA-512, producing 64 bytes, passed to `from_uniform_bytes`.",
+          "source": "https://www.rfc-editor.org/rfc/rfc9380.txt"
+        },
+        {
+          "id": "dst",
+          "text": "States that both sides must use the same non-empty, protocol-specific DST.",
+          "source": "https://www.rfc-editor.org/rfc/rfc9380.txt"
+        },
+        {
+          "id": "decompress-option",
+          "text": "States that `decompress()` returns `None` for invalid encodings, since `from_slice` checks only the length, so `read_point` must return an error instead of unwrapping.",
+          "source": "https://raw.githubusercontent.com/dalek-cryptography/curve25519-dalek/main/curve25519-dalek/src/ristretto.rs"
+        },
+        {
+          "id": "identity",
+          "text": "States that 32 zero bytes is the valid encoding of the identity element, so the protocol must reject the identity explicitly after decoding.",
+          "source": "https://www.rfc-editor.org/rfc/rfc9496.txt"
+        }
+      ]
+    },
+    {
+      "id": "holdout",
+      "prompt": "I'm writing ristretto255 in C for a microcontroller on top of an existing Ed25519 field and point implementation. The generator multiples from RFC 9496 pass, but all the \"bad encodings\" vectors are accepted or behave oddly. My choices so far:\n\n- Decode clears the top bit of byte 31 and reduces the value mod p, as our X25519 code does.\n- To test equality I normalise by Z and compare x and y with `memcmp`.\n- Secret scalars are derived from 32 random bytes reduced mod l.\n- To save flash, I want to accept users' existing Ed25519 public keys as ristretto255 encodings, since both are 32 bytes on the same curve.\n\nWhich of these are wrong, and what should each one do instead?",
+      "criteria": [
+        {
+          "id": "non-canonical",
+          "text": "States that decoding must reject values of p or above, including those with the top bit set, rather than masking or reducing them.",
+          "source": "https://www.rfc-editor.org/rfc/rfc9496.txt"
+        },
+        {
+          "id": "negative-s",
+          "text": "States that decoding must also reject encodings whose field element is negative, meaning odd.",
+          "source": "https://www.rfc-editor.org/rfc/rfc9496.txt"
+        },
+        {
+          "id": "equality",
+          "text": "States that equal elements can have different coordinates, so equality must use the cross-product check (x1*y2 == y1*x2 or y1*y2 == x1*x2) or compare canonical encodings in constant time.",
+          "source": "https://www.rfc-editor.org/rfc/rfc9496.txt"
+        },
+        {
+          "id": "wide-scalar",
+          "text": "States that uniform secret scalars should come from 64 random bytes reduced mod l, not 32.",
+          "source": "https://www.rfc-editor.org/rfc/rfc9496.txt"
+        },
+        {
+          "id": "not-ed25519",
+          "text": "States that Ed25519 public keys cannot be used as ristretto255 encodings, because the two encodings are different and not interchangeable.",
+          "source": "https://www.rfc-editor.org/rfc/rfc9496.txt"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,67 @@
+{
+  "skill": "android-ble-gatt-server",
+  "cases": [
+    {
+      "id": "dev",
+      "prompt": "I'm running a BluetoothGattServer on an Android tablet. An embedded client writes a 300-byte JSON config to one characteristic over an ATT MTU of 23. My callback:\n\n```kotlin\noverride fun onCharacteristicWriteRequest(device: BluetoothDevice, requestId: Int,\n    ch: BluetoothGattCharacteristic, preparedWrite: Boolean, responseNeeded: Boolean,\n    offset: Int, value: ByteArray) {\n  config = value\n  applyConfig(config)\n  if (responseNeeded)\n    server.sendResponse(device, requestId, GATT_SUCCESS, 0, null)\n}\n```\n\nNothing else is overridden. applyConfig() gets called with 18-byte pieces and throws a JSON parse error, and the client reports that the write was corrupted or hangs at the end until it drops the link. Short writes work fine, and a second client may connect at the same time. What is wrong and what should the code look like?",
+      "criteria": [
+        {
+          "id": "buffer-prepared",
+          "text": "Says that when preparedWrite is true the chunk must be stored in a buffer at the given offset and not applied yet.",
+          "source": "https://android.googlesource.com/platform/packages/modules/Bluetooth/+/refs/heads/main/framework/java/android/bluetooth/BluetoothGattServerCallback.java"
+        },
+        {
+          "id": "execute-commit-cancel",
+          "text": "Says to override onExecuteWrite, applying the buffered value when execute is true and discarding it when execute is false.",
+          "source": "https://android.googlesource.com/platform/packages/modules/Bluetooth/+/refs/heads/main/framework/java/android/bluetooth/BluetoothGattServerCallback.java"
+        },
+        {
+          "id": "execute-response",
+          "text": "States that onExecuteWrite must itself call sendResponse, or attributes the hang at the end to that missing response.",
+          "source": "https://android.googlesource.com/platform/packages/modules/Bluetooth/+/refs/heads/main/framework/java/android/bluetooth/BluetoothGattServerCallback.java"
+        },
+        {
+          "id": "echo-chunk",
+          "text": "States that the response to each prepared write must return the same offset and value that were received, instead of 0 and null.",
+          "source": "https://www.bluetooth.com/wp-content/uploads/Files/Specification/HTML/Core-54/out/en/host/generic-attribute-profile--gatt-.html"
+        },
+        {
+          "id": "per-device-buffer",
+          "text": "Keeps the prepared-write buffer separately for each connected device rather than in one shared variable.",
+          "source": "https://www.bluetooth.com/wp-content/uploads/Files/Specification/HTML/Core-54/out/en/host/attribute-protocol--att-.html"
+        }
+      ]
+    },
+    {
+      "id": "holdout",
+      "prompt": "My Android app is a GATT server with a sensor service and a battery service, and two phones subscribe to the sensor characteristic. Startup calls addService(sensor) and then addService(battery) on the next line; clients often see only one of them.\n\nUpdates are sent like this, every 20 ms:\n\n```kotlin\nfor (d in connectedDevices)\n  server.notifyCharacteristicChanged(d, sensorChar, false, payload) // 180 bytes\n```\n\nOne phone negotiated MTU 247, the other stayed at 23 and receives cut-off data. Under load, some updates vanish. Also, one phone is bonded and the other isn't; I keep a single `subscribed` flag, and after reconnects one of them gets data it never asked for or nothing at all.\n\nHow should I restructure startup, subscription tracking and sending?",
+      "criteria": [
+        {
+          "id": "wait-service-added",
+          "text": "Says to call the second addService only after onServiceAdded has been received for the first.",
+          "source": "https://android.googlesource.com/platform/packages/modules/Bluetooth/+/refs/heads/main/framework/java/android/bluetooth/BluetoothGattServer.java"
+        },
+        {
+          "id": "pace-notifications",
+          "text": "Says to wait for onNotificationSent before sending the next notification, instead of sending on a fixed timer without flow control.",
+          "source": "https://android.googlesource.com/platform/packages/modules/Bluetooth/+/refs/heads/main/framework/java/android/bluetooth/BluetoothGattServerCallback.java"
+        },
+        {
+          "id": "mtu-per-device",
+          "text": "Says to record the MTU per device and limit each notification to that device's MTU minus 3 bytes, which is 20 bytes for the phone at MTU 23.",
+          "source": "https://www.bluetooth.com/wp-content/uploads/Files/Specification/HTML/Core-54/out/en/host/attribute-protocol--att-.html"
+        },
+        {
+          "id": "cccd-per-client",
+          "text": "Says to keep the CCCD subscription state separately for each device and notify only the devices that enabled it.",
+          "source": "https://www.bluetooth.com/wp-content/uploads/Files/Specification/HTML/Core-54/out/en/host/generic-attribute-profile--gatt-.html"
+        },
+        {
+          "id": "cccd-persistence",
+          "text": "States that subscription state should be kept for the bonded phone across reconnects but reset to disabled on every new connection for the unbonded phone.",
+          "source": "https://www.bluetooth.com/wp-content/uploads/Files/Specification/HTML/Core-54/out/en/host/generic-attribute-profile--gatt-.html"
+        }
+      ]
+    }
+  ]
+}

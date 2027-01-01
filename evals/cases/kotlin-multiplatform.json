@@ -1,0 +1,67 @@
+{
+  "skill": "kotlin-multiplatform",
+  "cases": [
+    {
+      "id": "dev",
+      "prompt": "I moved our shared KMP module from `com.android.library` to `com.android.kotlin.multiplatform.library` (AGP 9.5). The build is green, but:\n\n- CI used to run about 300 Android unit tests from `src/test`; now it reports zero tests and still passes\n- `src/main/java/com/acme/Hasher.java` is ignored, and Kotlin code that uses it reports an unresolved reference\n- `BuildConfig.API_URL` is unresolved\n- I can't find where to put our `staging` and `production` product flavors, or the top-level `android {}` block\n\nWhat do I need to change for each, and is there anything the new plugin simply can't do?",
+      "criteria": [
+        {
+          "id": "enable-host-tests",
+          "text": "Says host (unit) tests are disabled by default in this plugin and enables them with `withHostTest {}` or `withHostTestBuilder {}` in the Android target.",
+          "source": "https://developer.android.com/kotlin/multiplatform/plugin"
+        },
+        {
+          "id": "move-dirs",
+          "text": "Moves sources to the directories the new plugin uses: `src/test` to `src/androidHostTest` and `src/main` to `src/androidMain`.",
+          "source": "https://developer.android.com/kotlin/multiplatform/plugin"
+        },
+        {
+          "id": "with-java",
+          "text": "Enables Java compilation with `withJava()` in the Android target, because it is off by default.",
+          "source": "https://developer.android.com/kotlin/multiplatform/plugin"
+        },
+        {
+          "id": "no-flavors",
+          "text": "Says the plugin is single-variant with no build types or product flavors, and moves them to a separate `com.android.library` module (or the app module) consumed from `androidMain`.",
+          "source": "https://developer.android.com/kotlin/multiplatform/plugin"
+        },
+        {
+          "id": "no-buildconfig",
+          "text": "Says the plugin has no `BuildConfig` generation and gives a replacement such as the BuildKonfig plugin or a separate Android library module.",
+          "source": "https://developer.android.com/kotlin/multiplatform/plugin"
+        }
+      ]
+    },
+    {
+      "id": "holdout",
+      "prompt": "Our KMP library targets jvm, iosArm64, iosSimulatorArm64, macosArm64 and linuxX64. It is pure Kotlin: no cinterop and no CocoaPods. I added a source set shared by JVM and macOS:\n\n```kotlin\nsourceSets {\n    val jvmAndMacos by creating { dependsOn(commonMain.get()) }\n    jvmMain.get().dependsOn(jvmAndMacos)\n    macosArm64Main.get().dependsOn(jvmAndMacos)\n}\n```\n\nSince then, `actual` declarations in `src/iosMain` aren't picked up any more and there is a warning about the hierarchy template. Our release is also flaky: a Linux runner publishes the jvm and linux artifacts, then a macOS runner runs `publishAllPublicationsToMavenCentralRepository`, and the repository rejects the upload. How do I fix the source sets, and do we need the Mac runner at all?",
+      "criteria": [
+        {
+          "id": "template-cancelled",
+          "text": "Explains that manual `dependsOn` edges cancel the automatic default hierarchy template, which is why `iosMain` is no longer connected.",
+          "source": "https://kotlinlang.org/docs/multiplatform/multiplatform-hierarchy.html"
+        },
+        {
+          "id": "reapply-template",
+          "text": "Calls `applyDefaultHierarchyTemplate()` explicitly and keeps the extra `jvmAndMacos` source set with its `dependsOn` edges; only disabling the template or silencing the warning does not pass.",
+          "source": "https://kotlinlang.org/docs/multiplatform/multiplatform-hierarchy.html"
+        },
+        {
+          "id": "duplicate-publication",
+          "text": "Identifies that both runners publish the same publications and that Maven Central rejects duplicates, and publishes everything from one host.",
+          "source": "https://kotlinlang.org/docs/multiplatform/multiplatform-publish-lib-setup.html"
+        },
+        {
+          "id": "linux-can-build-apple",
+          "text": "Says a Linux host can build and publish the Apple klibs for this project, so the Mac runner is not required for publishing.",
+          "source": "https://kotlinlang.org/docs/multiplatform/multiplatform-publish-lib-setup.html"
+        },
+        {
+          "id": "mac-exceptions",
+          "text": "States when a Mac would be needed: cinterop dependencies, CocoaPods integration, or building or testing final Apple binaries (at least one of these).",
+          "source": "https://kotlinlang.org/docs/multiplatform/multiplatform-publish-lib-setup.html"
+        }
+      ]
+    }
+  ]
+}

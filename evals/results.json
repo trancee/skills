@@ -1,0 +1,1315 @@
+{
+  "skills": {
+    "act": {
+      "model": "claude-opus-5.6",
+      "date": "2027-01-01",
+      "digest": "bae5b7c939116911",
+      "cases": {
+        "dev": {
+          "criteria": 5,
+          "without": 4,
+          "with": 4,
+          "withoutCredits": 12.2,
+          "withCredits": 8.7,
+          "activated": true
+        },
+        "holdout": {
+          "criteria": 5,
+          "without": 5,
+          "with": 5,
+          "withoutCredits": 15.3,
+          "withCredits": 19.2,
+          "activated": true
+        }
+      }
+    },
+    "agent-skills-standard": {
+      "model": "claude-opus-5.6",
+      "date": "2027-01-01",
+      "digest": "a68be121246961bc",
+      "cases": {
+        "dev": {
+          "criteria": 5,
+          "without": 5,
+          "with": 5,
+          "withoutCredits": 11.7,
+          "withCredits": 11.6,
+          "activated": true
+        },
+        "holdout": {
+          "criteria": 5,
+          "without": 5,
+          "with": 5,
+          "withoutCredits": 8.1,
+          "withCredits": 10.3,
+          "activated": true
+        }
+      }
+    },
+    "android-ble": {
+      "model": "claude-opus-5.6",
+      "date": "2027-01-01",
+      "digest": "45c4ea4d4fd77d4c",
+      "cases": {
+        "dev": {
+          "criteria": 5,
+          "without": 5,
+          "with": 5,
+          "withoutCredits": 16.8,
+          "withCredits": 18.3,
+          "activated": true
+        },
+        "holdout": {
+          "criteria": 5,
+          "without": 5,
+          "with": 5,
+          "withoutCredits": 18.8,
+          "withCredits": 17.5,
+          "activated": true
+        }
+      }
+    },
+    "android-ble-gatt-queue": {
+      "model": "claude-opus-5.6",
+      "date": "2027-01-01",
+      "digest": "d00ee5add5134945",
+      "cases": {
+        "dev": {
+          "criteria": 5,
+          "without": 5,
+          "with": 5,
+          "withoutCredits": 7.3,
+          "withCredits": 8.7,
+          "activated": true
+        },
+        "holdout": {
+          "criteria": 5,
+          "without": 4,
+          "with": 4,
+          "withoutCredits": 7.6,
+          "withCredits": 6.0,
+          "activated": true
+        }
+      }
+    },
+    "android-ble-gatt-server": {
+      "model": "claude-opus-5.6",
+      "date": "2027-01-01",
+      "digest": "82fe98c3f93d7a27",
+      "cases": {
+        "dev": {
+          "criteria": 5,
+          "without": 5,
+          "with": 5,
+          "withoutCredits": 7.3,
+          "withCredits": 9.0,
+          "activated": true
+        },
+        "holdout": {
+          "criteria": 5,
+          "without": 5,
+          "with": 5,
+          "withoutCredits": 6.5,
+          "withCredits": 7.4,
+          "activated": true
+        }
+      }
+    },
+    "android-ble-gatt-status": {
+      "model": "claude-opus-5.6",
+      "date": "2027-01-01",
+      "digest": "4bfa4f09b82d58fe",
+      "cases": {
+        "dev": {
+          "criteria": 5,
+          "without": 5,
+          "with": 5,
+          "withoutCredits": 15.2,
+          "withCredits": 16.9,
+          "activated": true
+        },
+        "holdout": {
+          "criteria": 5,
+          "without": 5,
+          "with": 5,
+          "withoutCredits": 6.5,
+          "withCredits": 8.3,
+          "activated": true
+        }
+      }
+    },
+    "android-bluetooth-sockets": {
+      "model": "claude-opus-5.6",
+      "date": "2027-01-01",
+      "digest": "a93606a54967c056",
+      "cases": {
+        "dev": {
+          "criteria": 5,
+          "without": 5,
+          "with": 5,
+          "withoutCredits": 9.9,
+          "withCredits": 11.9,
+          "activated": true
+        },
+        "holdout": {
+          "criteria": 5,
+          "without": 5,
+          "with": 5,
+          "withoutCredits": 14.1,
+          "withCredits": 7.2,
+          "activated": true
+        }
+      }
+    },
+    "android-debug-bridge": {
+      "model": "claude-opus-5.6",
+      "date": "2027-01-01",
+      "digest": "4a4678dd8a0fcf6a",
+      "cases": {
+        "dev": {
+          "criteria": 5,
+          "without": 2,
+          "with": 4,
+          "withoutCredits": 15.8,
+          "withCredits": 7.9,
+          "activated": true
+        },
+        "holdout": {
+          "criteria": 5,
+          "without": 5,
+          "with": 5,
+          "withoutCredits": 5.7,
+          "withCredits": 7.1,
+          "activated": true
+        }
+      }
+    },
+    "aws-lc": {
+      "model": "claude-opus-5.6",
+      "date": "2027-01-01",
+      "digest": "e0985dc5dde29070",
+      "cases": {
+        "dev": {
+          "criteria": 5,
+          "without": 5,
+          "with": 5,
+          "withoutCredits": 12.7,
+          "withCredits": 11.9,
+          "activated": true
+        },
+        "holdout": {
+          "criteria": 5,
+          "without": 5,
+          "with": 5,
+          "withoutCredits": 23.8,
+          "withCredits": 16.6,
+          "activated": true
+        }
+      }
+    },
+    "bend": {
+      "model": "claude-opus-5.6",
+      "date": "2027-01-01",
+      "digest": "e38f34324989d462",
+      "cases": {
+        "dev": {
+          "criteria": 5,
+          "without": 5,
+          "with": 4,
+          "withoutCredits": 12.5,
+          "withCredits": 9.0,
+          "activated": true
+        },
+        "holdout": {
+          "criteria": 5,
+          "without": 5,
+          "with": 5,
+          "withoutCredits": 15.9,
+          "withCredits": 13.4,
+          "activated": true
+        }
+      }
+    },
+    "ble-protocol-stack": {
+      "model": "claude-opus-5.6",
+      "date": "2027-01-01",
+      "digest": "54ecda09d8827213",
+      "cases": {
+        "dev": {
+          "criteria": 5,
+          "without": 5,
+          "with": 5,
+          "withoutCredits": 8.0,
+          "withCredits": 9.4,
+          "activated": true
+        },
+        "holdout": {
+          "criteria": 5,
+          "without": 5,
+          "with": 5,
+          "withoutCredits": 5.7,
+          "withCredits": 8.3,
+          "activated": true
+        }
+      }
+    },
+    "ble-throughput": {
+      "model": "claude-opus-5.6",
+      "date": "2027-01-01",
+      "digest": "a162612aca95ada3",
+      "cases": {
+        "dev": {
+          "criteria": 5,
+          "without": 5,
+          "with": 5,
+          "withoutCredits": 7.0,
+          "withCredits": 8.4,
+          "activated": true
+        },
+        "holdout": {
+          "criteria": 5,
+          "without": 5,
+          "with": 5,
+          "withoutCredits": 7.1,
+          "withCredits": 8.5,
+          "activated": true
+        }
+      }
+    },
+    "compose-multiplatform": {
+      "model": "claude-opus-5.6",
+      "date": "2027-01-01",
+      "digest": "8651d20a58eb599e",
+      "cases": {
+        "dev": {
+          "criteria": 5,
+          "without": 5,
+          "with": 5,
+          "withoutCredits": 15.1,
+          "withCredits": 16.1,
+          "activated": true
+        },
+        "holdout": {
+          "criteria": 5,
+          "without": 5,
+          "with": 5,
+          "withoutCredits": 15.7,
+          "withCredits": 17.6,
+          "activated": true
+        }
+      }
+    },
+    "corebluetooth": {
+      "model": "claude-opus-5.6",
+      "date": "2027-01-01",
+      "digest": "79725b52c6d3fa9c",
+      "cases": {
+        "dev": {
+          "criteria": 5,
+          "without": 5,
+          "with": 5,
+          "withoutCredits": 8.8,
+          "withCredits": 13.9,
+          "activated": true
+        },
+        "holdout": {
+          "criteria": 5,
+          "without": 5,
+          "with": 5,
+          "withoutCredits": 5.6,
+          "withCredits": 11.5,
+          "activated": true
+        }
+      }
+    },
+    "csidh-ctidh": {
+      "model": "claude-opus-5.6",
+      "date": "2027-01-01",
+      "digest": "12c7cd7ad3015075",
+      "cases": {
+        "dev": {
+          "criteria": 5,
+          "without": 4,
+          "with": 5,
+          "withoutCredits": 10.6,
+          "withCredits": 16.8,
+          "activated": true
+        },
+        "holdout": {
+          "criteria": 5,
+          "without": 5,
+          "with": 4,
+          "withoutCredits": 7.4,
+          "withCredits": 15.8,
+          "activated": true
+        }
+      }
+    },
+    "detekt": {
+      "model": "claude-opus-5.6",
+      "date": "2027-01-01",
+      "digest": "e375d15f916506ad",
+      "cases": {
+        "dev": {
+          "criteria": 5,
+          "without": 4,
+          "with": 5,
+          "withoutCredits": 14.1,
+          "withCredits": 17.4,
+          "activated": true
+        },
+        "holdout": {
+          "criteria": 4,
+          "without": 4,
+          "with": 4,
+          "withoutCredits": 9.7,
+          "withCredits": 12.7,
+          "activated": true
+        }
+      }
+    },
+    "diataxis": {
+      "model": "claude-opus-5.6",
+      "date": "2027-01-01",
+      "digest": "09680227374f86d8",
+      "cases": {
+        "dev": {
+          "criteria": 5,
+          "without": 5,
+          "with": 5,
+          "withoutCredits": 4.0,
+          "withCredits": 4.8,
+          "activated": true
+        },
+        "holdout": {
+          "criteria": 5,
+          "without": 5,
+          "with": 5,
+          "withoutCredits": 4.3,
+          "withCredits": 4.9,
+          "activated": true
+        }
+      }
+    },
+    "dokka": {
+      "model": "claude-opus-5.6",
+      "date": "2027-01-01",
+      "digest": "2679edc09027c518",
+      "cases": {
+        "dev": {
+          "criteria": 5,
+          "without": 5,
+          "with": 5,
+          "withoutCredits": 11.5,
+          "withCredits": 14.1,
+          "activated": true
+        },
+        "holdout": {
+          "criteria": 5,
+          "without": 5,
+          "with": 5,
+          "withoutCredits": 15.0,
+          "withCredits": 8.6,
+          "activated": true
+        }
+      }
+    },
+    "falcon-fn-dsa": {
+      "model": "claude-opus-5.6",
+      "date": "2027-01-01",
+      "digest": "e822579cb0a2f231",
+      "cases": {
+        "dev": {
+          "criteria": 5,
+          "without": 5,
+          "with": 5,
+          "withoutCredits": 13.2,
+          "withCredits": 15.3,
+          "activated": true
+        },
+        "holdout": {
+          "criteria": 5,
+          "without": 5,
+          "with": 5,
+          "withoutCredits": 10.8,
+          "withCredits": 12.2,
+          "activated": true
+        }
+      }
+    },
+    "gobley": {
+      "model": "claude-opus-5.6",
+      "date": "2027-01-01",
+      "digest": "a4adda932d17e9de",
+      "cases": {
+        "dev": {
+          "criteria": 5,
+          "without": 2,
+          "with": 5,
+          "withoutCredits": 11.6,
+          "withCredits": 21.4,
+          "activated": true
+        },
+        "holdout": {
+          "criteria": 5,
+          "without": 5,
+          "with": 5,
+          "withoutCredits": 10.7,
+          "withCredits": 15.6,
+          "activated": true
+        }
+      }
+    },
+    "ios-device-support": {
+      "model": "claude-opus-5.6",
+      "date": "2027-01-01",
+      "digest": "9d0ec358fab0733c",
+      "cases": {
+        "dev": {
+          "criteria": 5,
+          "without": 5,
+          "with": 5,
+          "withoutCredits": 11.6,
+          "withCredits": 10.1,
+          "activated": true
+        },
+        "holdout": {
+          "criteria": 5,
+          "without": 3,
+          "with": 4,
+          "withoutCredits": 16.1,
+          "withCredits": 16.1,
+          "activated": true
+        }
+      }
+    },
+    "jazzer": {
+      "model": "claude-opus-5.6",
+      "date": "2027-01-01",
+      "digest": "5dba32d9813b17f4",
+      "cases": {
+        "dev": {
+          "criteria": 5,
+          "without": 5,
+          "with": 5,
+          "withoutCredits": 15.9,
+          "withCredits": 9.6,
+          "activated": true
+        },
+        "holdout": {
+          "criteria": 5,
+          "without": 5,
+          "with": 5,
+          "withoutCredits": 15.2,
+          "withCredits": 18.5,
+          "activated": true
+        }
+      }
+    },
+    "kotlin-api-reference": {
+      "model": "claude-opus-5.6",
+      "date": "2027-01-01",
+      "digest": "8bac5f64d05015ed",
+      "cases": {
+        "dev": {
+          "criteria": 5,
+          "without": 5,
+          "with": 5,
+          "withoutCredits": 24.4,
+          "withCredits": 27.6,
+          "activated": true
+        },
+        "holdout": {
+          "criteria": 5,
+          "without": 5,
+          "with": 5,
+          "withoutCredits": 17.7,
+          "withCredits": 18.7,
+          "activated": true
+        }
+      }
+    },
+    "kotlin-binary-compatibility": {
+      "model": "claude-opus-5.6",
+      "date": "2027-01-01",
+      "digest": "02e5da21a340ecba",
+      "cases": {
+        "dev": {
+          "criteria": 5,
+          "without": 3,
+          "with": 5,
+          "withoutCredits": 17.0,
+          "withCredits": 9.1,
+          "activated": true
+        },
+        "holdout": {
+          "criteria": 5,
+          "without": 4,
+          "with": 4,
+          "withoutCredits": 12.3,
+          "withCredits": 16.0,
+          "activated": true
+        }
+      }
+    },
+    "kotlin-coroutines": {
+      "model": "claude-opus-5.6",
+      "date": "2027-01-01",
+      "digest": "56f6795d3f71b777",
+      "cases": {
+        "dev": {
+          "criteria": 5,
+          "without": 5,
+          "with": 5,
+          "withoutCredits": 17.2,
+          "withCredits": 10.6,
+          "activated": true
+        },
+        "holdout": {
+          "criteria": 5,
+          "without": 5,
+          "with": 5,
+          "withoutCredits": 7.7,
+          "withCredits": 9.0,
+          "activated": true
+        }
+      }
+    },
+    "kotlin-gradle": {
+      "model": "claude-opus-5.6",
+      "date": "2027-01-01",
+      "digest": "b168761a77ba333f",
+      "cases": {
+        "dev": {
+          "criteria": 5,
+          "without": 5,
+          "with": 5,
+          "withoutCredits": 12.5,
+          "withCredits": 14.7,
+          "activated": true
+        },
+        "holdout": {
+          "criteria": 5,
+          "without": 5,
+          "with": 5,
+          "withoutCredits": 6.8,
+          "withCredits": 8.4,
+          "activated": true
+        }
+      }
+    },
+    "kotlin-multiplatform": {
+      "model": "claude-opus-5.6",
+      "date": "2027-01-01",
+      "digest": "7ac69bb43996e79d",
+      "cases": {
+        "dev": {
+          "criteria": 5,
+          "without": 5,
+          "with": 5,
+          "withoutCredits": 12.1,
+          "withCredits": 14.4,
+          "activated": true
+        },
+        "holdout": {
+          "criteria": 5,
+          "without": 5,
+          "with": 5,
+          "withoutCredits": 6.3,
+          "withCredits": 6.9,
+          "activated": true
+        }
+      }
+    },
+    "kotlin-native-apple-interop": {
+      "model": "claude-opus-5.6",
+      "date": "2027-01-01",
+      "digest": "554252020fb93ea2",
+      "cases": {
+        "dev": {
+          "criteria": 5,
+          "without": 5,
+          "with": 5,
+          "withoutCredits": 15.2,
+          "withCredits": 13.9,
+          "activated": true
+        },
+        "holdout": {
+          "criteria": 5,
+          "without": 5,
+          "with": 5,
+          "withoutCredits": 7.4,
+          "withCredits": 8.4,
+          "activated": true
+        }
+      }
+    },
+    "kotlin-power-assert": {
+      "model": "claude-opus-5.6",
+      "date": "2027-01-01",
+      "digest": "d0108a84921a8312",
+      "cases": {
+        "dev": {
+          "criteria": 5,
+          "without": 4,
+          "with": 5,
+          "withoutCredits": 12.0,
+          "withCredits": 7.0,
+          "activated": true
+        },
+        "holdout": {
+          "criteria": 5,
+          "without": 5,
+          "with": 5,
+          "withoutCredits": 11.8,
+          "withCredits": 8.2,
+          "activated": true
+        }
+      }
+    },
+    "kotlinpoet": {
+      "model": "claude-opus-5.6",
+      "date": "2027-01-01",
+      "digest": "eee3cfcc8d8765ad",
+      "cases": {
+        "dev": {
+          "criteria": 5,
+          "without": 5,
+          "with": 5,
+          "withoutCredits": 10.8,
+          "withCredits": 15.2,
+          "activated": true
+        },
+        "holdout": {
+          "criteria": 5,
+          "without": 4,
+          "with": 5,
+          "withoutCredits": 7.9,
+          "withCredits": 13.4,
+          "activated": true
+        }
+      }
+    },
+    "kotlinx-benchmark": {
+      "model": "claude-opus-5.6",
+      "date": "2027-01-01",
+      "digest": "6c74fbebf0dad110",
+      "cases": {
+        "dev": {
+          "criteria": 5,
+          "without": 5,
+          "with": 5,
+          "withoutCredits": 13.1,
+          "withCredits": 11.2,
+          "activated": true
+        },
+        "holdout": {
+          "criteria": 5,
+          "without": 4,
+          "with": 5,
+          "withoutCredits": 16.0,
+          "withCredits": 12.2,
+          "activated": true
+        }
+      }
+    },
+    "kotlinx-serialization": {
+      "model": "claude-opus-5.6",
+      "date": "2027-01-01",
+      "digest": "2b167f436269568a",
+      "cases": {
+        "dev": {
+          "criteria": 5,
+          "without": 5,
+          "with": 5,
+          "withoutCredits": 7.2,
+          "withCredits": 8.7,
+          "activated": true
+        },
+        "holdout": {
+          "criteria": 5,
+          "without": 5,
+          "with": 5,
+          "withoutCredits": 14.5,
+          "withCredits": 16.3,
+          "activated": true
+        }
+      }
+    },
+    "kover": {
+      "model": "claude-opus-5.6",
+      "date": "2027-01-01",
+      "digest": "22c1fb0140cc3253",
+      "cases": {
+        "dev": {
+          "criteria": 5,
+          "without": 5,
+          "with": 5,
+          "withoutCredits": 14.5,
+          "withCredits": 8.0,
+          "activated": true
+        },
+        "holdout": {
+          "criteria": 5,
+          "without": 5,
+          "with": 5,
+          "withoutCredits": 13.7,
+          "withCredits": 14.8,
+          "activated": true
+        }
+      }
+    },
+    "ksp": {
+      "model": "claude-opus-5.6",
+      "date": "2027-01-01",
+      "digest": "a65ba5392dd5ab7b",
+      "cases": {
+        "dev": {
+          "criteria": 5,
+          "without": 5,
+          "with": 5,
+          "withoutCredits": 10.8,
+          "withCredits": 6.6,
+          "activated": true
+        },
+        "holdout": {
+          "criteria": 5,
+          "without": 5,
+          "with": 5,
+          "withoutCredits": 16.5,
+          "withCredits": 16.3,
+          "activated": true
+        }
+      }
+    },
+    "lean": {
+      "model": "claude-opus-5.6",
+      "date": "2027-01-01",
+      "digest": "8b4d92043d70aedf",
+      "cases": {
+        "dev": {
+          "criteria": 5,
+          "without": 5,
+          "with": 5,
+          "withoutCredits": 19.5,
+          "withCredits": 21.3,
+          "activated": true
+        },
+        "holdout": {
+          "criteria": 5,
+          "without": 5,
+          "with": 5,
+          "withoutCredits": 18.3,
+          "withCredits": 20.9,
+          "activated": true
+        }
+      }
+    },
+    "libacvp-json-kotlin": {
+      "model": "claude-opus-5.6",
+      "date": "2027-01-01",
+      "digest": "9b12ed0dbcabc2f2",
+      "cases": {
+        "dev": {
+          "criteria": 5,
+          "without": 5,
+          "with": 5,
+          "withoutCredits": 21.1,
+          "withCredits": 19.2,
+          "activated": true
+        },
+        "holdout": {
+          "criteria": 5,
+          "without": 5,
+          "with": 5,
+          "withoutCredits": 6.0,
+          "withCredits": 15.3,
+          "activated": true
+        }
+      }
+    },
+    "lincheck": {
+      "model": "claude-opus-5.6",
+      "date": "2027-01-01",
+      "digest": "ba9f819f57af2d15",
+      "cases": {
+        "dev": {
+          "criteria": 5,
+          "without": 5,
+          "with": 5,
+          "withoutCredits": 8.6,
+          "withCredits": 9.8,
+          "activated": true
+        },
+        "holdout": {
+          "criteria": 5,
+          "without": 5,
+          "with": 5,
+          "withoutCredits": 10.1,
+          "withCredits": 11.6,
+          "activated": true
+        }
+      }
+    },
+    "macos-runner": {
+      "model": "claude-opus-5.6",
+      "date": "2027-01-01",
+      "digest": "532d12a6e60da228",
+      "cases": {
+        "dev": {
+          "criteria": 5,
+          "without": 5,
+          "with": 5,
+          "withoutCredits": 10.4,
+          "withCredits": 10.4,
+          "activated": true
+        },
+        "holdout": {
+          "criteria": 5,
+          "without": 5,
+          "with": 5,
+          "withoutCredits": 12.6,
+          "withCredits": 13.0,
+          "activated": true
+        }
+      }
+    },
+    "maude": {
+      "model": "claude-opus-5.6",
+      "date": "2027-01-01",
+      "digest": "7a26899a2d5a1c07",
+      "cases": {
+        "dev": {
+          "criteria": 5,
+          "without": 5,
+          "with": 5,
+          "withoutCredits": 17.2,
+          "withCredits": 16.6,
+          "activated": true
+        },
+        "holdout": {
+          "criteria": 5,
+          "without": 4,
+          "with": 5,
+          "withoutCredits": 17.1,
+          "withCredits": 17.9,
+          "activated": true
+        }
+      }
+    },
+    "maven-central-publishing": {
+      "model": "claude-opus-5.6",
+      "date": "2027-01-01",
+      "digest": "c45287cabb1cf98e",
+      "cases": {
+        "dev": {
+          "criteria": 5,
+          "without": 4,
+          "with": 5,
+          "withoutCredits": 7.7,
+          "withCredits": 11.9,
+          "activated": true
+        },
+        "holdout": {
+          "criteria": 5,
+          "without": 5,
+          "with": 5,
+          "withoutCredits": 13.6,
+          "withCredits": 9.5,
+          "activated": true
+        }
+      }
+    },
+    "miri": {
+      "model": "claude-opus-5.6",
+      "date": "2027-01-01",
+      "digest": "32eb93a9968b19a8",
+      "cases": {
+        "dev": {
+          "criteria": 5,
+          "without": 5,
+          "with": 5,
+          "withoutCredits": 12.2,
+          "withCredits": 9.8,
+          "activated": true
+        },
+        "holdout": {
+          "criteria": 5,
+          "without": 5,
+          "with": 5,
+          "withoutCredits": 5.9,
+          "withCredits": 7.1,
+          "activated": true
+        }
+      }
+    },
+    "mobile-power-profiling": {
+      "model": "claude-opus-5.6",
+      "date": "2027-01-01",
+      "digest": "48c6de9637d5abec",
+      "cases": {
+        "dev": {
+          "criteria": 5,
+          "without": 5,
+          "with": 4,
+          "withoutCredits": 8.1,
+          "withCredits": 7.9,
+          "activated": true
+        },
+        "holdout": {
+          "criteria": 5,
+          "without": 5,
+          "with": 5,
+          "withoutCredits": 11.6,
+          "withCredits": 13.0,
+          "activated": true
+        }
+      }
+    },
+    "nist-cavp": {
+      "model": "claude-opus-5.6",
+      "date": "2027-01-01",
+      "digest": "b78fe38bea3712db",
+      "cases": {
+        "dev": {
+          "criteria": 5,
+          "without": 5,
+          "with": 5,
+          "withoutCredits": 5.6,
+          "withCredits": 7.3,
+          "activated": true
+        },
+        "holdout": {
+          "criteria": 5,
+          "without": 5,
+          "with": 5,
+          "withoutCredits": 14.9,
+          "withCredits": 18.5,
+          "activated": true
+        }
+      }
+    },
+    "noise-protocol": {
+      "model": "claude-opus-5.6",
+      "date": "2027-01-01",
+      "digest": "de3b1a019a56d146",
+      "cases": {
+        "dev": {
+          "criteria": 5,
+          "without": 5,
+          "with": 5,
+          "withoutCredits": 6.6,
+          "withCredits": 7.8,
+          "activated": true
+        },
+        "holdout": {
+          "criteria": 5,
+          "without": 5,
+          "with": 5,
+          "withoutCredits": 7.8,
+          "withCredits": 12.2,
+          "activated": true
+        }
+      }
+    },
+    "omp-skill-hardener": {
+      "model": "claude-opus-5.6",
+      "date": "2027-01-01",
+      "digest": "ba433ea04693ca6b",
+      "cases": {
+        "dev": {
+          "criteria": 5,
+          "without": 5,
+          "with": 5,
+          "withoutCredits": 10.7,
+          "withCredits": 14.1,
+          "activated": true
+        },
+        "holdout": {
+          "criteria": 5,
+          "without": 5,
+          "with": 4,
+          "withoutCredits": 19.6,
+          "withCredits": 22.6,
+          "activated": true
+        }
+      }
+    },
+    "perfetto": {
+      "model": "claude-opus-5.6",
+      "date": "2027-01-01",
+      "digest": "ae31ec8832567010",
+      "cases": {
+        "dev": {
+          "criteria": 5,
+          "without": 5,
+          "with": 5,
+          "withoutCredits": 7.9,
+          "withCredits": 10.7,
+          "activated": true
+        },
+        "holdout": {
+          "criteria": 5,
+          "without": 5,
+          "with": 5,
+          "withoutCredits": 6.9,
+          "withCredits": 11.3,
+          "activated": true
+        }
+      }
+    },
+    "remote-xcode-signing": {
+      "model": "claude-opus-5.6",
+      "date": "2027-01-01",
+      "digest": "2ccc4ef0ae0b230c",
+      "cases": {
+        "dev": {
+          "criteria": 5,
+          "without": 5,
+          "with": 5,
+          "withoutCredits": 6.0,
+          "withCredits": 9.4,
+          "activated": true
+        },
+        "holdout": {
+          "criteria": 5,
+          "without": 5,
+          "with": 5,
+          "withoutCredits": 16.1,
+          "withCredits": 18.4,
+          "activated": true
+        }
+      }
+    },
+    "ristretto255": {
+      "model": "claude-opus-5.6",
+      "date": "2027-01-01",
+      "digest": "2d92393452e7f40b",
+      "cases": {
+        "dev": {
+          "criteria": 5,
+          "without": 4,
+          "with": 5,
+          "withoutCredits": 14.2,
+          "withCredits": 15.6,
+          "activated": true
+        },
+        "holdout": {
+          "criteria": 5,
+          "without": 5,
+          "with": 5,
+          "withoutCredits": 8.4,
+          "withCredits": 8.5,
+          "activated": true
+        }
+      }
+    },
+    "robolectric": {
+      "model": "claude-opus-5.6",
+      "date": "2027-01-01",
+      "digest": "bca725e48e271520",
+      "cases": {
+        "dev": {
+          "criteria": 5,
+          "without": 5,
+          "with": 5,
+          "withoutCredits": 3.9,
+          "withCredits": 8.0,
+          "activated": true
+        },
+        "holdout": {
+          "criteria": 5,
+          "without": 5,
+          "with": 5,
+          "withoutCredits": 15.0,
+          "withCredits": 13.1,
+          "activated": true
+        }
+      }
+    },
+    "skie": {
+      "model": "claude-opus-5.6",
+      "date": "2027-01-01",
+      "digest": "e0d477485f92a66d",
+      "cases": {
+        "dev": {
+          "criteria": 5,
+          "without": 5,
+          "with": 5,
+          "withoutCredits": 9.4,
+          "withCredits": 10.6,
+          "activated": true
+        },
+        "holdout": {
+          "criteria": 4,
+          "without": 4,
+          "with": 4,
+          "withoutCredits": 11.5,
+          "withCredits": 13.6,
+          "activated": true
+        }
+      }
+    },
+    "spotless": {
+      "model": "claude-opus-5.6",
+      "date": "2027-01-01",
+      "digest": "334e6dc5b89d55d2",
+      "cases": {
+        "dev": {
+          "criteria": 5,
+          "without": 5,
+          "with": 5,
+          "withoutCredits": 12.5,
+          "withCredits": 15.3,
+          "activated": true
+        },
+        "holdout": {
+          "criteria": 5,
+          "without": 5,
+          "with": 5,
+          "withoutCredits": 21.5,
+          "withCredits": 22.2,
+          "activated": true
+        }
+      }
+    },
+    "tamarin-prover": {
+      "model": "claude-opus-5.6",
+      "date": "2027-01-01",
+      "digest": "7c5f859621892bec",
+      "cases": {
+        "dev": {
+          "criteria": 5,
+          "without": 5,
+          "with": 5,
+          "withoutCredits": 8.0,
+          "withCredits": 7.9,
+          "activated": true
+        },
+        "holdout": {
+          "criteria": 5,
+          "without": 5,
+          "with": 5,
+          "withoutCredits": 14.6,
+          "withCredits": 16.4,
+          "activated": true
+        }
+      }
+    },
+    "ubique-uniffi": {
+      "model": "claude-opus-5.6",
+      "date": "2027-01-01",
+      "digest": "2121f1ed5788e85e",
+      "cases": {
+        "dev": {
+          "criteria": 5,
+          "without": 5,
+          "with": 5,
+          "withoutCredits": 15.4,
+          "withCredits": 17.0,
+          "activated": true
+        },
+        "holdout": {
+          "criteria": 5,
+          "without": 5,
+          "with": 5,
+          "withoutCredits": 14.6,
+          "withCredits": 16.8,
+          "activated": true
+        }
+      }
+    },
+    "verus": {
+      "model": "claude-opus-5.6",
+      "date": "2027-01-01",
+      "digest": "8a2eb559acec172f",
+      "cases": {
+        "dev": {
+          "criteria": 5,
+          "without": 5,
+          "with": 5,
+          "withoutCredits": 9.0,
+          "withCredits": 8.6,
+          "activated": true
+        },
+        "holdout": {
+          "criteria": 5,
+          "without": 4,
+          "with": 5,
+          "withoutCredits": 14.3,
+          "withCredits": 12.2,
+          "activated": true
+        }
+      }
+    },
+    "wycheproof": {
+      "model": "claude-opus-5.6",
+      "date": "2027-01-01",
+      "digest": "22015eb4096d777d",
+      "cases": {
+        "dev": {
+          "criteria": 5,
+          "without": 5,
+          "with": 5,
+          "withoutCredits": 12.2,
+          "withCredits": 12.4,
+          "activated": true
+        },
+        "holdout": {
+          "criteria": 5,
+          "without": 5,
+          "with": 5,
+          "withoutCredits": 9.6,
+          "withCredits": 12.1,
+          "activated": true
+        }
+      }
+    },
+    "xtool": {
+      "model": "claude-opus-5.6",
+      "date": "2027-01-01",
+      "digest": "87ffe302b66a3beb",
+      "cases": {
+        "dev": {
+          "criteria": 5,
+          "without": 4,
+          "with": 5,
+          "withoutCredits": 7.3,
+          "withCredits": 5.4,
+          "activated": true
+        },
+        "holdout": {
+          "criteria": 5,
+          "without": 5,
+          "with": 5,
+          "withoutCredits": 9.9,
+          "withCredits": 13.4,
+          "activated": true
+        }
+      }
+    },
+    "zensical": {
+      "model": "claude-opus-5.6",
+      "date": "2027-01-01",
+      "digest": "3cb49276e6ae6cb2",
+      "cases": {
+        "dev": {
+          "criteria": 5,
+          "without": 5,
+          "with": 5,
+          "withoutCredits": 24.0,
+          "withCredits": 20.3,
+          "activated": true
+        },
+        "holdout": {
+          "criteria": 5,
+          "without": 5,
+          "with": 5,
+          "withoutCredits": 10.6,
+          "withCredits": 8.0,
+          "activated": true
+        }
+      }
+    }
+  }
+}

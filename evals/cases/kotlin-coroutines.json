@@ -1,0 +1,67 @@
+{
+  "skill": "kotlin-coroutines",
+  "cases": [
+    {
+      "id": "dev",
+      "prompt": "This import job (coroutines 1.11.0, JVM) should fail as a whole if any shard takes more than 5 seconds:\n\n```kotlin\nsuspend fun importAll(shards: List<Shard>) = coroutineScope {\n    shards.forEach { shard ->\n        launch {\n            val conn = withTimeout(5.seconds) { pool.acquire() }\n            conn.use { c ->\n                withTimeout(5.seconds) { c.jdbc.execute(shard.sql) }\n            }\n        }\n    }\n}\n```\n\nIn production `importAll` sometimes returns normally although a shard was never imported and nothing is logged. Some statements also run for minutes despite the timeout, and the pool slowly runs out of connections under load, even though we call `use`. Explain all three symptoms and show a corrected version.",
+      "criteria": [
+        {
+          "id": "timeout-is-cancellation",
+          "text": "Explains that `withTimeout` throws `TimeoutCancellationException`, a `CancellationException`, so the launched child ends without failing its parent and `importAll` completes normally.",
+          "source": "https://github.com/Kotlin/kotlinx.coroutines/blob/1.11.0/kotlinx-coroutines-core/common/src/Timeout.kt"
+        },
+        {
+          "id": "convert-to-failure",
+          "text": "Converts the timeout into a real failure, for example with `withTimeoutOrNull` and throwing a non-cancellation exception on null (or catching the timeout and rethrowing a different exception type).",
+          "source": "https://github.com/Kotlin/kotlinx.coroutines/blob/1.11.0/kotlinx-coroutines-core/common/src/Timeout.kt"
+        },
+        {
+          "id": "blocking-not-cancelled",
+          "text": "Explains that cancellation is cooperative, so a blocking JDBC call is not stopped by `withTimeout`.",
+          "source": "https://github.com/Kotlin/kotlinx.coroutines/blob/1.11.0/kotlinx-coroutines-core/common/src/Timeout.kt"
+        },
+        {
+          "id": "run-interruptible",
+          "text": "Uses `runInterruptible` (or an explicit driver-level statement timeout or cancel) for the blocking call; merely moving it to `Dispatchers.IO` does not pass.",
+          "source": "https://github.com/Kotlin/kotlinx.coroutines/blob/1.11.0/kotlinx-coroutines-core/jvm/src/Interruptible.kt"
+        },
+        {
+          "id": "late-timeout-leak",
+          "text": "Explains that the timeout can fire after `pool.acquire()` has finished but before its result reaches the caller, leaking the connection, and fixes it by storing the connection in a variable outside the timeout block and releasing it in `finally` (or equivalent).",
+          "source": "https://github.com/Kotlin/kotlinx.coroutines/blob/1.11.0/kotlinx-coroutines-core/common/src/Timeout.kt"
+        }
+      ]
+    },
+    {
+      "id": "holdout",
+      "prompt": "My view model and test (coroutines 1.11.0):\n\n```kotlin\nclass FeedViewModel(repo: FeedRepo) : ViewModel() {\n    val state: StateFlow<Ui> = repo.feed()          // does delay(2_000); uses flowOn(Dispatchers.IO)\n        .map { Ui.Ready(it) as Ui }\n        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Ui.Loading)\n}\n\n@Test fun loads() = runTest {\n    val vm = FeedViewModel(fakeBackedRepo)\n    advanceUntilIdle()\n    assertIs<Ui.Ready>(vm.state.value)\n}\n```\n\nThe assertion sees `Loading`. When I add `launch { vm.state.collect {} }` at the top, the test hangs for a minute and then fails. In the real app, a network error in `feed()` crashes the process, although the screen wraps its `collect` in try/catch. How do I fix the test and the crash?",
+      "criteria": [
+        {
+          "id": "needs-subscriber",
+          "text": "Explains that with `WhileSubscribed` the upstream only starts when the first subscriber appears, so reading `.value` without a collector stays at the initial value.",
+          "source": "https://github.com/Kotlin/kotlinx.coroutines/blob/1.11.0/kotlinx-coroutines-core/common/src/flow/SharingStarted.kt"
+        },
+        {
+          "id": "background-scope",
+          "text": "Collects the state in `backgroundScope`, explaining that `runTest` waits for ordinary child coroutines and a StateFlow collector never finishes.",
+          "source": "https://github.com/Kotlin/kotlinx.coroutines/blob/1.11.0/kotlinx-coroutines-test/README.md"
+        },
+        {
+          "id": "inject-dispatcher",
+          "text": "Replaces the hard-coded `Dispatchers.IO` with an injected dispatcher that is a TestDispatcher sharing the test's scheduler, because `advanceUntilIdle` and delay skipping do not control `Dispatchers.IO`.",
+          "source": "https://github.com/Kotlin/kotlinx.coroutines/blob/1.11.0/kotlinx-coroutines-test/README.md"
+        },
+        {
+          "id": "set-main",
+          "text": "Sets `Dispatchers.Main` to a TestDispatcher with `Dispatchers.setMain` (and resets it) so that `viewModelScope` runs on the test scheduler.",
+          "source": "https://github.com/Kotlin/kotlinx.coroutines/blob/1.11.0/kotlinx-coroutines-test/README.md"
+        },
+        {
+          "id": "catch-before-statein",
+          "text": "Explains that an upstream exception goes to the sharing scope and not to collectors, and handles it with `catch` or `retry` placed before `stateIn`.",
+          "source": "https://github.com/Kotlin/kotlinx.coroutines/blob/1.11.0/kotlinx-coroutines-core/common/src/flow/operators/Share.kt"
+        }
+      ]
+    }
+  ]
+}

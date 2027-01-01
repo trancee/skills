@@ -1,0 +1,67 @@
+{
+  "skill": "miri",
+  "cases": [
+    {
+      "id": "dev",
+      "prompt": "I have a small Rust crate with a hand-written lock-free queue using `unsafe` and relaxed atomics. CI runs:\n\n```bash\ncargo +nightly miri nextest run\n```\n\nIt has been green for weeks, but users report rare corruption. Two of the tests also share a `static mut` buffer, and a reviewer says that is a data race our CI should have caught. The crate has `unsafe` examples in its doc comments too.\n\nHow should I change the Miri setup so it has a real chance of finding these problems? And once it's green, can I tell users the queue is sound?",
+      "criteria": [
+        {
+          "id": "more-seeds",
+          "text": "Tells the user to run with many seeds, for example `-Zmiri-many-seeds` in `MIRIFLAGS`, because a single run explores only one possible execution.",
+          "source": "https://raw.githubusercontent.com/rust-lang/miri/master/README.md"
+        },
+        {
+          "id": "nextest-hides-races",
+          "text": "States that nextest runs each test in its own process, so races between two tests are not detected, and tells the user to run `cargo miri test` for them.",
+          "source": "https://raw.githubusercontent.com/rust-lang/miri/master/README.md"
+        },
+        {
+          "id": "doctests",
+          "text": "States that nextest does not run doctests, so the doc examples need `cargo miri test`.",
+          "source": "https://raw.githubusercontent.com/rust-lang/miri/master/README.md"
+        },
+        {
+          "id": "not-proof",
+          "text": "States that a clean Miri run does not prove the queue is sound or free of races.",
+          "source": "https://raw.githubusercontent.com/rust-lang/miri/master/README.md"
+        },
+        {
+          "id": "loom",
+          "text": "Recommends also testing the atomics with a specialised tool such as loom.",
+          "source": "https://raw.githubusercontent.com/rust-lang/miri/master/README.md"
+        }
+      ]
+    },
+    {
+      "id": "holdout",
+      "prompt": "I maintain a Rust binary-format parser with some `unsafe`. It reads `u32` values by casting a pointer into a `Vec<u8>` to `*const u32` and dereferencing it, and in one place it stores a pointer as a `usize` and casts it back later.\n\n`cargo miri test` passes on my x86-64 Linux machine, apart from a warning about the integer-to-pointer cast, and one test that stops with `unsupported operation: can't call foreign function: deflate`. I don't have any big-endian hardware, but a user says parsing is wrong on s390x.\n\nCan I trust the pass for the `u32` reads? Should I just silence the cast warning? And how do I deal with the other two issues?",
+      "criteria": [
+        {
+          "id": "alignment-by-chance",
+          "text": "States that the `u32` reads may have passed only because the buffer happened to be aligned, so the pass does not show that they are safe.",
+          "source": "https://raw.githubusercontent.com/rust-lang/miri/master/README.md"
+        },
+        {
+          "id": "symbolic-alignment",
+          "text": "Recommends `-Zmiri-symbolic-alignment-check` (or running many seeds) to expose the misaligned reads.",
+          "source": "https://raw.githubusercontent.com/rust-lang/miri/master/README.md"
+        },
+        {
+          "id": "do-not-silence",
+          "text": "Advises against only silencing the cast warning with `-Zmiri-permissive-provenance`, because Miri can miss bugs in memory reached through such pointers.",
+          "source": "https://raw.githubusercontent.com/rust-lang/miri/master/README.md"
+        },
+        {
+          "id": "big-endian-target",
+          "text": "Tells the user to run `cargo miri test --target s390x-unknown-linux-gnu`, which works without big-endian hardware.",
+          "source": "https://raw.githubusercontent.com/rust-lang/miri/master/README.md"
+        },
+        {
+          "id": "ignore-ffi",
+          "text": "Skips the `deflate` test under Miri with `#[cfg_attr(miri, ignore)]`, or replaces the foreign call under `cfg(miri)`.",
+          "source": "https://raw.githubusercontent.com/rust-lang/miri/master/README.md"
+        }
+      ]
+    }
+  ]
+}

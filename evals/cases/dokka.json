@@ -1,0 +1,67 @@
+{
+  "skill": "dokka",
+  "cases": [
+    {
+      "id": "dev",
+      "prompt": "We're upgrading a multi-module Kotlin library from Dokka 1.9.20 to 2.3.0. The root build file has the Dokka plugin plus\n\nsubprojects { apply(plugin = \"org.jetbrains.dokka\") }\ntasks.dokkaHtmlMultiModule { moduleName.set(\"Turbo\") }\n\nCI runs `./gradlew dokkaHtmlMultiModule` and uploads build/dokka/htmlMultiModule. Now the task doesn't exist. I set `org.jetbrains.dokka.experimental.gradle.pluginMode=V2EnabledWithHelpers` hoping it would carry the old config over, but the docs still aren't generated the way they were. Also, our modules live in `:turbo-lib:maths` and `:turbo-lib:text`, and lots of external sites link to pages under `/maths/...`, so those URLs must not change. What should the root and module build files and the CI step look like?",
+      "criteria": [
+        {
+          "id": "dokka-dependencies",
+          "text": "Declares the modules to aggregate in the root project's dependencies block with `dokka(project(\":turbo-lib:maths\"))` and the same for text.",
+          "source": "https://kotlinlang.org/docs/dokka-gradle.html"
+        },
+        {
+          "id": "generate-task",
+          "text": "Replaces the CI task with dokkaGenerate (or dokkaGeneratePublicationHtml) run for the root project.",
+          "source": "https://kotlinlang.org/docs/dokka-migration.html"
+        },
+        {
+          "id": "output-path",
+          "text": "Changes the upload directory to build/dokka/html, or sets an explicit outputDirectory and uploads that.",
+          "source": "https://kotlinlang.org/docs/dokka-migration.html"
+        },
+        {
+          "id": "module-path",
+          "text": "Sets `modulePath` in the modules (such as `modulePath.set(\"maths\")`) to keep the old URLs, because the new default uses the full project path.",
+          "source": "https://kotlinlang.org/docs/dokka-migration.html"
+        },
+        {
+          "id": "helpers-no-migration",
+          "text": "States that the V2EnabledWithHelpers setting does not migrate the old configuration, so it must be rewritten in the new dokka {} DSL.",
+          "source": "https://kotlinlang.org/docs/dokka-migration.html"
+        }
+      ]
+    },
+    {
+      "id": "holdout",
+      "prompt": "Single-module Kotlin/JVM library with many Java users, built with Gradle and Dokka 2.3.0. Maven Central rejects our upload because there is no javadoc jar. Our old snippet no longer compiles:\n\nval javadocJar by tasks.registering(Jar::class) {\n  dependsOn(tasks.dokkaJavadoc)\n  from(tasks.dokkaJavadoc.get().outputDirectory)\n  archiveClassifier.set(\"javadoc\")\n}\ntasks.withType<DokkaTask>().configureEach { failOnWarning.set(true) }\n\nWe only apply `id(\"org.jetbrains.dokka\")`. I'd like real Javadoc-style pages in the jar and still want the docs build to fail on warnings. Please give me a working version, and tell me whether there's any risk in depending on this format.",
+      "criteria": [
+        {
+          "id": "javadoc-plugin",
+          "text": "Applies the separate `org.jetbrains.dokka-javadoc` plugin to get the Javadoc output format.",
+          "source": "https://kotlinlang.org/docs/dokka-gradle.html"
+        },
+        {
+          "id": "new-task",
+          "text": "Uses the dokkaGeneratePublicationJavadoc task in place of dokkaJavadoc.",
+          "source": "https://kotlinlang.org/docs/dokka-gradle.html"
+        },
+        {
+          "id": "jar-wiring",
+          "text": "Registers a Jar task whose contents come from that task's output directory and whose classifier is `javadoc`.",
+          "source": "https://kotlinlang.org/docs/dokka-gradle.html"
+        },
+        {
+          "id": "fail-on-warning",
+          "text": "Moves failOnWarning into the dokka { dokkaPublications ... } configuration instead of configuring DokkaTask.",
+          "source": "https://kotlinlang.org/docs/dokka-migration.html"
+        },
+        {
+          "id": "alpha",
+          "text": "States that Dokka's Javadoc output format is in Alpha, so it may have bugs or change between releases.",
+          "source": "https://kotlinlang.org/docs/dokka-gradle.html"
+        }
+      ]
+    }
+  ]
+}

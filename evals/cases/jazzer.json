@@ -1,0 +1,67 @@
+{
+  "skill": "jazzer",
+  "cases": [
+    {
+      "id": "dev",
+      "prompt": "We added two `@FuzzTest` methods to `com.acme.ParserFuzzTest` with `jazzer-junit`, and our nightly GitHub Actions job runs:\n\n```bash\nmvn test -Dtest=ParserFuzzTest\n```\n\nIt finishes in under a second and is always green, even though I planted a crash that should be easy to find. I want each of the two methods, `parseHeader` and `parseBody`, to get about 10 minutes of real fuzzing every night. I also want anything it finds to be replayed on every pull request from then on without slowing PR builds down. How should I set up the nightly and PR jobs, and what do I commit?",
+      "criteria": [
+        {
+          "id": "enable-fuzzing",
+          "text": "States that the tests currently run in regression mode, and sets `JAZZER_FUZZ=1` in the nightly job to enable real fuzzing.",
+          "source": "https://raw.githubusercontent.com/CodeIntelligenceTesting/jazzer/main/README.md"
+        },
+        {
+          "id": "one-per-run",
+          "text": "States that only one fuzz test is fuzzed per test run, and runs `parseHeader` and `parseBody` in separate invocations or jobs.",
+          "source": "https://raw.githubusercontent.com/CodeIntelligenceTesting/jazzer/main/README.md"
+        },
+        {
+          "id": "duration",
+          "text": "Sets the 10-minute limit for each method with `@FuzzTest(maxDuration = ...)` or `JAZZER_MAX_DURATION` / `jazzer.max_duration`.",
+          "source": "https://raw.githubusercontent.com/CodeIntelligenceTesting/jazzer/main/docs/arguments-and-configuration-options.md"
+        },
+        {
+          "id": "commit-crashes",
+          "text": "Tells the user to commit crash inputs under `src/test/resources/com/acme/ParserFuzzTestInputs/`, in the directory named after the fuzz test method.",
+          "source": "https://raw.githubusercontent.com/CodeIntelligenceTesting/jazzer/main/README.md"
+        },
+        {
+          "id": "pr-regression",
+          "text": "Leaves `JAZZER_FUZZ` unset in the PR job, so the committed inputs are replayed without fuzzing.",
+          "source": "https://raw.githubusercontent.com/CodeIntelligenceTesting/jazzer/main/README.md"
+        }
+      ]
+    },
+    {
+      "id": "holdout",
+      "prompt": "I'm fuzzing a Java wrapper around our own C++ image decoder, called over JNI. I run the Jazzer standalone binary on Linux x64, and the `.so` is built with plain `clang++ -O2 -shared`. After two hours, coverage has barely moved. I know from a customer report that the decoder has a heap buffer overflow, but the fuzzer hasn't flagged anything.\n\nWe own the C++ source and can rebuild it. I'd also like to catch signed integer overflow and leaks in the native code if that's possible. What should I change in the build and on the Jazzer command line, and what won't this setup catch?",
+      "criteria": [
+        {
+          "id": "native-coverage",
+          "text": "States that the native library must be compiled with `-fsanitize=fuzzer-no-link` for the fuzzer to get coverage feedback from it.",
+          "source": "https://raw.githubusercontent.com/CodeIntelligenceTesting/jazzer/main/docs/advanced.md"
+        },
+        {
+          "id": "asan-build-and-run",
+          "text": "Tells the user to build the library with AddressSanitizer (`-fsanitize=fuzzer-no-link,address`) and also to start Jazzer with `--asan`.",
+          "source": "https://raw.githubusercontent.com/CodeIntelligenceTesting/jazzer/main/docs/advanced.md"
+        },
+        {
+          "id": "ubsan",
+          "text": "Tells the user to compile with `undefined` in `-fsanitize` and to start Jazzer with `--ubsan` to catch the integer overflow.",
+          "source": "https://raw.githubusercontent.com/CodeIntelligenceTesting/jazzer/main/docs/advanced.md"
+        },
+        {
+          "id": "ubsan-no-recover",
+          "text": "Adds `-fno-sanitize-recover=all` so that an undefined-behaviour report crashes the run.",
+          "source": "https://raw.githubusercontent.com/CodeIntelligenceTesting/jazzer/main/docs/advanced.md"
+        },
+        {
+          "id": "no-leaks",
+          "text": "States that native memory leaks will not be reported, because LeakSanitizer is disabled in Jazzer.",
+          "source": "https://raw.githubusercontent.com/CodeIntelligenceTesting/jazzer/main/docs/advanced.md"
+        }
+      ]
+    }
+  ]
+}

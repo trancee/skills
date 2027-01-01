@@ -1,0 +1,67 @@
+{
+  "skill": "aws-lc",
+  "cases": [
+    {
+      "id": "dev",
+      "prompt": "We need evidence that our service only uses FIPS-approved crypto. We link AWS-LC and wrap calls like this:\n\n```c\nint approved = 0;\nCALL_SERVICE_AND_CHECK_APPROVED(approved, ok = EVP_EncryptFinal_ex(ctx, out, &len));\nif (!approved) abort();\n```\n\nCI builds AWS-LC from `main` with `cmake -DCMAKE_BUILD_TYPE=Release ..` and every check passes, even for MD5. In staging we use the `fips-2024-09-27` (3.x) branch built with `-DFIPS=1`. There, a startup check `if (FIPS_version() == 0) abort();` always fires. We also have a monitoring thread that samples `FIPS_service_indicator_before_call()` and it never moves. What is going on in each case, and can the security team cite the passing checks as proof that we run a validated module?",
+      "criteria": [
+        {
+          "id": "non-fips-always-approved",
+          "text": "States that in a build without FIPS enabled the macro always reports approved, so the CI results prove nothing.",
+          "source": "https://raw.githubusercontent.com/aws/aws-lc/main/include/openssl/service_indicator.h"
+        },
+        {
+          "id": "fips-version-zero",
+          "text": "States that `FIPS_version()` returns 0 on the 3.x FIPS branch even in a FIPS build, so it is the wrong startup check there.",
+          "source": "https://raw.githubusercontent.com/aws/aws-lc/main/crypto/fipsmodule/FIPS.md"
+        },
+        {
+          "id": "replacement-check",
+          "text": "Recommends a startup check that works on the 3.x branch, using `FIPS_mode()` or `awslc_version_string`.",
+          "source": "https://raw.githubusercontent.com/aws/aws-lc/main/crypto/fipsmodule/FIPS.md"
+        },
+        {
+          "id": "thread-local",
+          "text": "States that the service indicator counter is thread-local, so the monitoring thread cannot observe calls made by other threads.",
+          "source": "https://raw.githubusercontent.com/aws/aws-lc/main/include/openssl/service_indicator.h"
+        },
+        {
+          "id": "not-module-proof",
+          "text": "States that an approved indicator does not show the module is validated, and that this depends on running a module covered by a NIST certificate.",
+          "source": "https://raw.githubusercontent.com/aws/aws-lc/main/crypto/fipsmodule/FIPS.md"
+        }
+      ]
+    },
+    {
+      "id": "holdout",
+      "prompt": "I'm packaging AWS-LC as shared libraries for our internal Debian image, where system OpenSSL 3.0 must keep working for curl and Python. My build:\n\n```\ncmake -GNinja -B build -DBUILD_SHARED_LIBS=ON \\\n  -DCMAKE_INSTALL_PREFIX=/usr -DBORINGSSL_PREFIX=awslc \\\n  -DENABLE_DIST_PKG=ON\n```\n\nConfigure stops with a fatal error. If I drop `ENABLE_DIST_PKG`, it builds, but the install wants to overwrite `/usr/include/openssl`, and the `.so` has no SONAME. Benchmarks of that build were also about 10x slower than expected. Separately, a team wants to load AWS-LC as a provider into the system OpenSSL 3.0 instead of relinking; I can't find the provider module in the build output. What should the build look like, and is the provider route possible here?",
+      "criteria": [
+        {
+          "id": "prefix-conflict",
+          "text": "States that `BORINGSSL_PREFIX` cannot be combined with the symbol versioning that `ENABLE_DIST_PKG` turns on, and that this causes the configure error.",
+          "source": "https://raw.githubusercontent.com/aws/aws-lc/main/CMakeLists.txt"
+        },
+        {
+          "id": "dist-pkg",
+          "text": "Recommends keeping `ENABLE_DIST_PKG=ON` and dropping the prefix, which gives the libraries a distinct SONAME such as `libcrypto-awslc.so.1`.",
+          "source": "https://raw.githubusercontent.com/aws/aws-lc/main/BUILDING.md"
+        },
+        {
+          "id": "header-location",
+          "text": "States that in this packaging mode the headers install under `include/aws-lc/openssl/`, so consumers must add that location to their include path or otherwise avoid the system OpenSSL headers.",
+          "source": "https://raw.githubusercontent.com/aws/aws-lc/main/BUILDING.md"
+        },
+        {
+          "id": "release-build",
+          "text": "States that AWS-LC builds unoptimised debug code by default and that `-DCMAKE_BUILD_TYPE=Release` is needed.",
+          "source": "https://raw.githubusercontent.com/aws/aws-lc/main/BUILDING.md"
+        },
+        {
+          "id": "provider-version",
+          "text": "States that the provider is off by default (`BUILD_AWSLC_PROVIDER`) and requires OpenSSL 3.5 or later headers, so the system OpenSSL 3.0 does not meet the requirement.",
+          "source": "https://raw.githubusercontent.com/aws/aws-lc/main/CMakeLists.txt"
+        }
+      ]
+    }
+  ]
+}
